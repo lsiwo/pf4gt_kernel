@@ -22,6 +22,14 @@
 
 The owner-supplied BEPADAAN 5.10.256 binary is the reference; pinned ingres 5.10.272 is a provisional same-series candidate. Preserve the existing custom Android 17 ROM and all working functions. 6.12 and newer ports remain separate research, not first-release defaults. [ROM compatibility contract](docs/ingres-rom-compatibility.md). Exact ROM build and running kernel/KMI still need evidence. No flashable release.
 
+## First downloadable Re:Kernel research build
+
+- [Raw ARM64 Image package (5.10.272 ThinLTO)](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47908587464/artifacts/16101951107) — successful build, archive 19,794,700 bytes.
+- [Same-run paired ABI and package verification](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47913160035/artifacts/16101748270) — successful independent verification.
+- [Local ROM preflight instructions](docs/ingres-rom-compatibility.md#unified-offline-r1-preflight).
+
+**Do not flash.** This is a research binary, not a boot.img, installer or validated release. GitHub artifacts expire; the linked build and verification runs retain their status. The next required evidence is from the owner's actual installed ROM and device.
+
 ## Vision
 
 Re:OS is an experimental operating-system project exploring a portable, efficient computing platform across different classes of devices. We start with the POCO F4 GT and Redmi K50 Gaming (codename **ingres**, Snapdragon 8 Gen 1 / SM8450), then expand only as verified hardware and software support permits.

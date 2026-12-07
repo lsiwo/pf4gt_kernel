@@ -34,7 +34,7 @@
     {
       "id": "ABI-01",
       "status": "blocked",
-      "evidence": "111 common 6.12 modules passed same-build CRC/import screen; paired 5.10 ThinLTO export/config screen 47908307283 passed; current ROM/vendor KMI and boot unknown"
+      "evidence": "Actual 5.10 ThinLTO export/config and candidate Image package consistency passed paired CI 47913160035, report artifact 16101748270. Current ROM/vendor KMI and boot unknown."
     },
     {
       "id": "ROOT-01",
@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "5.10 ThinLTO paired compilation 47903626436 and paired comparison 47908307283 succeeded; Full LTO reference build still failed, ROM-compatible release absent; downloadable research Image workflow added, execution pending"
+      "evidence": "5.10.272 ThinLTO candidate and baseline build 47908587464 succeeded; raw Image artifact 16101951107 independently checked in paired CI 47913160035. Full LTO reference build failed previously; flashable ROM-compatible release and hardware validation absent."
     },
     {
       "id": "SAFE-01",
@@ -240,13 +240,13 @@
     },
     {
       "name": "Re:Forge downloadable candidate Image",
-      "status": "implemented_pending_ci",
-      "scope": "Success-only candidate raw Image, source patch and provenance, SHA256, resolved configs and symbol table; explicitly not boot.img or flashable release; workflow execution pending."
+      "status": "ci_passed",
+      "scope": "Successful build 47908587464 at c3850bb; raw Image package artifact 16101951107, 19794700 archive bytes. Research only; not boot.img or flashable release."
     },
     {
       "name": "Re:Forge downloaded candidate package consistency",
-      "status": "implemented_pending_ci",
-      "scope": "Same-run binary/package checks against raw config, Image and export hashes, exact project commit, and manifest; eight local synthetic tests passed; live artifact verification pending. No boot or release approval. Synthetic source checks passed CI 47909527643; historical comparison CI 47909527411 succeeded, no live package yet."
+      "status": "ci_passed",
+      "scope": "Actual downloadable package verified against same-run paired evidence in CI 47913160035, report artifact 16101748270; no ROM/vendor KMI or boot approval."
     },
     {
       "name": "Re:Kernel offline R1 preflight",
@@ -256,12 +256,12 @@
     {
       "name": "Re:Forge independent candidate Image header and integrated R1 preflight",
       "status": "ci_passed",
-      "scope": "Independent binary header and five end-to-end synthetic local Image, boot and ELF tests passed source checks 47912095725; actual package and hardware pending."
+      "scope": "Synthetic integration tests passed 47912095725; actual package header verification passed 47913160035; no physical validation."
     },
     {
       "name": "Re:Kernel selected reference configuration in R1 preflight",
-      "status": "implemented_pending_ci",
-      "scope": "Independently read verified candidate configuration and compare selected BEPADAAN reference settings, report differences and conservative screen failure, exclude review-only keys from the equality screen. Two new synthetic tests plus updated fixtures; execution pending; no automatic configuration changes or release approval."
+      "status": "ci_passed",
+      "scope": "Synthetic tests passed CI 47913133472; real ROM preflight not run. No automatic changes or release approval."
     }
   ]
 }
