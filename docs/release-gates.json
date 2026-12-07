@@ -135,8 +135,13 @@
     },
     {
       "name": "Re:ABI baseline/candidate export comparison",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "5.10 and 6.12 Module.symvers delta; no actual paired 5.10 tables yet"
+    },
+    {
+      "name": "Re:ABI paired 5.10 CI artifact screen",
+      "status": "implemented_pending_ci",
+      "scope": "same successful run, reported config/Image hashes and exported symbols; actual paired evidence pending"
     }
   ]
 }

@@ -92,3 +92,6 @@ jobs:
 
       - name: Test ReABI paired export comparison
         run: python3 tools/test-compare-symvers.py
+
+      - name: Test ReABI paired 5.10 build evidence
+        run: python3 tools/test-compare-510-builds.py
