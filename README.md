@@ -30,3 +30,6 @@ Integrated SukiSU Ultra v4.2.0 (40900), Qualcomm SM8450 feature audit and 180-mi
 
 ## Development
 First scheduler patch: [experiment details](docs/scheduler-experiment.md). Non-flashable build entry point: `tools/build-candidate.py`.
+
+## Reengineering research
+[2026 technology transfer and selection protocol](docs/reengineering-2026.md). WALT policy-limit experiment: `patches/0002-walt-policy-limits.patch`.

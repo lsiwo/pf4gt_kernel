@@ -1,0 +1,26 @@
+diff --git a/kernel/sched/walt/cpufreq_walt.c b/kernel/sched/walt/cpufreq_walt.c
+--- a/kernel/sched/walt/cpufreq_walt.c
++++ b/kernel/sched/walt/cpufreq_walt.c
+@@ -123,10 +123,18 @@
+ 	if (wg_policy->next_freq == next_freq)
+ 		return false;
+ 
+-	if (waltgov_up_down_rate_limit(wg_policy, time, next_freq)) {
+-		wg_policy->cached_raw_freq = 0;
+-		return false;
+-	}
++	/*
++	 * Directional hysteresis is for normal load changes. Do not retain
++	 * a previously requested frequency outside the current policy limits.
++	 * The requested replacement is still resolved by the cpufreq core.
++	 */
++	if ((!wg_policy->next_freq ||
++	     (wg_policy->next_freq >= wg_policy->policy->min &&
++	      wg_policy->next_freq <= wg_policy->policy->max)) &&
++	    waltgov_up_down_rate_limit(wg_policy, time, next_freq)) {
++		wg_policy->cached_raw_freq = 0;
++		return false;
++	}
+ 
+ 	wg_policy->cached_raw_freq = raw_freq;
+ 	wg_policy->next_freq = next_freq;

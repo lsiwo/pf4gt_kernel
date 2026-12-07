@@ -7,7 +7,8 @@ import subprocess
 
 REV = "db5ba085d8220a0f1c7d5d27b1bebe38574a55b8"
 ROOT = Path(__file__).resolve().parents[1]
-PATCH = ROOT / "patches/0001-schedutil-limits-iowait.patch"
+PATCHES = [ROOT / "patches" / name for name in (
+    "0001-schedutil-limits-iowait.patch", "0002-walt-policy-limits.patch")]
 
 def run(*args, cwd=None, env=None):
     subprocess.run(args, cwd=cwd, env=env, check=True)
@@ -31,7 +32,7 @@ def main():
         p.error("unexpected source revision")
     if output("git", "status", "--porcelain", cwd=src):
         p.error("source must be clean; refusing to overwrite modifications")
-    run("git", "apply", "--check", str(PATCH), cwd=src)
+    run("git", "apply", "--check", *(str(p) for p in PATCHES), cwd=src)
     if a.check_only:
         print("Patch context verified")
         return
@@ -40,7 +41,7 @@ def main():
     if out.exists():
         p.error("output already exists; choose a fresh path")
     if a.variant == "candidate":
-        run("git", "apply", str(PATCH), cwd=src)
+        run("git", "apply", *(str(p) for p in PATCHES), cwd=src)
     env = dict(os.environ, PATH=str(clang) + os.pathsep + os.environ["PATH"],
                ARCH="arm64", LLVM="1", LLVM_IAS="1",
                CROSS_COMPILE="aarch64-linux-gnu-", CROSS_COMPILE_COMPAT="arm-linux-gnueabi-",
