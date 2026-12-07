@@ -78,7 +78,7 @@ Targets include preserved camera, display, touch, gaming triggers, audio, modem,
 | Historical 5.10 patch applicability and models | [CI](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47787001783) |
 | Native DTC and synthetic overlay merge | [Passed CI](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47792125381) |
 | Capability graph, baseline probes, module audit tests | [Source checks](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47793136208) |
-| 6.12 common compilation | [Second run](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47794743156) — DWARF fixed; distro bindgen failed; Android toolchain candidate pending validation |
+| 6.12 common compilation | [Third run](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47796384746) — wrong Bindgen path; separate AOSP clang-tools candidate pinned; new compile pending |
 | Device boot, ROM, Re:SU, KMI and sustained gaming | Not validated |
 
 The [release gates](docs/release-gates.json) remain authoritative. CI research success is not hardware certification.

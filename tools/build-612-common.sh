@@ -27,12 +27,13 @@ fetch() {
     test "$(git -C "$dir" rev-parse HEAD)" = "$rev"
     test -z "$(git -C "$dir" status --porcelain)"
 }
-for d in common-612-src clang-612-src rust-612-src out-612; do
+for d in common-612-src clang-612-src rust-612-src clang-tools-612-src out-612; do
     test ! -e "$d"
 done
 fetch common common-612-src
 fetch clang clang-612-src "$(get_lock clang directory)"
 fetch rust rust-612-src "$(get_lock rust directory)"
+fetch bindgen clang-tools-612-src "$(get_lock bindgen directory)"
 CLANG="$ROOT/clang-612-src/$(get_lock clang directory)"
 RUST="$ROOT/rust-612-src/$(get_lock rust directory)"
 export PATH="$CLANG/bin:$RUST/bin:$PATH"
@@ -42,10 +43,10 @@ export KBUILD_BUILD_USER=rekernel KBUILD_BUILD_HOST=ci
 export RUSTC="$RUST/bin/rustc"
 export RUSTDOC="$RUST/bin/rustdoc"
 # Use the Android toolchain candidate, never the incompatible distro bindgen.
-export BINDGEN="$RUST/$(get_lock rust bindgen)"
+export BINDGEN="$ROOT/clang-tools-612-src/$(get_lock bindgen directory)/$(get_lock bindgen binary)"
 if [[ ! -x "$BINDGEN" ]]; then
     echo "Missing pinned Android bindgen: $BINDGEN" >&2
-    find "$RUST" -maxdepth 3 -iname '*bindgen*' -print >&2
+    find "$ROOT/clang-tools-612-src" -maxdepth 4 -iname '*bindgen*' -print >&2
     exit 1
 fi
 export LIBCLANG_PATH="$CLANG/lib"
