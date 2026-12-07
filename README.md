@@ -40,3 +40,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [Independent five-domain shadow selector](docs/budget-architecture.md) in `research/budget/`. Not integrated into the kernel; synthetic tests only.
 
 [Measurement calibration and C shadow replay](docs/calibration-replay.md): provisional observed bounds, holdout checks and context matching; no hardware control.
+
+[Thermal prediction research](docs/thermal-prediction.md): offline fitted thermal response and independent holdout checks; no device control.
