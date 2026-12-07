@@ -39,7 +39,7 @@
     {
       "id": "ROOT-01",
       "status": "blocked",
-      "evidence": "Nova source candidates pinned; Re:SU implementation, authorized manager, integration and device tests pending"
+      "evidence": "Nova source candidates pinned; host-only one-shot authorization model implemented; CI, authenticated manager, enforcement, integration and device tests pending"
     },
     {
       "id": "BUILD-01",
@@ -82,6 +82,11 @@
       "name": "Re:OS capability registry and readiness contract",
       "status": "implemented_pending_ci",
       "scope": "host-only design and validation; no ROM"
+    },
+    {
+      "name": "Re:SU authorization policy model",
+      "status": "implemented_pending_ci",
+      "scope": "host-only synthetic decisions; no privileged service"
     }
   ]
 }

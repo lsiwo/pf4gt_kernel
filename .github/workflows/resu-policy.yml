@@ -1,0 +1,17 @@
+name: ReSU policy model
+on:
+  push:
+    paths:
+      - 'resu/**'
+      - '.github/workflows/resu-policy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run unprivileged policy unit tests
+        run: python3 resu/test_policy.py -v

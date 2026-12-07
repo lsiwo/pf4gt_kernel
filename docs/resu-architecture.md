@@ -22,3 +22,5 @@ https://github.com/SukiSU-Nova/SukiSU-Nova/tree/1439545f12bffe0263690ba862139b70
 https://sukisu.org/guide/how-to-integrate
 
 [Initial source selection audit](resu-source-audit.md): prefer release/main for comparative review; do not inherit unmodified built-in profiles.
+
+[Executable host-only authorization policy model](resu-policy-model.md): first unprivileged prototype; ROOT-01 remains blocked.
