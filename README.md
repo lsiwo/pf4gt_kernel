@@ -1,0 +1,24 @@
+# PF4GT Kernel
+
+Target: POCO F4 GT / Redmi K50 Gaming (ingres), Qualcomm SM8450. Optimize sustained performance per watt, frame pacing and temperature while preserving hardware features, vendor ABI and safety mechanisms.
+
+## Status
+Source bring-up only. No kernel has been built or validated on hardware. Do not flash any development artifact.
+
+Reference archive: Kernel_BEPADAAN_ReSukiSU_20260720_1348.zip
+SHA256: 0141d6a13315db99068a3432fdb59c8e4221fd59cb77c5a9700220799f78209a
+Embedded release: 5.10.256-gki-BEPADAAN-kingD2N, arm64, 4 KiB pages.
+The ZIP contains a compiled Image and AnyKernel3 installer, not corresponding kernel sources. Installer device checking is disabled. Embedded config has MODVERSIONS, full Clang LTO, schedutil, thermal framework, WALT module and KernelSU enabled. Exact KMI and source revision remain unverified.
+
+## Candidate source (not equivalent to reference)
+https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450
+Pinned commit db5ba085d8220a0f1c7d5d27b1bebe38574a55b8 (5.10.272, android12-5.10 KMI generation 9 per build.config.common). Check against actual ROM/vendor modules before adopting. No automatic 6.x migration.
+
+## Rules
+- Preserve thermal trips, emergency shutdown, charging safety, stock voltage/OPP tables, SELinux, AVB and ABI. Never disable thermal protection for benchmarks.
+- Preserve camera, modem, Wi-Fi, Bluetooth, audio, display, touch, gaming triggers, charging, suspend and root compatibility as applicable.
+- Build unchanged baseline first; isolate each change, compare stock and candidate under matched conditions. No production release without rollback image, boot tests, module compatibility and sustained-load testing.
+- Optimize schedutil/WALT and CPU idle, KGSL/devfreq, memory reclaim and I/O in separate reviewed changes. No blind frequency caps, forced boosts or unsupported undervolting.
+- Prefer sustained FPS, p95/p99 frame times and energy/frame over peak benchmark scores.
+
+Original kernel source must be obtained or independently establish a compatible source baseline; do not redistribute the reference binary without verifying corresponding source and licensing.
