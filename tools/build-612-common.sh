@@ -52,6 +52,30 @@ clang --version | grep -F r536225
 "$RUSTC" --version | grep -F '1.82.0'
 "$BINDGEN" --version
 pahole --version
+# Probe the actual host compiler and linker before expensive target compilation.
+# gendwarfksyms needs elfutils DWARF/ELF and zlib.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+cat > "$tmp/probe.c" <<'EOF'
+#include <dwarf.h>
+#include <elfutils/libdw.h>
+#include <libelf.h>
+#include <zlib.h>
+int main(void)
+{
+    if (elf_version(EV_CURRENT) == EV_NONE)
+        return 1;
+    Dwarf *dw = dwarf_begin(-1, DWARF_C_READ);
+    if (dw) {
+        dwarf_end(dw);
+        return 1;
+    }
+    return DW_TAG_compile_unit == 0 || !zlibVersion();
+}
+EOF
+clang "$tmp/probe.c" -ldw -lelf -lz -o "$tmp/probe"
+"$tmp/probe"
+printf '%s\n' 'Host DWARF/ELF/zlib headers and linkage: passed'
 df -h .
 SRC="$ROOT/common-612-src"
 OUT="$ROOT/out-612"

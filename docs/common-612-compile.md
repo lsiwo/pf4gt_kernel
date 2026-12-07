@@ -13,3 +13,9 @@ Sources:
 - https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+/5273fdf6dd3b2590f3e63cf2c5061ae8594ee4aa/
 - https://android.googlesource.com/platform/prebuilts/rust/+/5c78b1e636b2bf68d46a6980437590fddca64147
 - https://android.googlesource.com/kernel/common/+/462d48e979df3e9060afff2590f07fe919b399ce
+
+## First real compile result and correction (2026-12-07)
+
+[Run 47792644446](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47792644446), job 146538461409: exact common, Clang and Rust checkouts completed. Clang 19.0.1 (r536225), Android rustc 1.82.0-dev build 15545352, bindgen 0.66.1, pahole 1.25 were observed in the actual CI log. The script passed rustavailable, gki_defconfig, olddefconfig and its required configuration guards, then reached kernel build preparation. The first fatal diagnostic was scripts/gendwarfksyms/gendwarfksyms.h:6:10: 'dwarf.h' file not found. The exact upstream scripts/gendwarfksyms/Makefile links -ldw -lelf -lz. This is a missing host development dependency, not an observed ARM64 source failure.
+
+Correction: install libdw-dev and zlib1g-dev alongside libelf-dev; compile/link/run a small host probe with the pinned Clang and the required headers/libraries before attempting kernel build. Keep MODVERSIONS, Rust and security configuration unchanged. Save resolved .config as kernel.config in diagnostics because upload-artifact excludes hidden files by default. The original failed artifact contained only log/status. No Image or module build completion claimed. The correction needs a new CI run; full Kleaf and device build remain blocked.

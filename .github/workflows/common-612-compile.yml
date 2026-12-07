@@ -17,7 +17,7 @@ jobs:
       - name: Install host build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev dwarves libncurses-dev cpio rsync device-tree-compiler bindgen libclang-dev
+          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev libdw-dev zlib1g-dev dwarves libncurses-dev cpio rsync device-tree-compiler bindgen libclang-dev
       - name: Fetch and compile pinned 6.12 common source
         run: |
           set -o pipefail
@@ -26,11 +26,12 @@ jobs:
         if: always()
         run: |
           mkdir -p common-612-report
-          for f in common-612.log out-612/.config out-612/Module.symvers out-612/System.map; do
+          if test -f out-612/.config; then cp out-612/.config common-612-report/kernel.config; fi
+          for f in common-612.log out-612/Module.symvers out-612/System.map out-612/include/config/kernel.release; do
             if test -f "$f"; then cp "$f" common-612-report/; fi
           done
           if test -f out-612/arch/arm64/boot/Image; then sha256sum out-612/arch/arm64/boot/Image > common-612-report/image.sha256; fi
-          printf '%s\n' 'Common kernel diagnostic only; inherited KSU disabled; no Qualcomm BSP/DT/ROM/ABI or Re:SU validation. Do not flash.' > common-612-report/STATUS.txt
+          printf '%s\n' 'Common kernel diagnostic only; inherited KSU disabled when configuration succeeds; no Qualcomm BSP/DT/ROM/ABI or Re:SU validation. Do not flash.' > common-612-report/STATUS.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
