@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Build a non-flashable Re:Kernel GKI candidate; no automatic root integration."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+
+REV = "db5ba085d8220a0f1c7d5d27b1bebe38574a55b8"
+ROOT = Path(__file__).resolve().parents[1]
+PATCH = ROOT / "patches/0001-schedutil-limits-iowait.patch"
+
+def run(*args, cwd=None, env=None):
+    subprocess.run(args, cwd=cwd, env=env, check=True)
+
+def output(*args, cwd=None):
+    return subprocess.check_output(args, cwd=cwd, text=True).strip()
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--source", type=Path, default=ROOT / "kernel-src")
+    p.add_argument("--out", type=Path, default=ROOT / "out")
+    p.add_argument("--clang-bin", type=Path, required=True)
+    p.add_argument("--variant", choices=["baseline", "candidate"], default="candidate")
+    p.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1))
+    p.add_argument("--check-only", action="store_true")
+    a = p.parse_args()
+    src, out, clang = a.source.resolve(), a.out.resolve(), a.clang_bin.resolve()
+    if a.jobs < 1:
+        p.error("jobs must be positive")
+    if output("git", "rev-parse", "HEAD", cwd=src) != REV:
+        p.error("unexpected source revision")
+    if output("git", "status", "--porcelain", cwd=src):
+        p.error("source must be clean; refusing to overwrite modifications")
+    run("git", "apply", "--check", str(PATCH), cwd=src)
+    if a.check_only:
+        print("Patch context verified")
+        return
+    if not (clang / "clang").is_file() or "r416183b" not in output(str(clang / "clang"), "--version"):
+        p.error("expected Android Clang r416183b")
+    if out.exists():
+        p.error("output already exists; choose a fresh path")
+    if a.variant == "candidate":
+        run("git", "apply", str(PATCH), cwd=src)
+    env = dict(os.environ, PATH=str(clang) + os.pathsep + os.environ["PATH"],
+               ARCH="arm64", LLVM="1", LLVM_IAS="1",
+               CROSS_COMPILE="aarch64-linux-gnu-", CROSS_COMPILE_COMPAT="arm-linux-gnueabi-",
+               KBUILD_BUILD_USER="rekernel", KBUILD_BUILD_HOST="build",
+               KCFLAGS="-D__ANDROID_COMMON_KERNEL__")
+    cmd = ["make", "O=" + str(out), "-j" + str(a.jobs)]
+    run(*cmd, "gki_defconfig", cwd=src, env=env)
+    run(*cmd, "Image", "modules", cwd=src, env=env)
+    print("Experimental GKI image only:", out / "arch/arm64/boot/Image")
+    print("No SukiSU 40900, vendor KMI or device boot validation. DO NOT FLASH.")
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,6 @@
-# PF4GT Kernel
+# Re:Kernel
+
+*by lsiwo*
 
 Target: POCO F4 GT / Redmi K50 Gaming (ingres), Qualcomm SM8450. Optimize sustained performance per watt, frame pacing and temperature while preserving hardware features, vendor ABI and safety mechanisms.
 
@@ -25,3 +27,6 @@ Original kernel source must be obtained or independently establish a compatible 
 
 ## Mandatory release targets
 Integrated SukiSU Ultra v4.2.0 (40900), Qualcomm SM8450 feature audit and 180-minute sustained gaming target at <=40 C measured surface temperature under controlled conditions. See [engineering requirements](docs/sm8450-target.md). These are acceptance targets, not measured results.
+
+## Development
+First scheduler patch: [experiment details](docs/scheduler-experiment.md). Non-flashable build entry point: `tools/build-candidate.py`.
