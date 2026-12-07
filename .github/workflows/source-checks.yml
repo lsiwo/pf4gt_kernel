@@ -101,3 +101,6 @@ jobs:
 
       - name: Test ReABI ROM-observed module screen
         run: python3 tools/test-audit-rom-modules.py
+
+      - name: Test ReProbe local ROM module mirror
+        run: python3 tools/test-mirror-rom-modules.py

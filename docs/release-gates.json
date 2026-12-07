@@ -155,13 +155,18 @@
     },
     {
       "name": "Re:ABI ROM-observed module hash and CRC screen",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "local uncompressed observed 5.10 module copies and candidate exports; actual ROM files absent"
     },
     {
       "name": "Re:Endurance physical trace reuse screening",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "reject duplicate raw channel digests in physical trials; does not authenticate independence"
+    },
+    {
+      "name": "Re:Probe local ROM module mirror",
+      "status": "implemented_pending_ci",
+      "scope": "explicit authorized ADB pull, observed SHA256 checks, local files only; device data absent"
     }
   ]
 }
