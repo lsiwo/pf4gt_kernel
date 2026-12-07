@@ -132,6 +132,11 @@
       "name": "Re:Tree configured Waipio analysis",
       "status": "ci_passed",
       "scope": "116338 configured targets, Bazel --nobuild, CI 47833617878; no BSP build actions"
+    },
+    {
+      "name": "Re:ABI baseline/candidate export comparison",
+      "status": "implemented_pending_ci",
+      "scope": "5.10 and 6.12 Module.symvers delta; no actual paired 5.10 tables yet"
     }
   ]
 }

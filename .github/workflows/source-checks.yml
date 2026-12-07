@@ -89,3 +89,6 @@ jobs:
 
       - name: Test ReProbe current ROM and module evidence
         run: python3 tools/test-probe-rom.py
+
+      - name: Test ReABI paired export comparison
+        run: python3 tools/test-compare-symvers.py
