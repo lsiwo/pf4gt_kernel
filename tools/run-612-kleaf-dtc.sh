@@ -18,7 +18,7 @@ export GIT_TERMINAL_PROMPT=0
 cd "$WORK"
 BASE=1e6983be370c1baf010f37ca80f93abb419ebc39
 repo init -u https://android.googlesource.com/kernel/manifest \
-    -b "$BASE" --manifest-upstream-branch common-android16-6.12 \
+    -b "$BASE" \
     --depth=1 --no-clone-bundle --no-use-superproject
 test "$(git -C .repo/manifests rev-parse HEAD)" = "$BASE"
 mkdir -p .repo/local_manifests
