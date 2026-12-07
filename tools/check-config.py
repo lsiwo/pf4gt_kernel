@@ -5,6 +5,8 @@ import sys
 
 REQUIRED = {
     "CONFIG_ARM64": "y",
+    "CONFIG_KSU": "y",
+    "CONFIG_SCHED_THERMAL_PRESSURE": "y",
     "CONFIG_ARM64_4K_PAGES": "y",
     "CONFIG_MODULES": "y",
     "CONFIG_MODVERSIONS": "y",
@@ -34,7 +36,7 @@ def main():
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print("Core config guard passed; this does NOT establish KMI or boot compatibility.")
+    print("Core config guard passed; this does NOT establish root version, KMI or boot compatibility.")
     return 0
 if __name__ == "__main__":
     raise SystemExit(main())

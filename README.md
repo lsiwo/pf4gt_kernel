@@ -22,3 +22,6 @@ Pinned commit db5ba085d8220a0f1c7d5d27b1bebe38574a55b8 (5.10.272, android12-5.10
 - Prefer sustained FPS, p95/p99 frame times and energy/frame over peak benchmark scores.
 
 Original kernel source must be obtained or independently establish a compatible source baseline; do not redistribute the reference binary without verifying corresponding source and licensing.
+
+## Mandatory release targets
+Integrated SukiSU Ultra v4.2.0 (40900), Qualcomm SM8450 feature audit and 180-minute sustained gaming target at <=40 C measured surface temperature under controlled conditions. See [engineering requirements](docs/sm8450-target.md). These are acceptance targets, not measured results.
