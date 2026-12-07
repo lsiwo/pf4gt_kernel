@@ -9,7 +9,7 @@
     {
       "id": "BASE-01",
       "status": "blocked",
-      "evidence": "Re:Probe ROM evidence synthetic tests passed (47836824248); current ROM, exact corresponding source and KMI unobserved; 5.10.272 provisional"
+      "evidence": "Owner reported bootloop with 5.10.272; original boot 5.10.269 gee20622327b8-dirty, exact donor commit located but dirty changes unknown; strict recovery lane pending."
     },
     {
       "id": "TH-01",
@@ -29,7 +29,7 @@
     {
       "id": "STAB-01",
       "status": "blocked",
-      "evidence": "hardware validation absent"
+      "evidence": "Owner reported bootloop; candidate rejected for release, original recovery reference retained."
     },
     {
       "id": "ABI-01",
@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "5.10.272 ThinLTO candidate and baseline build 47908587464 succeeded; raw Image artifact 16101951107 independently checked in paired CI 47913160035. Full LTO reference build failed previously; flashable ROM-compatible release and hardware validation absent."
+      "evidence": "5.10.272 ThinLTO candidate and baseline build 47908587464 succeeded; raw Image artifact 16101951107 independently checked in paired CI 47913160035. Full LTO reference build failed previously; flashable ROM-compatible release and hardware validation absent. Prior candidate bootloop reported; 5.10.269 strict recovery lane pending."
     },
     {
       "id": "SAFE-01",
@@ -262,6 +262,11 @@
       "name": "Re:Kernel selected reference configuration in R1 preflight",
       "status": "ci_passed",
       "scope": "Synthetic tests passed CI 47913133472; real ROM preflight not run. No automatic changes or release approval."
+    },
+    {
+      "name": "Re:Kernel strict 5.10.269 recovery lane",
+      "status": "implemented_pending_ci",
+      "scope": "Exact source commit, full Clang version and all 6250 canonical config keys required; single schedutil implementation edit; no release approval."
     }
   ]
 }

@@ -24,6 +24,8 @@ The owner-supplied BEPADAAN 5.10.256 binary is the reference; pinned ingres 5.10
 
 ## First downloadable Re:Kernel research build
 
+**Rejected for device use: owner reported bootloop.** Do not retry this binary. [Strict 5.10.269 recovery lane](docs/ingres-269-recovery.md) now takes priority.
+
 - [Raw ARM64 Image package (5.10.272 ThinLTO)](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47908587464/artifacts/16101951107) — successful build, archive 19,794,700 bytes.
 - [Same-run paired ABI and package verification](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47913160035/artifacts/16101748270) — successful independent verification.
 - [Local ROM preflight instructions](docs/ingres-rom-compatibility.md#unified-offline-r1-preflight).

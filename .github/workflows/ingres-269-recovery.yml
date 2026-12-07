@@ -1,0 +1,61 @@
+name: Ingres 5.10.269 strict recovery
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ingres-269-recovery.yml'
+      - 'sources/ingres-boot-recovery.lock.json'
+      - 'tools/build-269-recovery.py'
+      - 'tools/test-269-recovery.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, candidate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/test-269-recovery.py
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev dwarves libncurses-dev cpio rsync device-tree-compiler gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi time
+      - name: Fetch exact source and candidate matching Clang
+        run: |
+          set -eu
+          git init kernel-src
+          git -C kernel-src remote add origin https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450.git
+          git -C kernel-src fetch --depth=1 origin ee20622327b849e6c915746daf54d88617331e50
+          git -C kernel-src checkout --detach FETCH_HEAD
+          git init toolchain-src
+          git -C toolchain-src remote add origin https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
+          git -C toolchain-src sparse-checkout init --cone
+          git -C toolchain-src sparse-checkout set clang-r596125
+          git -C toolchain-src fetch --depth=1 --filter=blob:none origin c85766b30cc6996057b3414cb30a8b2f0f98f75c
+          git -C toolchain-src checkout --detach FETCH_HEAD
+          test "$(git -C toolchain-src rev-parse HEAD)" = c85766b30cc6996057b3414cb30a8b2f0f98f75c
+      - name: Strict configuration and FullLTO compilation
+        run: |
+          set -o pipefail
+          python3 tools/build-269-recovery.py --source kernel-src --out out-269 --clang-bin toolchain-src/clang-r596125/bin --variant ${{ matrix.variant }} 2>&1 | tee recovery.log
+      - name: Collect diagnostic evidence only
+        if: always()
+        run: |
+          mkdir -p recovery-report
+          cp recovery.log recovery-report/ 2>/dev/null || true
+          for f in Module.symvers System.map include/config/kernel.release; do
+            if test -f "out-269/$f"; then cp "out-269/$f" recovery-report/; fi
+          done
+          if test -f out-269/.config; then cp out-269/.config recovery-report/resolved.config; fi
+          if test -f out-269/arch/arm64/boot/Image; then sha256sum out-269/arch/arm64/boot/Image > recovery-report/image.sha256; fi
+          if test -d kernel-src/.git; then git -C kernel-src diff --binary > recovery-report/source.patch; fi
+          printf '%s\n' 'Recovery diagnostics only. No flash approval; original dirty source and vendor ABI not proven.' > recovery-report/STATUS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ingres-269-recovery-${{ matrix.variant }}
+          path: recovery-report/
+          retention-days: 7
