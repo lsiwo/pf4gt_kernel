@@ -34,7 +34,7 @@
     {
       "id": "ABI-01",
       "status": "blocked",
-      "evidence": "Re:ABI recorded CRC and packaging host tests passed (47800648748); actual module binaries, full KMI/ROM and boot unverified"
+      "evidence": "Re:ABI packaging and recorded CRC host tests passed; final ELF import coverage implemented pending CI; actual module/KMI/ROM and boot unverified"
     },
     {
       "id": "ROOT-01",
@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "Re:Forge common build running; Re:Tree actual workspace sync and Bazel query succeeded, analysis blocked by outdated generator labels, correction pending CI"
+      "evidence": "Re:Tree hermetic generator adapter host CI 47803808277 passed; real Kleaf 47803808246 and Re:Forge common 47800216407 still running at inspection"
     },
     {
       "id": "SAFE-01",
@@ -97,6 +97,11 @@
       "name": "Re:ABI recorded symbol CRC audit",
       "status": "ci_passed",
       "scope": "ARM64 ELF version records and candidate Module.symvers comparison; no actual modules or boot"
+    },
+    {
+      "name": "Re:ABI final ELF import coverage",
+      "status": "implemented_pending_ci",
+      "scope": "strong/weak undefined symbols and recorded CRC coverage; no actual module loading"
     }
   ]
 }

@@ -80,3 +80,6 @@ jobs:
 
       - name: Test ReABI recorded symbol CRC audit
         run: python3 tools/test-612-crc.py
+
+      - name: Test ReABI final ELF import coverage
+        run: python3 tools/test-612-imports.py

@@ -20,7 +20,7 @@ def name(raw):
             "invalid symbol name")
     return s
 
-def sections(raw):
+def elf_layout(raw):
     require(len(raw) >= 64 and raw[:7] == b"\x7fELF\x02\x01\x01",
             "expected ELF64 little-endian")
     h = struct.unpack_from("<16sHHIQQQIHHHHHH", raw)
@@ -36,6 +36,10 @@ def sections(raw):
         return raw[sh[4]:sh[4]+sh[5]]
     require(headers[strings][1] == 3, "invalid section name table")
     names = content(headers[strings])
+    return headers, content, names
+
+def sections(raw):
+    headers, content, names = elf_layout(raw)
     result = {}
     for sh in headers:
         start = sh[0]
@@ -46,6 +50,53 @@ def sections(raw):
             require(label not in result and sh[1] == 1, "duplicate or invalid version section")
             result[label] = content(sh)
     return result
+
+def undefined_symbols(raw):
+    """Read final ET_REL SHT_SYMTAB, not modpost's pre-final-link inputs."""
+    headers, content, _ = elf_layout(raw)
+    tables = [sh for sh in headers if sh[1] == 2]
+    require(len(tables) == 1, "expected one ELF symbol table")
+    table = tables[0]
+    link = table[6]
+    require(0 < link < len(headers) and headers[link][1] == 3,
+            "invalid symbol string table link")
+    strings = content(headers[link])
+    data = content(table)
+    require(table[9] == 24 and len(data) >= 24 and len(data) % 24 == 0,
+            "invalid ELF symbol record size")
+    require(data[:24] == bytes(24), "invalid null symbol")
+    result = {}
+    for off in range(24, len(data), 24):
+        index, info, other, section, value, size = struct.unpack_from("<IBBHQQ", data, off)
+        require(section != 0xffff, "extended symbol section index unsupported")
+        if section != 0:
+            continue
+        bind = info >> 4
+        require(bind in (1, 2), "unsupported undefined symbol binding")
+        end = strings.find(b"\\0", index)
+        require(0 < index < len(strings) and end > index, "invalid undefined symbol name")
+        symbol = name(strings[index:end])
+        # Do not inherit modpost's pre-final-link exceptions: final ARM64
+        # loader does not ignore __this_module or _GLOBAL_OFFSET_TABLE_.
+        if bind == 1 or symbol not in result:
+            result[symbol] = "strong" if bind == 1 else "weak"
+    return result
+
+def compare_imports(imports, records, exports):
+    errors, warnings = [], []
+    for symbol, binding in sorted(imports.items()):
+        if symbol not in exports:
+            item = {"symbol": symbol, "binding": binding,
+                    "reason": "import_export_missing"}
+            if binding == "weak" and symbol not in records:
+                warnings.append(item)
+            else:
+                errors.append(item)
+        elif symbol not in records:
+            errors.append({"symbol": symbol, "binding": binding,
+                           "reason": "import_crc_missing",
+                           "owner": exports[symbol]["owner"]})
+    return errors, warnings
 
 def version_records(parts):
     basic, extended = {}, {}
@@ -111,7 +162,7 @@ def compare(records,exports):
                            "module_crc":f"0x{crc:08x}","export_crc":f"0x{exports[symbol]['crc']:08x}"})
     return errors
 
-def inspect(root, symvers_path):
+def inspect(root, symvers_path, check_imports=False):
     root=root.resolve()
     require(root.is_dir(), "module root missing")
     raw=symvers_path.read_bytes()
@@ -125,6 +176,13 @@ def inspect(root, symvers_path):
         try:
             records=version_records(sections(data))
             row.update(recorded_symbols=len(records),errors=compare(records,exports))
+            if check_imports:
+                imports=undefined_symbols(data)
+                errors,warnings=compare_imports(imports,records,exports)
+                row["errors"].extend(errors)
+                row.update(undefined_symbols=len(imports),
+                           strong_imports=sum(b=="strong" for b in imports.values()),
+                           warnings=warnings)
         except (ValueError,struct.error) as exc:
             row.update(recorded_symbols=0,errors=[{"reason":"invalid_module","detail":str(exc)}])
         results.append(row)
@@ -133,16 +191,19 @@ def inspect(root, symvers_path):
             and not any(root.rglob("*.ko.gz")), "compressed module inventory unsupported")
     return {"ok":all(not x["errors"] for x in results),
             "symvers_sha256":hashlib.sha256(raw).hexdigest(),"modules":results,
-            "scope":"recorded CRC entries only; not all undefined symbols, provider loading, KMI allowlist, signatures or boot",
+            "check_imports":check_imports,
+            "scope":("recorded CRC and undefined symbol inventory; provider loading, KMI allowlist, signatures or boot not validated"
+                     if check_imports else "recorded CRC entries only; not all undefined symbols, provider loading, KMI allowlist, signatures or boot"),
             "release_ready":False}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--modules",required=True,type=Path)
     p.add_argument("--symvers",required=True,type=Path)
+    p.add_argument("--check-imports",action="store_true",help="strict final ELF import coverage check")
     a=p.parse_args()
     try:
-        report=inspect(a.modules,a.symvers)
+        report=inspect(a.modules,a.symvers,a.check_imports)
     except (ValueError,OSError,struct.error) as exc:
         p.exit(2,"Invalid evidence: "+str(exc)+"\n")
     print(json.dumps(report,indent=2))
