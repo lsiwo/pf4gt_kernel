@@ -30,3 +30,6 @@ Sources:
 7. Record decision and evidence in ADR, update build locks and revalidate each carried patch against selected source. Portable budget/calibration/thermal research survives independently.
 
 Existing 5.10 workflow may finish as comparison only. No cancellation, branch deletion, force push or flash. No source migration, full build or device test is claimed in this decision.
+
+## Update: 6.12 migration lead
+A pinned Neo common device BoardConfig has a conditional 6.12 Kleaf path, separate module lists and platform target. Full manifest and boot evidence remain absent. See [modern ingres audit](modern-ingres-audit.md). Prioritize resolving this path before direct 6.18 transplantation.

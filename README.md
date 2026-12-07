@@ -49,3 +49,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [Thermal prediction research](docs/thermal-prediction.md): offline fitted thermal response and independent holdout checks; no device control.
 
 [R1 ingres compile bring-up](docs/ingres-bringup.md): device-specific fragments and baseline/candidate experimental CI compilation, no flashable artifact.
+
+[Modern ingres source audit](docs/modern-ingres-audit.md) and partial source lock: discovered 6.12 Kleaf migration path; no verified 6.12 boot or complete manifest.

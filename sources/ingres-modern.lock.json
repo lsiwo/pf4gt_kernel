@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "scope": "partial research snapshot; not a complete or mutually validated ROM manifest",
+  "manifest_source": "https://github.com/Ingres-lab/local_manifests/blob/a69e5e07960aaa373c02183acc028c233f11c3f9/ingres.xml",
+  "projects": [
+    {
+      "path": "kernel/xiaomi/sm8450",
+      "repo": "Ingres-lab/android_kernel_xiaomi_sm8450",
+      "revision": "bf2deaf45de549b6f4e954039d9ad9f0c4822da5",
+      "role": "kernel"
+    },
+    {
+      "path": "kernel/xiaomi/sm8450-modules",
+      "repo": "Ingres-lab/android_kernel_xiaomi_sm8450-modules",
+      "revision": "d510589c20ff935948b24c42ed35c4dfbcd8ac31",
+      "role": "external_modules"
+    },
+    {
+      "path": "kernel/xiaomi/sm8450-devicetrees",
+      "repo": "Ingres-lab/android_kernel_xiaomi_sm8450-devicetrees",
+      "revision": "f195891264faff2389614715dd95885243f0c732",
+      "role": "devicetree"
+    },
+    {
+      "path": "device/xiaomi/ingres",
+      "repo": "Ingres-lab/android_device_xiaomi_ingres",
+      "revision": "9ed843772ad5140a43b652dab152880412a9d477",
+      "role": "device"
+    },
+    {
+      "path": "device/xiaomi/sm8450-common",
+      "repo": "Ingres-lab/android_device_xiaomi_sm8450-common",
+      "revision": "8a38c57a1bf3589ed08aec65c9ee112ea3ade007",
+      "role": "device_common"
+    },
+    {
+      "path": "vendor/xiaomi/ingres",
+      "repo": "Ingres-lab/proprietary_vendor_xiaomi_ingres",
+      "revision": "9b62a2a06325cbb105f5e8e190f024fb3115e7e7",
+      "role": "vendor"
+    },
+    {
+      "path": "vendor/xiaomi/sm8450-common",
+      "repo": "Ingres-lab/proprietary_vendor_xiaomi_sm8450-common",
+      "revision": "99e3cf4e53a5ec45d2f230e7e353039b577b69eb",
+      "role": "vendor"
+    },
+    {
+      "path": "hardware/xiaomi",
+      "repo": "LineageOS/android_hardware_xiaomi",
+      "revision": "b520cc285748b0205ec8202f503fc9d6128b3496",
+      "role": "hal"
+    }
+  ],
+  "unresolved": [
+    "complete AOSP manifest",
+    "6.12 Kleaf platform and vendor repositories",
+    "matching toolchain and profile inputs",
+    "license and provenance review",
+    "hardware testing",
+    "SukiSU 40900"
+  ]
+}
