@@ -36,7 +36,7 @@ fetch rust rust-612-src "$(get_lock rust directory)"
 fetch bindgen clang-tools-612-src "$(get_lock bindgen directory)"
 CLANG="$ROOT/clang-612-src/$(get_lock clang directory)"
 RUST="$ROOT/rust-612-src/$(get_lock rust directory)"
-export PATH="$CLANG/bin:$RUST/bin:$PATH"
+export PATH="$CLANG/bin:$RUST/bin:$(dirname "$ROOT/clang-tools-612-src/$(get_lock bindgen directory)/$(get_lock bindgen binary)"):$PATH"
 export ARCH=arm64 LLVM=1 LLVM_IAS=1
 export KCFLAGS="-D__ANDROID_COMMON_KERNEL__"
 export KBUILD_BUILD_USER=rekernel KBUILD_BUILD_HOST=ci
@@ -93,21 +93,22 @@ printf '%s\n' 'Host DWARF/ELF/zlib headers and linkage: passed'
 df -h .
 SRC="$ROOT/common-612-src"
 OUT="$ROOT/out-612"
-make -C "$SRC" O="$OUT" rustavailable
-make -C "$SRC" O="$OUT" gki_defconfig
+source "$ROOT/tools/612-kbuild-tools.sh"
+rk_make rustavailable
+rk_make gki_defconfig
 # The donor tree already contains an unreviewed root implementation. Do not compile it.
 "$SRC/scripts/config" --file "$OUT/.config" --disable KSU
-make -C "$SRC" O="$OUT" olddefconfig
+rk_make olddefconfig
 for key in ARM64 MODULES MODVERSIONS SECURITY_SELINUX THERMAL RUST CFI_CLANG SHADOW_CALL_STACK; do
     grep -qx "CONFIG_${key}=y" "$OUT/.config"
 done
 grep -qx '# CONFIG_KSU is not set' "$OUT/.config"
 # Isolate preparation (including real kernel Rust bindings) from target compilation.
-make -C "$SRC" O="$OUT" -j"$(nproc)" prepare
+rk_make -j"$(nproc)" prepare
 test -s "$OUT/rust/bindings/bindings_generated.rs"
 test -s "$OUT/rust/uapi/uapi_generated.rs"
 echo 'Actual kernel Rust bindings generated successfully'
-make -C "$SRC" O="$OUT" -j"$(nproc)" Image modules
+rk_make -j"$(nproc)" Image modules
 test -s "$OUT/arch/arm64/boot/Image"
 test -s "$OUT/Module.symvers"
 sha256sum "$OUT/arch/arm64/boot/Image"

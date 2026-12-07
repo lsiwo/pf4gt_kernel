@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "diagnostic Kbuild; Clang/Rust verified by earlier CI; separate Android bindgen candidate pinned; host packages and complete Kleaf environment not locked",
+  "scope": "diagnostic Kbuild; Clang, Rust, separate Android bindgen executable verified; actual Rust generation, host package pins and complete Kleaf environment pending",
   "common": {
     "repo": "https://github.com/Ingres-lab/android_kernel_common.git",
     "revision": "fe0df6af9e8abef8bc5706f7dab808dbbe6fdda1"
@@ -21,6 +21,6 @@
     "revision": "a458ad6d605a441cb65afb123df014696d5c17d4",
     "directory": "linux-x86",
     "binary": "bin/bindgen",
-    "status": "Android16 release candidate, Kleaf references this separate project; exact binary/version/runtime compatibility pending CI"
+    "status": "CI 47797907798 confirmed executable and bindgen 0.69.5; Kbuild environment variable was overridden by Makefile; actual binding generation pending"
   }
 }

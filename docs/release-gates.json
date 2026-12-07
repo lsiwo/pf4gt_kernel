@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "full kernel not compiled"
+      "evidence": "Re:Forge: Clang/Rust/Bindgen 0.69.5 observed; explicit Kbuild tool arguments correction pending CI; full common/BSP compile and device build not complete"
     },
     {
       "id": "SAFE-01",
@@ -80,7 +80,7 @@
     },
     {
       "name": "Re:OS capability registry and readiness contract",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "host-only design and validation; no ROM"
     },
     {
@@ -90,7 +90,7 @@
     },
     {
       "name": "Matched endurance comparison",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "offline comparison of raw trial measurements; no physical evidence or release approval"
     }
   ]
