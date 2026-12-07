@@ -39,7 +39,7 @@
     {
       "id": "ROOT-01",
       "status": "blocked",
-      "evidence": "Nova source candidates pinned; host-only one-shot authorization model implemented; CI, authenticated manager, enforcement, integration and device tests pending"
+      "evidence": "Host-only Re:SU authorization policy passed CI 47798414437; authenticated manager, enforcement, Nova integration and device tests pending"
     },
     {
       "id": "BUILD-01",
@@ -85,8 +85,13 @@
     },
     {
       "name": "Re:SU authorization policy model",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "host-only synthetic decisions; no privileged service"
+    },
+    {
+      "name": "Matched endurance comparison",
+      "status": "implemented_pending_ci",
+      "scope": "offline comparison of raw trial measurements; no physical evidence or release approval"
     }
   ]
 }

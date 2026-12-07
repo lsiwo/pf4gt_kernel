@@ -74,3 +74,6 @@ jobs:
 
       - name: Test Qualcomm workspace aliases
         run: python3 tools/test-612-layout.py
+
+      - name: Test matched endurance evidence comparison
+        run: python3 tools/test-endurance-comparison.py
