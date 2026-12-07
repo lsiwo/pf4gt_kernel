@@ -1,0 +1,48 @@
+name: Ingres real Kleaf DTC build
+on:
+  push:
+    paths:
+      - '.github/workflows/ingres-kleaf-dtc.yml'
+      - 'tools/run-612-kleaf-dtc.sh'
+      - 'tools/pin-612-compilers.py'
+      - 'tools/test-612-compiler-pin.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kleaf-dtc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compiler pin and script syntax
+        run: |
+          python3 tools/test-612-compiler-pin.py
+          bash -n tools/run-612-kleaf-dtc.sh
+      - name: Install repo launcher and host prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y repo
+          repo version
+          git config --global user.name 'ReKernel CI'
+          git config --global user.email 'ci@example.invalid'
+          df -h .
+      - name: Sync workspace, build actual DTC, query Waipio
+        run: |
+          set -o pipefail
+          bash tools/run-612-kleaf-dtc.sh "$RUNNER_TEMP/rekernel-kleaf" "$GITHUB_WORKSPACE/kleaf-evidence" 2>&1 | tee kleaf-dtc.log
+      - name: Collect logs only
+        if: always()
+        run: |
+          mkdir -p kleaf-report
+          if test -f kleaf-dtc.log; then cp kleaf-dtc.log kleaf-report/; fi
+          if test -d kleaf-evidence; then
+            find kleaf-evidence -maxdepth 1 -type f -exec cp {} kleaf-report/ \;
+          fi
+          printf '%s\n' 'Research DTC and dependency query only; no firmware, kernel, or flashable artifacts.' > kleaf-report/STATUS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kleaf-dtc-diagnostics
+          path: kleaf-report/
+          retention-days: 7
