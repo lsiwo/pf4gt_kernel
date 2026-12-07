@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "platform": "ingres",
+  "services": [
+    {
+      "id": "recore.health",
+      "stage": "foundation",
+      "state": "planned",
+      "privilege": "platform_managed",
+      "requires_services": [],
+      "requires_capabilities": [
+        "kernel.boot",
+        "hardware.vendor",
+        "security.baseline"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "recore.settings",
+      "stage": "preview",
+      "state": "planned",
+      "privilege": "platform_managed",
+      "requires_services": [
+        "recore.health"
+      ],
+      "requires_capabilities": [
+        "android.runtime"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "recore.lifecycle",
+      "stage": "preview",
+      "state": "planned",
+      "privilege": "platform_managed",
+      "requires_services": [
+        "recore.settings"
+      ],
+      "requires_capabilities": [
+        "android.runtime"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "recore.update",
+      "stage": "preview",
+      "state": "planned",
+      "privilege": "platform_managed",
+      "requires_services": [
+        "recore.health"
+      ],
+      "requires_capabilities": [
+        "os.update_recovery"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "reshell.launcher",
+      "stage": "preview",
+      "state": "planned",
+      "privilege": "platform_managed",
+      "requires_services": [
+        "recore.lifecycle"
+      ],
+      "requires_capabilities": [
+        "os.shell"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "readapt.telemetry",
+      "stage": "expansion",
+      "state": "prototype",
+      "privilege": "platform_managed",
+      "requires_services": [
+        "recore.health"
+      ],
+      "requires_capabilities": [
+        "adaptive.runtime"
+      ],
+      "evidence": []
+    }
+  ]
+}

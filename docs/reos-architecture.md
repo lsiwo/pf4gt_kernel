@@ -31,3 +31,6 @@ Initial monorepo layout chosen for coordinated R1 development. Later split into 
 
 ## Собственные названия
 Re:OS Core → Re:Core; Adaptive Runtime → Re:Adapt. Названия остальных подсистем, их стабильные ID, область применения и стадии разработки приведены в [едином реестре 1.0](technology-names.md). Имена исходных upstream-проектов и лицензии не меняются.
+
+## Re:Core service contract (preview research branch)
+The host-side `reos/service_plan.py` joins the existing capability graph with `reos/services/ingres.json`. It validates bounded service dependencies, evidence declarations, stage restrictions and platform-managed privileges, and produces an ordered eligibility plan with explicit blockers. Initial contracts: health, settings, app lifecycle, update/recovery, Re:Shell launcher, Re:Adapt telemetry. All are planned or prototype; no service is marked validated. No process launching, permission grants, Android implementation, UI or ROM image. Ten synthetic tests and a dedicated preview branch CI workflow are added; execution pending. The 5.10.269 FullLTO build and same-run ABI comparison succeeded (47924290482), but device boot and vendor KMI are still unverified. Kernel R1 gates remain unchanged.
