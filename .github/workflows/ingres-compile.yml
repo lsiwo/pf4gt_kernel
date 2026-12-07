@@ -1,8 +1,11 @@
-name: Ingres experimental compile
+name: Ingres 5.10 ROM reference diagnostics
 on:
   push:
     paths:
       - '.github/workflows/ingres-compile.yml'
+      - 'sources/ingres-rom-reference.lock.json'
+      - 'tools/audit-rom-config.py'
+      - 'tools/build-candidate.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,15 +39,19 @@ jobs:
         run: |
           set -o pipefail
           python3 tools/build-candidate.py --target ingres --variant ${{ matrix.variant }} --clang-bin "$GITHUB_WORKSPACE/toolchain-src/clang-r416183b/bin" --jobs "$(nproc)" 2>&1 | tee compile.log
+      - name: Compare resolved config with supplied kernel reference
+        if: always()
+        run: |
+          if test -s out/.config; then python3 tools/audit-rom-config.py out/.config > rom-config-comparison.json; fi
       - name: Collect diagnostic evidence only
         if: always()
         run: |
           mkdir -p build-report
-          for f in out/.config out/Module.symvers out/System.map compile.log; do
+          for f in out/.config out/Module.symvers out/System.map compile.log rom-config-comparison.json; do
             if test -f "$f"; then cp "$f" build-report/; fi
           done
           if test -f out/arch/arm64/boot/Image; then sha256sum out/arch/arm64/boot/Image > build-report/image.sha256; fi
-          printf '%s\n' 'Experimental compile; no SukiSU 40900, no vendor KMI validation, no device boot validation. Do not flash.' > build-report/STATUS.txt
+          printf '%s\n' 'Diagnostic 5.10 same-series candidate; not confirmed corresponding source, current ROM compatibility, Re:SU, vendor KMI or device boot. Do not flash.' > build-report/STATUS.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

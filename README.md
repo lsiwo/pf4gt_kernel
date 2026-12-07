@@ -18,6 +18,10 @@
 
 ---
 
+## R1 target: existing Android 17 ROM on POCO F4 GT
+
+The owner-supplied BEPADAAN 5.10.256 binary is the reference; pinned ingres 5.10.272 is a provisional same-series candidate. Preserve the existing custom Android 17 ROM and all working functions. 6.12 and newer ports remain separate research, not first-release defaults. [ROM compatibility contract](docs/ingres-rom-compatibility.md). Exact ROM build and running kernel/KMI still need evidence. No flashable release.
+
 ## Vision
 
 Re:OS is an experimental operating-system project exploring a portable, efficient computing platform across different classes of devices. We start with the POCO F4 GT and Redmi K50 Gaming (codename **ingres**, Snapdragon 8 Gen 1 / SM8450), then expand only as verified hardware and software support permits.

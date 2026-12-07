@@ -83,3 +83,6 @@ jobs:
 
       - name: Test ReABI final ELF import coverage
         run: python3 tools/test-612-imports.py
+
+      - name: Test ReABI current ROM reference config audit
+        run: python3 tools/test-rom-config.py

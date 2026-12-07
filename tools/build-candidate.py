@@ -66,7 +66,7 @@ def main():
         return
     run(*cmd, "Image", "modules", cwd=src, env=env)
     print("Experimental unvalidated image only:", out / "arch/arm64/boot/Image")
-    print("No SukiSU 40900, vendor KMI or device boot validation. DO NOT FLASH.")
+    print("No verified Re:SU integration, current ROM/vendor KMI or device boot validation. DO NOT FLASH.")
 
 if __name__ == "__main__":
     main()

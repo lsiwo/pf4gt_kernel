@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "spec": "docs/TECHNICAL_SPECIFICATION.md",
-  "revision": "1.3",
+  "revision": "1.4",
   "date": "2026-12-07",
   "target": "ingres",
   "release": "R1",
@@ -9,7 +9,7 @@
     {
       "id": "BASE-01",
       "status": "blocked",
-      "evidence": "6.6 source revisions verified; 6.12/6.18 port feasibility and hardware tests pending"
+      "evidence": "Owner requires current custom Android 17 ROM compatibility; exact BEPADAAN archive and IKCONFIG inspected; same-series 5.10.272 provisional, actual ROM/kernel/KMI and corresponding sources unknown"
     },
     {
       "id": "TH-01",
@@ -34,7 +34,7 @@
     {
       "id": "ABI-01",
       "status": "blocked",
-      "evidence": "Re:ABI packaging and recorded CRC host tests passed; final ELF import coverage implemented pending CI; actual module/KMI/ROM and boot unverified"
+      "evidence": "Re:ABI host CRC/import checks; selected actual reference config audit added; current ROM/vendor modules/KMI/DT and boot unverified"
     },
     {
       "id": "ROOT-01",
@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "Real DTC Bazel build and unconfigured Waipio graph passed 47803808246; configured analysis pending; common 47804738811 rejected Pahole v1.25, upstream v1.28 source-build pending; no full kernel/BSP build"
+      "evidence": "Priority 5.10 diagnostic comparison/build; 6.12 DTC and unconfigured graph passed, newer core and configured BSP are parallel research"
     },
     {
       "id": "SAFE-01",
@@ -107,6 +107,11 @@
       "name": "Re:Tree real Bazel DTC build and Waipio unconfigured graph",
       "status": "ci_passed",
       "scope": "eight DTC targets and six synthetic overlay property checks; 113410 graph lines; no hardware DT or configured BSP build"
+    },
+    {
+      "name": "Re:ABI current ROM reference configuration audit",
+      "status": "implemented_pending_ci",
+      "scope": "actual supplied binary IKCONFIG selected values; candidate comparison, not release approval"
     }
   ]
 }
