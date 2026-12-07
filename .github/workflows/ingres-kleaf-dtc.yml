@@ -4,6 +4,8 @@ on:
     paths:
       - '.github/workflows/ingres-kleaf-dtc.yml'
       - 'tools/run-612-kleaf-dtc.sh'
+      - 'tools/prepare-612-dtc.py'
+      - 'tools/test-612-dtc.py'
       - 'tools/pin-612-compilers.py'
       - 'tools/test-612-compiler-pin.py'
   workflow_dispatch:
@@ -18,6 +20,7 @@ jobs:
       - name: Validate compiler pin and script syntax
         run: |
           python3 tools/test-612-compiler-pin.py
+          python3 tools/test-612-dtc.py
           bash -n tools/run-612-kleaf-dtc.sh
       - name: Install repo launcher and host prerequisites
         run: |

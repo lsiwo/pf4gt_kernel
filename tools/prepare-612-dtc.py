@@ -18,8 +18,37 @@ STAGE = "rekernel_dtc_adapter"
 TARGETS = ("libfdt", "dtc", "fdtget", "fdtput", "fdtdump", "fdtoverlay")
 EXPORTS = ("libfdt/fdt.h", "libfdt/libfdt.h", "libfdt/libfdt_env.h")
 
+def adapt_generators(src):
+    """Use the pinned Kleaf toolchain, not the newer donor's bootstrap package."""
+    prefix = "@kleaf//build/kernel/kleaf/bootstrap_hermetic_tools:"
+    specs = {"dtc_lexer_srcs": ("flex",), "dtc_parser_srcs": ("bison",),
+             "version_gen_header": ("sed", "sed")}
+    for rule, expected in specs.items():
+        pattern = r'(?ms)^genrule\(\n    name = "' + rule + r'",\n.*?^\)'
+        def change(m):
+            body = m[0]
+            # Require the known explicit tool references and exact command uses.
+            calls = re.findall(r'\$\(execpath ' + re.escape(prefix) + r'([a-z]+)\)', body)
+            if tuple(calls) != expected:
+                raise ValueError("unexpected generator command: " + rule)
+            body, n = re.subn(r'(?ms)^    tools = \[.*?\],\n', '', body)
+            if n != 1:
+                raise ValueError("unexpected generator tool list: " + rule)
+            body = body.replace("export PATH= ; ", "").replace("        export PATH=\n", "")
+            body = re.sub(r'\$\(execpath ' + re.escape(prefix) + r'([a-z]+)\)', r'\1', body)
+            if prefix in body or "export PATH=" in body:
+                raise ValueError("stale bootstrap or PATH reset: " + rule)
+            return "hermetic_genrule" + body[len("genrule"):]
+        src, n = re.subn(pattern, change, src)
+        if n != 1:
+            raise ValueError("missing generator: " + rule)
+    if prefix in src:
+        raise ValueError("unexpected remaining bootstrap references")
+    return 'load("@kleaf//build/kernel/kleaf:hermetic_tools.bzl", "hermetic_genrule")\n' + src
+
 def adapt_build(src):
-    # Preserve the donor's actual lexer, parser, tool and version-header rules.
+    # Preserve donor inputs, outputs and generation logic; adapt toolchain only.
+    src = adapt_generators(src)
     if any(x not in src for x in ('name = "version_gen_header"', '"version_gen.h"',
                                   'name = "dtc_lexer_srcs"', 'name = "dtc_parser_srcs"')):
         raise ValueError("unexpected upstream generation rules")

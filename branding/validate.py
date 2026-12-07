@@ -19,7 +19,10 @@ allowed={NS+k for k in ("svg","title","desc","defs","linearGradient","stop","rec
 masters={"reos-banner.svg","reos-logo-dark.svg","reos-logo-light.svg","reos-mark.svg","reos-mark-dark.svg","reos-mark-light.svg"}
 assert masters=={p.name for p in (ROOT/"branding").glob("*.svg")}
 for path in files:
-    root=ET.parse(path).getroot()
+    try:
+        root=ET.parse(path).getroot()
+    except ET.ParseError as exc:
+        raise ValueError(f'{path}: {exc}') from exc
     assert root.tag==NS+"svg", path
     assert root.get("viewBox"), path
     title=root.find(NS+"title")

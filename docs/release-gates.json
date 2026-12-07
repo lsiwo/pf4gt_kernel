@@ -34,7 +34,7 @@
     {
       "id": "ABI-01",
       "status": "blocked",
-      "evidence": "Re:ABI packaging checker passed host tests; recorded CRC audit implemented, CI pending; actual modules, combined exports, full KMI/ROM and boot unverified"
+      "evidence": "Re:ABI recorded CRC and packaging host tests passed (47800648748); actual module binaries, full KMI/ROM and boot unverified"
     },
     {
       "id": "ROOT-01",
@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "Re:Forge explicit Kbuild selection regression passed in 47800216407; actual common compile and Kleaf experiment in progress; full build unverified"
+      "evidence": "Re:Forge common build running; Re:Tree actual workspace sync and Bazel query succeeded, analysis blocked by outdated generator labels, correction pending CI"
     },
     {
       "id": "SAFE-01",
@@ -95,7 +95,7 @@
     },
     {
       "name": "Re:ABI recorded symbol CRC audit",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "ARM64 ELF version records and candidate Module.symvers comparison; no actual modules or boot"
     }
   ]

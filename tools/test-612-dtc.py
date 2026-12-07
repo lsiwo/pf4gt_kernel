@@ -9,7 +9,34 @@ spec = importlib.util.spec_from_file_location("adapter", Path(__file__).with_nam
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
-BUILD = '\n'.join('cc_binary(\n    name = "' + n + '",\n    visibility = [\n        "@kleaf//build/kernel:__subpackages__",\n    ],\n)\n' for n in m.TARGETS) + '\nname = "version_gen_header"\n"version_gen.h"\nname = "dtc_lexer_srcs"\nname = "dtc_parser_srcs"\n'
+GEN = '''
+genrule(
+    name = "dtc_lexer_srcs",
+    outs = ["dtc-lexer.lex.c"],
+    cmd = "export PATH= ; $(execpath @kleaf//build/kernel/kleaf/bootstrap_hermetic_tools:flex) -o $@ $<",
+    tools = ["@kleaf//build/kernel/kleaf/bootstrap_hermetic_tools:flex"],
+)
+genrule(
+    name = "dtc_parser_srcs",
+    outs = ["dtc-parser.c", "dtc-parser.h"],
+    cmd = "export PATH= ; $(execpath @kleaf//build/kernel/kleaf/bootstrap_hermetic_tools:bison) -d -o $(location dtc-parser.c) $(location dtc-parser.y)",
+    tools = [
+        "@kleaf//build/kernel/kleaf/bootstrap_hermetic_tools:bison",
+    ],
+)
+genrule(
+    name = "version_gen_header",
+    outs = ["version_gen.h"],
+    cmd = """
+        export PATH=
+        $(execpath @kleaf//build/kernel/kleaf/bootstrap_hermetic_tools:sed) -n input
+        $(execpath @kleaf//build/kernel/kleaf/bootstrap_hermetic_tools:sed) -f input > $@
+    """,
+    tools = ["@kleaf//build/kernel/kleaf/bootstrap_hermetic_tools:sed"],
+)
+'''
+
+BUILD = '\n'.join('cc_binary(\n    name = "' + n + '",\n    visibility = [\n        "@kleaf//build/kernel:__subpackages__",\n    ],\n)\n' for n in m.TARGETS) + GEN
 MODULE = 'new_kleaf_local_repository = use_repo_rule(\n)\n'
 
 class Tests(unittest.TestCase):
@@ -20,6 +47,14 @@ class Tests(unittest.TestCase):
         self.assertEqual(result.count('visibility = ["//visibility:public"]'), 8)
         self.assertIn('"version_gen.h"', result)
         self.assertNotIn("version_non_gen.h", result)
+        self.assertEqual(result.count("hermetic_genrule("), 3)
+        self.assertNotIn("bootstrap_hermetic_tools", result)
+        self.assertNotIn("export PATH=", result)
+        self.assertIn("bison -d", result)
+        self.assertIn("sed -f input", result)
+    def test_unexpected_generator(self):
+        with self.assertRaises(ValueError):
+            m.adapt_build(BUILD.replace("bootstrap_hermetic_tools:flex) -o", "bootstrap_hermetic_tools:unknown) -o"))
     def test_reject_changed(self):
         with self.assertRaises(ValueError):
             m.adapt_build(BUILD.replace('name = "dtc"', 'name = "unknown"'))
