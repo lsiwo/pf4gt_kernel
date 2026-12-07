@@ -9,7 +9,7 @@
     {
       "id": "BASE-01",
       "status": "blocked",
-      "evidence": "Reference BEPADAAN archive inspected; ROM probe implemented; current ROM identity, exact corresponding source and KMI not yet established"
+      "evidence": "Re:Probe ROM evidence synthetic tests passed (47836824248); current ROM, exact corresponding source and KMI unobserved; 5.10.272 provisional"
     },
     {
       "id": "TH-01",
@@ -34,7 +34,7 @@
     {
       "id": "ABI-01",
       "status": "blocked",
-      "evidence": "Re:ABI host CRC/import checks; selected actual reference config audit added; current ROM/vendor modules/KMI/DT and boot unverified"
+      "evidence": "Re:ABI host CRC/import and ROM config tests passed; actual 6.12 common module audit connected to CI pending; ROM/vendor module KMI and boot unknown"
     },
     {
       "id": "ROOT-01",
@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "Priority 5.10 diagnostic comparison/build; 6.12 DTC and unconfigured graph passed, newer core and configured BSP are parallel research"
+      "evidence": "6.12 common Image/modules and BTF succeeded in 47833617877; Re:Tree real DTC graph passed; configured Waipio and priority 5.10 builds still running; reproducible ROM-compatible build not established"
     },
     {
       "id": "SAFE-01",
@@ -115,8 +115,18 @@
     },
     {
       "name": "Re:Probe running ROM and module hash evidence",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "read-only authorized ADB; actual ROM observations not supplied"
+    },
+    {
+      "name": "Re:Forge Linux 6.12 common Image and modules",
+      "status": "ci_passed",
+      "scope": "actual ARM64 common compile, Rust bindings and BTF; no Qualcomm BSP or boot; CI 47833617877"
+    },
+    {
+      "name": "Re:ABI actual 6.12 common module audit",
+      "status": "implemented_pending_ci",
+      "scope": "same-build final ELF, CRCs and imports; no device modules or KMI certification"
     }
   ]
 }

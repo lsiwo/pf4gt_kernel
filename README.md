@@ -12,7 +12,7 @@
 
 [Specification](docs/TECHNICAL_SPECIFICATION.md) · [Architecture](docs/reos-architecture.md) · [44 technologies](docs/technology-names.md) · [Brand assets](branding/README.md) · [Roadmap](#roadmap) · [Licensing](LICENSE.md)
 
-**RESEARCH / PRE-ALPHA** · Linux 6.12 candidate · ARM64 · POCO F4 GT · GPL-2.0-only project-authored material
+**RESEARCH / PRE-ALPHA** · Linux 5.10 R1 candidate / 6.12 research · ARM64 · POCO F4 GT · GPL-2.0-only project-authored material
 
 </div>
 
@@ -82,7 +82,7 @@ flowchart TD
 
 | Component | Purpose | Current state |
 | :-- | :-- | :-- |
-| **Re:Kernel** | Kernel, drivers, resource efficiency | Linux 6.12.81 source bring-up; final BTF correction |
+| **Re:Kernel** | Kernel, drivers, resource efficiency | Linux 6.12.81 common Image/modules compiled; priority 5.10 ROM diagnostics |
 | **Re:SU** | Explicit owner-authorized privilege management | Re:Consent host tests passed; Nova not integrated |
 | **Re:Core** | Capabilities, services, platform abstraction | Host-side registry and ADB inventory tests |
 | **Re:Adapt** | Frame pacing, power, thermal prediction | Offline prototypes; synthetic tests only |
@@ -128,7 +128,7 @@ Targets include preserved camera, display, touch, gaming triggers, audio, modem,
 | Native DTC and synthetic overlay merge | [Passed CI](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47792125381) |
 | Real Kleaf DTC and Waipio unconfigured graph | [Passed CI](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47803808246); configured BSP analysis pending |
 | Capability graph, baseline probes, module audit tests | [Source checks](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47793136208) |
-| 6.12 common compilation | [Sixth run](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47804738811) — old Pahole rejected; source-built v1.28 pending |
+| 6.12 common compilation | [Successful common build](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47833617877) — Image/modules, Rust, BTF; no device boot |
 | Device boot, ROM, Re:SU, KMI and sustained gaming | Not validated |
 
 The [release gates](docs/release-gates.json) remain authoritative. CI research success is not hardware certification.
@@ -156,7 +156,7 @@ The [release gates](docs/release-gates.json) remain authoritative. CI research s
 | [tools/](tools/) | Build, calibration and validation tools |
 | [.github/workflows/](.github/workflows/) | Research CI |
 
-Start with [the Russian technical specification (v1.3)](docs/TECHNICAL_SPECIFICATION.md), [modern source selection](docs/kernel-base-selection.md), [6.12 build preparation](docs/ingres-612-build-prep.md), [Re:SU design](docs/resu-architecture.md) and [historical technical index](docs/technical-index.md).
+Start with [the Russian technical specification (v1.4)](docs/TECHNICAL_SPECIFICATION.md), [modern source selection](docs/kernel-base-selection.md), [6.12 build preparation](docs/ingres-612-build-prep.md), [Re:SU design](docs/resu-architecture.md) and [historical technical index](docs/technical-index.md).
 
 ## Development & security
 

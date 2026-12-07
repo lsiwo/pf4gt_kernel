@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "Diagnostic Kbuild: Clang/Rust/Bindgen and Rust generation verified; Pahole source and libbpf pinned; host packages and complete Kleaf environment not fully locked",
+  "scope": "Diagnostic Kbuild common compile succeeded (47833617877) with pinned Clang/Rust/Bindgen/Pahole/libbpf; actual module audit pending; host packages and complete Kleaf environment not fully locked",
   "common": {
     "repo": "https://github.com/Ingres-lab/android_kernel_common.git",
     "revision": "fe0df6af9e8abef8bc5706f7dab808dbbe6fdda1"
@@ -28,6 +28,6 @@
     "revision": "1cb4202ed2cbd591734f6b7fb1d2b8aa8eb5a1c3",
     "version": "v1.28",
     "libbpf_revision": "09b9e83102eb8ab9e540d36b4559c55f3bcdb95d",
-    "status": "Source tag, CMake version and embedded libbpf gitlink inspected; source build and kernel BTF compatibility pending CI"
+    "status": "CI 47833617877: source-built v1.28 completed common ARM64 kernel Image/modules, including BTFIDS and .BTF section"
   }
 }

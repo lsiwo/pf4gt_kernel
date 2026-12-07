@@ -7,6 +7,7 @@ on:
       - 'tools/build-612-pahole.sh'
       - 'tools/612-kbuild-tools.sh'
       - 'tools/test-612-kbuild-tools.sh'
+      - 'tools/audit-612-crc.py'
       - 'sources/ingres-612-toolchain.lock.json'
   workflow_dispatch:
 permissions:
@@ -29,12 +30,20 @@ jobs:
         run: |
           set -o pipefail
           bash tools/build-612-common.sh 2>&1 | tee common-612.log
+      - name: ReABI audit of actual compiled common modules
+        run: |
+          set -eu
+          mkdir -p common-612-report
+          # Inspect actual output of the same successful Kbuild invocation.
+          # An audit failure must be visible as a failed step, not masked.
+          python3 tools/audit-612-crc.py --modules out-612 --symvers out-612/Module.symvers --check-imports > common-612-report/module-crc-audit.json
+          python3 -c 'import json; d=json.load(open("common-612-report/module-crc-audit.json")); print("Audited modules:",len(d["modules"]),"recorded CRC entries:",sum(m["recorded_symbols"] for m in d["modules"]),"undefined imports:",sum(m["undefined_symbols"] for m in d["modules"]),"warnings:",sum(len(m["warnings"]) for m in d["modules"])); assert d["ok"] and not d["release_ready"]'
       - name: Collect diagnostic evidence only
         if: always()
         run: |
           mkdir -p common-612-report
           if test -f out-612/.config; then cp out-612/.config common-612-report/kernel.config; fi
-          for f in common-612.log out-612/Module.symvers out-612/System.map out-612/vmlinux.sections.txt out-612/include/config/kernel.release; do
+          for f in common-612.log out-612/Module.symvers out-612/System.map out-612/vmlinux.sections.txt out-612/modules.order out-612/include/config/kernel.release; do
             if test -f "$f"; then cp "$f" common-612-report/; fi
           done
           if test -f out-612/arch/arm64/boot/Image; then sha256sum out-612/arch/arm64/boot/Image > common-612-report/image.sha256; fi
