@@ -1,16 +1,18 @@
 <div align="center">
 
+<img src="branding/reos-banner.svg" alt="Re:OS by lsiwo — Freedom to compute. Power to evolve." width="100%">
+
 # Re:OS
 
-### by lsiwo
+**Freedom to compute. Power to evolve.**
 
-**A platform for adaptive computing. Built from the kernel up.**
+*Свобода вычислений. Сила развития.*
 
-Re:Kernel · Re:SU · Re:OS
+[![Source checks](https://github.com/lsiwo/pf4gt_kernel/actions/workflows/source-checks.yml/badge.svg)](https://github.com/lsiwo/pf4gt_kernel/actions/workflows/source-checks.yml) [![Common compile](https://github.com/lsiwo/pf4gt_kernel/actions/workflows/common-612-compile.yml/badge.svg)](https://github.com/lsiwo/pf4gt_kernel/actions/workflows/common-612-compile.yml) [![Re:SU policy](https://github.com/lsiwo/pf4gt_kernel/actions/workflows/resu-policy.yml/badge.svg)](https://github.com/lsiwo/pf4gt_kernel/actions/workflows/resu-policy.yml)
 
-[Specification](docs/TECHNICAL_SPECIFICATION.md) · [Architecture](docs/reos-architecture.md) · [Technology names](docs/technology-names.md) · [Roadmap](#roadmap) · [Build status](https://github.com/lsiwo/pf4gt_kernel/actions) · [Licensing](LICENSE.md)
+[Specification](docs/TECHNICAL_SPECIFICATION.md) · [Architecture](docs/reos-architecture.md) · [44 technologies](docs/technology-names.md) · [Brand assets](branding/README.md) · [Roadmap](#roadmap) · [Licensing](LICENSE.md)
 
-**RESEARCH / PRE-ALPHA** · Linux 6.12 candidate · ARM64 · POCO F4 GT
+**RESEARCH / PRE-ALPHA** · Linux 6.12 candidate · ARM64 · POCO F4 GT · GPL-2.0-only project-authored material
 
 </div>
 
@@ -24,6 +26,33 @@ The aim is sustained performance per watt, smooth frame delivery, reliable devic
 
 > [!WARNING]
 > **No bootable Re:OS ROM or validated Re:Kernel release is available.** This repository contains research prototypes, experimental patches, build tools and documentation. Do not flash development artifacts. Compatibility, performance, root integration and temperature goals are not yet demonstrated on hardware.
+
+## Our ecosystem
+
+<p align="center">
+  <a href="branding/README.md"><img src="branding/components/kernel.svg" width="31%" alt="Re:Kernel — Linux/GKI-based kernel integration"></a>
+  <a href="branding/README.md"><img src="branding/components/su.svg" width="31%" alt="Re:SU — Owner-controlled privilege subsystem"></a>
+  <a href="branding/README.md"><img src="branding/components/ai.svg" width="31%" alt="Re:AI — Isolated heterogeneous AI runtime umbrella"></a>
+</p>
+
+<p align="center">
+  <a href="branding/README.md"><img src="branding/components/runtime.svg" width="31%" alt="Re:Runtime — Application compatibility umbrella"></a>
+  <a href="branding/README.md"><img src="branding/components/adapt.svg" width="31%" alt="Re:Adapt — Adaptive resource orchestration umbrella"></a>
+  <a href="branding/README.md"><img src="branding/components/core.svg" width="31%" alt="Re:Core — Capability graph and system service contracts"></a>
+</p>
+
+[Explore all 44 component logos and the brand kit →](branding/README.md)
+
+### Designed toward eight goals
+
+| Principle | Engineering commitment |
+| :-- | :-- |
+| Freedom & accessibility | Owner control, open-source development, inclusive interfaces |
+| Speed & capability | Responsive interaction and modular compatibility |
+| Performance & efficiency | Sustained frame delivery and measurable energy per workload |
+| Quality & future scale | Reproducible verification, safety and extensible platform architecture |
+
+These are design commitments, not measured outcomes or promises of universal support.
 
 ## Platform architecture
 
@@ -113,6 +142,7 @@ The [release gates](docs/release-gates.json) remain authoritative. CI research s
 
 | Directory | Contents |
 | :-- | :-- |
+| [branding/](branding/) | Master vector identity, all component marks, palette and guidelines |
 | [docs/](docs/) | Technical design, experiments and validation criteria |
 | [sources/](sources/) | Pinned external source revisions, not bundled dependencies |
 | [patches/](patches/) | Historical 5.10 kernel experiments |
@@ -139,7 +169,9 @@ No proprietary firmware or corresponding-source obligations are waived by this n
 
 <div align="center">
 
-**Re:OS · Re:Kernel · Re:SU**
+<img src="branding/reos-mark.svg" width="78" alt="Re:OS mark">
+
+**Freedom to compute. Power to evolve.**
 
 *Research first. Verify before release.*
 
