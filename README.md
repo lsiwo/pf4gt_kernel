@@ -33,3 +33,5 @@ First scheduler patch: [experiment details](docs/scheduler-experiment.md). Non-f
 
 ## Reengineering research
 [2026 technology transfer and selection protocol](docs/reengineering-2026.md). WALT policy-limit experiment: `patches/0002-walt-policy-limits.patch`.
+
+GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).

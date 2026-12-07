@@ -8,7 +8,8 @@ import subprocess
 REV = "db5ba085d8220a0f1c7d5d27b1bebe38574a55b8"
 ROOT = Path(__file__).resolve().parents[1]
 PATCHES = [ROOT / "patches" / name for name in (
-    "0001-schedutil-limits-iowait.patch", "0002-walt-policy-limits.patch")]
+    "0001-schedutil-limits-iowait.patch", "0002-walt-policy-limits.patch",
+    "0003-adreno-burst-steps.patch", "0004-memlat-counter-width.patch")]
 
 def run(*args, cwd=None, env=None):
     subprocess.run(args, cwd=cwd, env=env, check=True)

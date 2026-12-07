@@ -1,0 +1,40 @@
+diff --git a/drivers/gpu/msm/governor_msm_adreno_tz.c b/drivers/gpu/msm/governor_msm_adreno_tz.c
+--- a/drivers/gpu/msm/governor_msm_adreno_tz.c
++++ b/drivers/gpu/msm/governor_msm_adreno_tz.c
+@@ -6,7 +6,8 @@
+ #include <linux/errno.h>
+ #include <linux/devfreq.h>
+ #include <linux/dma-mapping.h>
+-#include <linux/math64.h>
++#include <linux/math64.h>
++#include <linux/moduleparam.h>
+ #include <linux/of_platform.h>
+ #include <linux/spinlock.h>
+ #include <linux/slab.h>
+@@ -38,7 +39,13 @@
+  * CEILING is 50msec, larger than any standard
+  * frame length, but less than the idle timer.
+  */
+-#define CEILING			50000
++#define CEILING			50000
++
++/* Zero retains the vendor's full burst; positive values limit burst steps. */
++static unsigned int burst_max_steps;
++module_param(burst_max_steps, uint, 0600);
++MODULE_PARM_DESC(burst_max_steps,
++		 "Experimental busy-time burst step limit (0 = vendor default)");
+ #define TZ_RESET_ID		0x3
+ #define TZ_UPDATE_ID		0x4
+ #define TZ_INIT_ID		0x6
+@@ -402,7 +409,10 @@
+ 	 */
+ 	if (!priv->disable_busy_time_burst &&
+ 			priv->bin.busy_time > CEILING) {
+-		val = -1 * level;
++		unsigned int steps = READ_ONCE(burst_max_steps);
++
++		/* Do not change the normal SCM decision or device QoS limits. */
++		val = -(int)(steps ? min_t(unsigned int, steps, level) : level);
+ 	} else {
+ 		val = __secure_tz_update_entry3(level, priv->bin.total_time,
+ 			priv->bin.busy_time, context_count, priv);

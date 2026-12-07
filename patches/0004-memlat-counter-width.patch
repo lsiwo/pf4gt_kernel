@@ -1,0 +1,29 @@
+diff --git a/drivers/devfreq/governor_memlat.c b/drivers/devfreq/governor_memlat.c
+--- a/drivers/devfreq/governor_memlat.c
++++ b/drivers/devfreq/governor_memlat.c
+@@ -268,7 +268,8 @@
+ 	struct memlat_node *node = df->data;
+ 	struct memlat_hwmon *hw = node->hw;
+ 	unsigned long max_freq = 0;
+-	unsigned int ratio;
++	unsigned int ratio;
++	unsigned long inst_per_access;
+ 
+ 	/*
+ 	 * node->resume_freq is set to 0 at the end of resume (after the update)
+@@ -285,10 +286,11 @@
+ 	hw->get_cnt(hw);
+ 
+ 	for (i = 0; i < hw->num_cores; i++) {
+-		ratio = hw->core_stats[i].inst_count;
+-
+-		if (hw->core_stats[i].mem_count)
+-			ratio /= hw->core_stats[i].mem_count;
++		/* Divide at counter width before narrowing for the trace ABI. */
++		inst_per_access = hw->core_stats[i].inst_count;
++		if (hw->core_stats[i].mem_count)
++			inst_per_access /= hw->core_stats[i].mem_count;
++		ratio = min_t(unsigned long, inst_per_access, UINT_MAX);
+ 
+ 		if (!hw->core_stats[i].freq)
+ 			continue;

@@ -24,8 +24,14 @@ jobs:
           git -C kernel-src apply "$GITHUB_WORKSPACE/patches/0001-schedutil-limits-iowait.patch"
           git -C kernel-src apply --check "$GITHUB_WORKSPACE/patches/0002-walt-policy-limits.patch"
           git -C kernel-src apply "$GITHUB_WORKSPACE/patches/0002-walt-policy-limits.patch"
+          for patch in "$GITHUB_WORKSPACE"/patches/000{3,4}-*.patch; do
+            git -C kernel-src apply --check "$patch"
+            git -C kernel-src apply "$patch"
+          done
           git -C kernel-src diff --check
       - name: Verify experimental defaults and limit handling
         run: python3 tools/test-scheduler-patch.py kernel-src
       - name: Check WALT rate-limit decision model
         run: python3 tools/test-walt-policy.py kernel-src
+      - name: Check GPU and memlat decision models
+        run: python3 tools/test-gpu-memlat.py kernel-src
