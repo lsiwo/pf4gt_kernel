@@ -215,13 +215,18 @@
     },
     {
       "name": "Re:ABI CI comparison summary",
-      "status": "implemented_pending_ci",
-      "scope": "Six local synthetic renderer tests passed; counts and CRC changes, explicit raw versus legacy evidence level; no release approval."
+      "status": "ci_passed",
+      "scope": "Six local synthetic renderer tests passed; counts and CRC changes, explicit raw versus legacy evidence level; no release approval. Renderer tests and real legacy paired comparison completed successfully in CI 47904980274."
     },
     {
       "name": "Re:ABI loaded module name coverage",
+      "status": "ci_passed",
+      "scope": "Exact names from observed /proc/modules matched to hash-bound ELF .modinfo, distinguish unmatched, ambiguous distinct bytes, failed screen and matching bytes; empty/unavailable never complete; nine synthetic tests added; no live binary identity or release approval. Synthetic coverage and regression tests passed CI 47905304242; actual device data absent."
+    },
+    {
+      "name": "Re:ABI candidate module vermagic observation",
       "status": "implemented_pending_ci",
-      "scope": "Exact names from observed /proc/modules matched to hash-bound ELF .modinfo, distinguish unmatched, ambiguous distinct bytes, failed screen and matching bytes; empty/unavailable never complete; nine synthetic tests added, not yet run; no live binary identity or release approval."
+      "scope": "Optional locally supplied candidate ELF module, stored and decoded SHA256, exact release token and feature suffix comparisons; six new tests, not yet executed; no provenance, loader acceptance or release claim."
     }
   ]
 }

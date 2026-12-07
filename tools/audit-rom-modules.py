@@ -205,7 +205,31 @@ def loaded_coverage(observation, rows):
             "scope": "Exact name match to hash-bound local ELF metadata; duplicate decoded bytes may be aliases. No loaded binary identity or runtime attestation."}
 
 
-def evaluate(report, root, table):
+def candidate_module_evidence(path):
+    """Observe a locally supplied candidate module without loading it."""
+    require(path.is_file() and not path.is_symlink(), "invalid candidate module path")
+    require(probe.MODULE_NAME.fullmatch(path.name), "unsupported candidate module filename")
+    require(0 < path.stat().st_size <= MAX_MODULE, "candidate module size outside limit")
+    with path.open("rb") as f:
+        raw = f.read(MAX_MODULE + 1)
+    kind, decoded = unpack_module(path.name, raw)
+    meta = module_metadata(decoded)
+    return {"stored_sha256": digest(raw), "decoded_sha256": digest(decoded),
+            "compression": kind, "name": meta["name"], "vermagic": meta["vermagic"]}
+
+
+def compare_vermagic(observed, candidate):
+    old_release, old_features = observed.split(" ", 1)
+    new_release, new_features = candidate.split(" ", 1)
+    return {"exact_match": observed == candidate,
+            "release_token_matches": old_release == new_release,
+            "feature_suffix_matches": old_features == new_features,
+            "observed_release": old_release, "candidate_release": new_release,
+            "observed_feature_suffix": old_features, "candidate_feature_suffix": new_features,
+            "scope": "Literal string comparison; not a prediction of kernel loader acceptance."}
+
+
+def evaluate(report, root, table, candidate=None):
     require(root.is_dir() and not root.is_symlink(),"invalid local mirror")
     root=root.resolve()
     identity,roots,files=observations(report)
@@ -241,23 +265,30 @@ def evaluate(report, root, table):
         except (OSError,ValueError,struct.error) as exc:
             row["errors"].append({"reason":"evidence_or_format_error","detail":str(exc)})
         rows.append(row)
+    if candidate is not None:
+        for row in rows:
+            if "modinfo" in row:
+                row["vermagic_comparison"] = compare_vermagic(row["modinfo"]["vermagic"], candidate["vermagic"])
     return {"schema":1,"device":"ingres","kernel_release":identity["kernel_release"],
+            "candidate_module_evidence":candidate,
             "probe_evidence_sha256":report["evidence_sha256"],"symvers_sha256":digest(table),
             "observed_roots":roots,"observed_files":len(rows),
             "hash_matched_files":sum(r["hash_matched"] for r in rows),
             "all_observed_files_screened":all(not r["errors"] for r in rows),
             "modules":rows,"loaded_name_coverage":loaded_coverage(report["evidence"].get("loaded_modules", {"status": "unavailable", "names": []}), rows),
             "release_ready":False,
-            "scope":"Visible observed files, CRC/import and declared metadata screen only; vermagic reported, not compared; no complete inventory, provider taint/loading, KMI allowlist, signatures, license provenance, ROM authenticity or boot certification."}
+            "scope":"Visible observed files, CRC/import and declared metadata screen only; optional literal vermagic comparison to locally supplied candidate module; candidate provenance not attested; no complete inventory, provider taint/loading, KMI allowlist, signatures, license provenance, ROM authenticity or boot certification."}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--probe",required=True,type=Path)
     p.add_argument("--mirror",required=True,type=Path)
     p.add_argument("--symvers",required=True,type=Path)
+    p.add_argument("--candidate-module",type=Path,help="local candidate ELF module (.ko, .ko.gz, .ko.xz); diagnostic only")
     a=p.parse_args()
     try:
-        r=evaluate(json.loads(a.probe.read_text()),a.mirror,a.symvers.read_bytes())
+        candidate=candidate_module_evidence(a.candidate_module) if a.candidate_module else None
+        r=evaluate(json.loads(a.probe.read_text()),a.mirror,a.symvers.read_bytes(),candidate)
     except (OSError,ValueError,KeyError,TypeError,AttributeError,struct.error) as exc:
         p.exit(2,"Invalid evidence: "+str(exc)+"\n")
     print(json.dumps(r,indent=2))

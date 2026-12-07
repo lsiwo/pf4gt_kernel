@@ -157,6 +157,54 @@ class Tests(unittest.TestCase):
         self.table=self.table.replace(b"foo\tvmlinux\tEXPORT_SYMBOL\t\n",
                                      ("foo\tvmlinux\t"+kind+"\t"+namespace+"\n").encode())
 
+    def candidate(self, info=None, suffix=".ko"):
+        path=self.root/("candidate"+suffix)
+        raw=fixture([("foo",1,0)],{"module_layout":1,"foo":2},
+                    modinfo=self.info if info is None else info)
+        path.write_bytes(gzip.compress(raw) if suffix==".ko.gz" else raw)
+        return path,raw
+
+    def test_candidate_exact(self):
+        path,raw=self.candidate()
+        candidate=m.candidate_module_evidence(path)
+        r=m.evaluate(self.report,self.root,self.table,candidate)
+        self.assertEqual(candidate["decoded_sha256"],m.digest(raw))
+        self.assertTrue(r["modules"][0]["vermagic_comparison"]["exact_match"])
+        self.assertFalse(r["release_ready"])
+
+    def test_candidate_release_difference(self):
+        path,_=self.candidate(self.info.replace(b"5.10-test",b"5.10-new"))
+        r=m.evaluate(self.report,self.root,self.table,m.candidate_module_evidence(path))
+        v=r["modules"][0]["vermagic_comparison"]
+        self.assertFalse(v["release_token_matches"])
+        self.assertTrue(v["feature_suffix_matches"])
+        self.assertTrue(r["all_observed_files_screened"])
+
+    def test_candidate_feature_difference(self):
+        path,_=self.candidate(self.info.replace(b" SMP",b""))
+        r=m.evaluate(self.report,self.root,self.table,m.candidate_module_evidence(path))
+        v=r["modules"][0]["vermagic_comparison"]
+        self.assertTrue(v["release_token_matches"])
+        self.assertFalse(v["feature_suffix_matches"])
+
+    def test_candidate_compressed(self):
+        path,raw=self.candidate(suffix=".ko.gz")
+        v=m.candidate_module_evidence(path)
+        self.assertEqual(v["compression"],"gzip")
+        self.assertEqual(v["decoded_sha256"],m.digest(raw))
+        self.assertNotEqual(v["stored_sha256"],v["decoded_sha256"])
+
+    def test_candidate_invalid(self):
+        path,_=self.candidate()
+        path.write_bytes(b"not ELF")
+        with self.assertRaises((ValueError, m.struct.error)):
+            m.candidate_module_evidence(path)
+
+    def test_candidate_unavailable(self):
+        r=self.evaluate()
+        self.assertIsNone(r["candidate_module_evidence"])
+        self.assertNotIn("vermagic_comparison",r["modules"][0])
+
     def test_metadata_report(self):
         meta=self.evaluate()["modules"][0]["modinfo"]
         self.assertEqual(meta["name"],"foo")
