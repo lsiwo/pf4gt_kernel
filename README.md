@@ -44,3 +44,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [Measurement calibration and C shadow replay](docs/calibration-replay.md): provisional observed bounds, holdout checks and context matching; no hardware control.
 
 [Thermal prediction research](docs/thermal-prediction.md): offline fitted thermal response and independent holdout checks; no device control.
+
+[R1 ingres compile bring-up](docs/ingres-bringup.md): device-specific fragments and baseline/candidate experimental CI compilation, no flashable artifact.

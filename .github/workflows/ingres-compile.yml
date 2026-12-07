@@ -1,0 +1,53 @@
+name: Ingres experimental compile
+on:
+  push:
+    paths:
+      - '.github/workflows/ingres-compile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, candidate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev dwarves libncurses-dev cpio rsync device-tree-compiler gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+      - name: Fetch pinned kernel source
+        run: python3 tools/fetch-source.py
+      - name: Fetch Android Clang r416183b from pinned AOSP tree
+        run: |
+          git init toolchain-src
+          git -C toolchain-src remote add origin https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
+          git -C toolchain-src sparse-checkout init --cone
+          git -C toolchain-src sparse-checkout set clang-r416183b
+          git -C toolchain-src fetch --depth=1 --filter=blob:none origin 3f17560d9bd078537f29294c2bcf80b591821a09
+          git -C toolchain-src checkout --detach FETCH_HEAD
+          test "$(git -C toolchain-src rev-parse HEAD)" = 3f17560d9bd078537f29294c2bcf80b591821a09
+          toolchain-src/clang-r416183b/bin/clang --version
+      - name: Configure and compile device candidate
+        run: |
+          set -o pipefail
+          python3 tools/build-candidate.py --target ingres --variant ${{ matrix.variant }} --clang-bin "$GITHUB_WORKSPACE/toolchain-src/clang-r416183b/bin" --jobs "$(nproc)" 2>&1 | tee compile.log
+      - name: Collect diagnostic evidence only
+        if: always()
+        run: |
+          mkdir -p build-report
+          for f in out/.config out/Module.symvers out/System.map compile.log; do
+            if test -f "$f"; then cp "$f" build-report/; fi
+          done
+          if test -f out/arch/arm64/boot/Image; then sha256sum out/arch/arm64/boot/Image > build-report/image.sha256; fi
+          printf '%s\n' 'Experimental compile; no SukiSU 40900, no vendor KMI validation, no device boot validation. Do not flash.' > build-report/STATUS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ingres-${{ matrix.variant }}-diagnostics
+          path: build-report/
+          retention-days: 7

@@ -25,6 +25,8 @@ def main():
     p.add_argument("--variant", choices=["baseline", "candidate"], default="candidate")
     p.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1))
     p.add_argument("--check-only", action="store_true")
+    p.add_argument("--config-only", action="store_true")
+    p.add_argument("--target", choices=["ingres", "gki"], default="ingres")
     a = p.parse_args()
     src, out, clang = a.source.resolve(), a.out.resolve(), a.clang_bin.resolve()
     if a.jobs < 1:
@@ -50,8 +52,20 @@ def main():
                KCFLAGS="-D__ANDROID_COMMON_KERNEL__")
     cmd = ["make", "O=" + str(out), "-j" + str(a.jobs)]
     run(*cmd, "gki_defconfig", cwd=src, env=env)
+    if a.target == "ingres":
+        fragments = [src / "arch/arm64/configs/vendor" / (name + "_GKI.config")
+                     for name in ("waipio", "xiaomi", "ingres")]
+        run("bash", str(src / "scripts/kconfig/merge_config.sh"), "-m", "-O",
+            str(out), str(out / ".config"), *(str(f) for f in fragments),
+            cwd=src, env=env)
+        run(*cmd, "olddefconfig", cwd=src, env=env)
+        run("python3", str(ROOT / "tools/check-ingres-config.py"),
+            str(out / ".config"))
+    if a.config_only:
+        print("Configuration smoke test only:", out / ".config")
+        return
     run(*cmd, "Image", "modules", cwd=src, env=env)
-    print("Experimental GKI image only:", out / "arch/arm64/boot/Image")
+    print("Experimental unvalidated image only:", out / "arch/arm64/boot/Image")
     print("No SukiSU 40900, vendor KMI or device boot validation. DO NOT FLASH.")
 
 if __name__ == "__main__":
