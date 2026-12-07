@@ -65,3 +65,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [Re:OS architecture](docs/reos-architecture.md) and [initial ingres capability registry](reos/platforms/ingres.json): host-only research foundation, not a bootable ROM.
 
 [Re:OS read-only ingres baseline probe](docs/reos-ingres-baseline.md): host ADB inventory, no automatic capability certification.
+
+[6.12 common kernel diagnostic compile](docs/common-612-compile.md): pinned Clang/Rust, inherited root disabled in diagnostic config, no flashable output; DTC synthetic test passed.

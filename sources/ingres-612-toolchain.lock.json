@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "scope": "diagnostic Kbuild only; host packages and complete Kleaf environment not locked",
+  "common": {
+    "repo": "https://github.com/Ingres-lab/android_kernel_common.git",
+    "revision": "fe0df6af9e8abef8bc5706f7dab808dbbe6fdda1"
+  },
+  "clang": {
+    "repo": "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86",
+    "revision": "5273fdf6dd3b2590f3e63cf2c5061ae8594ee4aa",
+    "directory": "clang-r536225"
+  },
+  "rust": {
+    "repo": "https://android.googlesource.com/platform/prebuilts/rust",
+    "revision": "5c78b1e636b2bf68d46a6980437590fddca64147",
+    "directory": "linux-x86/1.82.0.p2"
+  },
+  "manifest_reference": "https://android.googlesource.com/kernel/manifest/+/1e6983be370c1baf010f37ca80f93abb419ebc39/default.xml"
+}
