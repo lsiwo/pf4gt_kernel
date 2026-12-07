@@ -38,8 +38,9 @@ def inspect(root, lock):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("workspace", type=Path)
+    p.add_argument("--lock", type=Path, default=LOCK)
     a = p.parse_args()
-    lock = json.loads(LOCK.read_text())
+    lock = json.loads(a.lock.read_text())
     rows = inspect(a.workspace, lock)
     print(json.dumps(dict(scope=lock["scope"], check=rows,
                           unresolved=lock["unresolved"]), indent=2))

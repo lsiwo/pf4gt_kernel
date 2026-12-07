@@ -55,3 +55,5 @@ jobs:
           python3 tools/test-budget-replay.py /tmp/librkbudget.so
       - name: Test thermal identification and bounded prediction
         run: python3 tools/test-thermal-model.py
+      - name: Test modern workspace audit
+        run: python3 tools/test-612-workspace.py

@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "scope": "partial 6.12 research workspace; not a complete or mutually validated manifest; DT path provisional",
+  "branch": "neo-6.12",
+  "version": "6.12.81",
+  "ack_branch": "android16-6.12",
+  "kmi_generation": 6,
+  "clang": "r536225",
+  "rust_common": "1.82.0.p2",
+  "rust_bsp": "1.81.0.u1",
+  "target": "//vendor/xiaomi/sm8450:waipio_perf_dist",
+  "projects": [
+    {
+      "path": "common",
+      "repo": "Ingres-lab/android_kernel_common",
+      "revision": "fe0df6af9e8abef8bc5706f7dab808dbbe6fdda1",
+      "role": "ACK"
+    },
+    {
+      "path": "build/kernel",
+      "repo": "Ingres-lab/android_build_kernel",
+      "revision": "7cc82bb665d799bcb36a9a06aee8c169af98725d",
+      "role": "Kleaf"
+    },
+    {
+      "path": "vendor/xiaomi/sm8450",
+      "repo": "Ingres-lab/kernel_xiaomi_ingres-6.12",
+      "revision": "b99d699a87601e0238128e3f8d405ecf86f41274",
+      "role": "BSP"
+    },
+    {
+      "path": "vendor/xiaomi/sm8450-modules",
+      "repo": "Ingres-lab/kernel_xiaomi_ingres-6.12-modules",
+      "revision": "47ab836280b042100b3148220be57dc195c29d20",
+      "role": "external_modules"
+    },
+    {
+      "path": "vendor/xiaomi/sm8450-devicetrees",
+      "repo": "Ingres-lab/kernel_xiaomi_ingres-6.12-devicetrees",
+      "revision": "16ca0c2d82133696c3f8afbafa43de1063d3af67",
+      "role": "devicetree"
+    }
+  ],
+  "unresolved": [
+    "complete Kleaf workspace manifest and external tools/prebuilts",
+    "confirm DT repository placement and all Bazel labels",
+    "reconcile Rust versions using actual build metadata",
+    "coherent ROM/device/vendor revisions",
+    "root 40900 and security configuration",
+    "kernel build and device validation"
+  ]
+}
