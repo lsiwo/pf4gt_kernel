@@ -3,12 +3,17 @@
 """Verify a downloaded research Image against its same-run paired report."""
 import argparse
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
 
 FILES = frozenset("Image Module.symvers System.map full.config resolved.config lto-delta.json image-layout.json project-commit.txt donor-commit.txt toolchain-commit.txt applied-source.patch LICENSE KERNEL-COPYING donor-source-url.txt STATUS.txt".split())
 MAX_FILE = 256 * 1024 * 1024
+
+spec = importlib.util.spec_from_file_location("arm64", Path(__file__).with_name("audit-arm64-image.py"))
+arm64 = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(arm64)
 
 
 def require(ok, message):
@@ -51,7 +56,9 @@ def verify(root, comparison, source):
     require(hashes["full.config"] == comparison["candidate_full_config_sha256"], "Full config differs from paired evidence")
     require(hashes["Module.symvers"] == comparison["exports"]["candidate_sha256"], "exports differ from paired evidence")
     layout = json.loads(safe_file(root, "image-layout.json", 65536).read_text())
-    require(layout.get("sha256") == hashes["Image"] and layout.get("release_ready") is False, "Image layout report mismatch")
+    observed = arm64.read(safe_file(root, "Image"))
+    require(observed["sha256"] == hashes["Image"], "Image changed during verification")
+    require(layout == observed, "Image layout report mismatch")
     return {"schema": 1, "source_run_id": source["id"], "project_commit": commit,
             "image_sha256": hashes["Image"], "files_verified": len(hashes),
             "paired_package_verified": True, "release_ready": False,

@@ -250,8 +250,13 @@
     },
     {
       "name": "Re:Kernel offline R1 preflight",
+      "status": "ci_passed",
+      "scope": "Combines local package consistency, reference boot layout and observed module files/name coverage; seven local summary/JSON tests passed, full integration and hardware untested; no gate closes. Summary and JSON tests passed CI 47911175635; full integration remains untested."
+    },
+    {
+      "name": "Re:Forge independent candidate Image header and integrated R1 preflight",
       "status": "implemented_pending_ci",
-      "scope": "Combines local package consistency, reference boot layout and observed module files/name coverage; seven local summary/JSON tests passed, full integration and hardware untested; no gate closes."
+      "scope": "Re-read actual binary header, compare full layout report and digest, two additional package tests and five end-to-end synthetic tests using local Image, boot and ELF fixtures; execution pending; no device boot or release approval."
     }
   ]
 }

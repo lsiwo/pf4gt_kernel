@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 import importlib.util
 import json
+import struct
 from pathlib import Path
 import tempfile
 import unittest
@@ -19,8 +20,9 @@ class Tests(unittest.TestCase):
         for name in m.FILES:
             (self.root/name).write_text(name)
         (self.root/"project-commit.txt").write_text(self.source["head_sha"]+"\n")
+        (self.root/"Image").write_bytes(struct.pack("<II6QII", 0, 0, 0, 128, 10, 0, 0, 0, m.arm64.MAGIC, 0) + bytes(64))
         image = m.digest(self.root/"Image")
-        (self.root/"image-layout.json").write_text(json.dumps({"sha256": image, "release_ready": False}))
+        (self.root/"image-layout.json").write_text(json.dumps(m.arm64.read(self.root/"Image")))
         self.comparison = {"lane": "thinlto_research", "release_ready": False, "screen_passed": True,
                            "config_bytes_verified": True, "candidate_image_sha256": image,
                            "candidate_config_sha256": m.digest(self.root/"resolved.config"),
@@ -68,6 +70,22 @@ class Tests(unittest.TestCase):
     def test_extra_file(self):
         (self.root/"boot.img").touch()
         with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_resealed_layout(self):
+        path = self.root/"image-layout.json"
+        layout = json.loads(path.read_text())
+        layout["page_bytes"] = 16384
+        path.write_text(json.dumps(layout))
+        self.seal()
+        with self.assertRaisesRegex(ValueError, "layout report mismatch"):
+            self.verify()
+
+    def test_invalid_image_with_matching_hashes(self):
+        (self.root/"Image").write_bytes(bytes(128))
+        self.comparison["candidate_image_sha256"] = m.digest(self.root/"Image")
+        self.seal()
+        with self.assertRaisesRegex(ValueError, "not a decompressed ARM64 Image"):
             self.verify()
 
     def test_wrong_exports(self):

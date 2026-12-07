@@ -11,6 +11,7 @@ on:
       - 'tools/test-summarize-510-thin.py'
       - 'tools/verify-candidate-package.py'
       - 'tools/test-candidate-package.py'
+      - 'tools/audit-arm64-image.py'
   workflow_run:
     workflows: ["Ingres 5.10 ThinLTO research"]
     types: [completed]
