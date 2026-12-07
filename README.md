@@ -67,3 +67,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [Re:OS read-only ingres baseline probe](docs/reos-ingres-baseline.md): host ADB inventory, no automatic capability certification.
 
 [6.12 common kernel diagnostic compile](docs/common-612-compile.md): pinned Clang/Rust, inherited root disabled in diagnostic config, no flashable output; DTC synthetic test passed.
+
+[Ingres 6.12 module packaging audit](docs/ingres-612-module-audit.md): offline checks of staged modules and early dependencies; synthetic tests only.

@@ -68,3 +68,6 @@ jobs:
 
       - name: Test ReOS baseline observation contract
         run: python3 reos/tests/test_probe_ingres.py
+
+      - name: Test 6.12 module packaging audit
+        run: python3 tools/test-612-modules.py
