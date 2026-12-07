@@ -71,3 +71,6 @@ jobs:
 
       - name: Test 6.12 module packaging audit
         run: python3 tools/test-612-modules.py
+
+      - name: Test Qualcomm workspace aliases
+        run: python3 tools/test-612-layout.py

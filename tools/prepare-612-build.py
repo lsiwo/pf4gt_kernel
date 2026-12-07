@@ -52,6 +52,8 @@ def dependencies(root):
              "prebuilts/clang/host/linux-x86/clang-r536225/bin/clang",
              "prebuilts/kernel-build-tools/bazel/linux-x86_64/bazel",
              "prebuilts/build-tools/linux_musl-x86/bin/py3-cmd",
+             "build/qcom_build_extensions/BUILD.bazel", "build/msm_kernel_extensions.bzl",
+             "soc-repo/BUILD.bazel",
              "external/qcom-dtc/libfdt/fdt.h", "external/qcom-dtc/dtc.c",
              "external/qcom-dtc/fdtoverlaymerge.c",
              "vendor/xiaomi/sm8450-devicetrees/qcom/platform_map.bzl"]
