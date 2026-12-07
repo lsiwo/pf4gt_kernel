@@ -150,8 +150,13 @@
     },
     {
       "name": "Re:Sense battery telemetry energy estimator",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "battery-gauge offline estimate; no external calibrated energy or surface measurement"
+    },
+    {
+      "name": "Re:ABI ROM-observed module hash and CRC screen",
+      "status": "implemented_pending_ci",
+      "scope": "local uncompressed observed 5.10 module copies and candidate exports; actual ROM files absent"
     }
   ]
 }

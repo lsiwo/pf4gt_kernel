@@ -98,3 +98,6 @@ jobs:
 
       - name: Test ReSense battery telemetry estimate
         run: python3 tools/test-battery-telemetry.py
+
+      - name: Test ReABI ROM-observed module screen
+        run: python3 tools/test-audit-rom-modules.py
