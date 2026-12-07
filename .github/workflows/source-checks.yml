@@ -115,6 +115,7 @@ jobs:
         run: |
           python3 tools/test-compare-510-thin.py
           python3 tools/test-summarize-510-thin.py
+          python3 tools/test-candidate-package.py
 
       - name: Test ARM64 Image header screen
         run: python3 tools/test-arm64-image.py

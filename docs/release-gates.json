@@ -230,18 +230,23 @@
     },
     {
       "name": "Re:Probe explicit ADB transport binding",
-      "status": "implemented_pending_ci",
-      "scope": "ROM observation and mirror CLI select exactly one online authorized ADB transport, pin shell/pull commands and recheck transport identity; serial not stored; four synthetic tests added, not yet executed; no physical device testing or release claim."
+      "status": "ci_passed",
+      "scope": "Synthetic tests passed CI 47907535870; physical device untested."
     },
     {
       "name": "Re:Forge Android boot image layout screen",
-      "status": "implemented_pending_ci",
-      "scope": "Read-only v3/v4 Android boot layout, bounded aligned section offsets and SHA256 hashes; requires a kernel, permits absent ramdisk/signature, reports opaque trailing bytes; ten synthetic tests passed locally, published source blobs matched; CI pending; no AVB or flash approval."
+      "status": "ci_passed",
+      "scope": "Synthetic tests passed CI 47907895957; real Android boot.img untested."
     },
     {
       "name": "Re:Forge downloadable candidate Image",
       "status": "implemented_pending_ci",
       "scope": "Success-only candidate raw Image, source patch and provenance, SHA256, resolved configs and symbol table; explicitly not boot.img or flashable release; workflow execution pending."
+    },
+    {
+      "name": "Re:Forge downloaded candidate package consistency",
+      "status": "implemented_pending_ci",
+      "scope": "Same-run binary/package checks against raw config, Image and export hashes, exact project commit, and manifest; eight local synthetic tests passed; live artifact verification pending. No boot or release approval."
     }
   ]
 }
