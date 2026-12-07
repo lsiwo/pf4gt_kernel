@@ -2,7 +2,7 @@
 from dataclasses import replace
 from concurrent.futures import ThreadPoolExecutor
 import unittest
-from policy import Policy, Subject, Scope, MAX_ACTIVE, REQUEST_TTL, MAX_GRANT_TTL
+from policy import Policy, Subject, Scope, MAX_ACTIVE, REQUEST_TTL, MAX_GRANT_TTL, MAX_UID_ACTIVE
 
 class Tests(unittest.TestCase):
     def setUp(self):
@@ -99,8 +99,8 @@ class Tests(unittest.TestCase):
         self.assertIsNone(self.request())
 
     def test_capacity(self):
-        for _ in range(MAX_ACTIVE):
-            self.assertIsNotNone(self.request())
+        for i in range(MAX_ACTIVE):
+            self.assertIsNotNone(self.p.request(replace(self.s, uid=20000+i), self.scope))
         self.assertIsNone(self.request())
         self.advance(REQUEST_TTL)
         self.assertIsNotNone(self.request())
@@ -117,6 +117,48 @@ class Tests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=8) as pool:
             results = list(pool.map(lambda _: self.p.consume(t, self.s, self.scope), range(32)))
         self.assertEqual(sum(results), 1)
+
+    def test_uid_capacity(self):
+        for _ in range(MAX_UID_ACTIVE):
+            self.assertIsNotNone(self.request())
+        self.assertIsNone(self.request())
+        self.assertIsNotNone(self.p.request(replace(self.s, uid=10124), self.scope))
+
+    def test_uid_cap_spans_packages_and_grants(self):
+        self.grant()
+        for i in range(MAX_UID_ACTIVE-1):
+            other=replace(self.s, package="org.other.p"+str(i))
+            self.assertIsNotNone(self.p.request(other, Scope.MODULE_ADMIN))
+        self.assertIsNone(self.p.request(replace(self.s, install_id="f"*32), self.scope))
+
+    def test_uid_expiry_releases_capacity(self):
+        for _ in range(MAX_UID_ACTIVE):
+            self.grant(1)
+        self.assertIsNone(self.request())
+        self.advance(1)
+        self.assertIsNotNone(self.request())
+
+    def test_uid_lifecycle_revoke(self):
+        grant=self.grant()
+        replaced=replace(self.s, install_id="f"*32)
+        pending=self.p.request(replaced, self.scope)
+        other=replace(self.s, uid=10124)
+        surviving=self.p.request(other, self.scope)
+        self.assertEqual(self.p.revoke_uid(self.s.uid),2)
+        self.assertFalse(self.p.consume(grant,self.s,self.scope))
+        self.assertFalse(self.p.owner_decision(pending,replaced,self.scope,True))
+        self.assertTrue(self.p.owner_decision(surviving,other,self.scope,True))
+
+    def test_invalid_uid_revoke(self):
+        grant=self.grant()
+        for uid in (True,-1,None,"10123"):
+            self.assertEqual(self.p.revoke_uid(uid),0)
+        self.assertTrue(self.p.consume(grant,self.s,self.scope))
+
+    def test_uid_concurrent_requests(self):
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results=list(pool.map(lambda _: self.request(),range(32)))
+        self.assertEqual(sum(r is not None for r in results),MAX_UID_ACTIVE)
 
 if __name__ == "__main__":
     unittest.main()

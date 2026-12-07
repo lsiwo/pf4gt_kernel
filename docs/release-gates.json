@@ -182,6 +182,16 @@
       "name": "Re:ABI declared module metadata screen",
       "status": "implemented_pending_ci",
       "scope": "Bounded .modinfo; namespace imports and declared GPL eligibility; vermagic reported only; no loader/provider taint or legal certification"
+    },
+    {
+      "name": "Re:Forge paired ThinLTO evidence",
+      "status": "implemented_pending_ci",
+      "scope": "Separate successful-run lane, exact reported LTO delta and reported hash binding; no Full LTO or device equivalence"
+    },
+    {
+      "name": "Re:SU per-UID quota and lifecycle invalidation",
+      "status": "implemented_pending_ci",
+      "scope": "Host-only cap across pending/granted tickets and trusted UID lifecycle revoke; no IPC or live session enforcement"
     }
   ]
 }

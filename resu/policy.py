@@ -8,6 +8,7 @@ from threading import RLock
 import time
 
 MAX_ACTIVE = 128
+MAX_UID_ACTIVE = 4
 REQUEST_TTL = 60
 MAX_GRANT_TTL = 300
 
@@ -89,6 +90,11 @@ class Policy:
             if (now is None or not self._valid(subject, scope)
                     or len(self._pending) + len(self._grants) >= MAX_ACTIVE):
                 return None
+            # Count both pending requests and grants across package/install identities
+            # sharing the same authenticated UID. Never evict another app's tickets.
+            if sum(t.subject.uid == subject.uid for table in (self._pending, self._grants)
+                   for t in table.values()) >= MAX_UID_ACTIVE:
+                return None
             ticket_id = secrets.token_hex(32)
             if ticket_id in self._pending or ticket_id in self._grants:
                 return None
@@ -137,6 +143,24 @@ class Policy:
             for table in (self._pending, self._grants):
                 for key, ticket in list(table.items()):
                     if ticket.subject == subject:
+                        del table[key]
+                        count += 1
+            return count
+
+    def revoke_uid(self, uid):
+        """Trusted lifecycle event: discard tickets for a UID across installs.
+
+        Only the future authenticated platform adapter may expose this operation.
+        Does not terminate an already started privileged session.
+        """
+        with self._lock:
+            self._now()
+            if type(uid) is not int or uid < 0:
+                return 0
+            count = 0
+            for table in (self._pending, self._grants):
+                for key, ticket in list(table.items()):
+                    if ticket.subject.uid == uid:
                         del table[key]
                         count += 1
             return count

@@ -107,3 +107,6 @@ jobs:
 
       - name: Test isolated ThinLTO configuration delta guard
         run: python3 tools/test-510-thin.py
+
+      - name: Test ThinLTO paired diagnostic evidence
+        run: python3 tools/test-compare-510-thin.py
