@@ -50,7 +50,8 @@ jobs:
         if: always()
         run: |
           mkdir -p build-report
-          for f in out-thin/.config out-thin/Module.symvers out-thin/System.map out-thin/lto-delta.json compile.log rom-config-comparison.json host-resource-start.txt; do
+          if test -f out-thin/.config; then cp out-thin/.config build-report/resolved.config; fi
+          for f in out-thin/full.config out-thin/Module.symvers out-thin/System.map out-thin/lto-delta.json compile.log rom-config-comparison.json host-resource-start.txt; do
             if test -f "$f"; then cp "$f" build-report/; fi
           done
           if test -f out-thin/arch/arm64/boot/Image; then sha256sum out-thin/arch/arm64/boot/Image > build-report/image.sha256; fi

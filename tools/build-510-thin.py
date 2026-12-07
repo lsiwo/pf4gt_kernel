@@ -74,7 +74,8 @@ def main():
     after = config.read_bytes()
     changes = verify(audit.parse_config(before.decode()), audit.parse_config(after.decode()))
     run(sys.executable, str(ROOT / "tools/check-ingres-config.py"), str(config))
-    report = {"schema": 1, "variant": a.variant, "full_sha256": hashlib.sha256(before).hexdigest(),
+    (out / "full.config").write_bytes(before)
+    report = {"schema": 2, "variant": a.variant, "full_sha256": hashlib.sha256(before).hexdigest(),
               "thin_sha256": hashlib.sha256(after).hexdigest(), "delta": changes,
               "release_ready": False, "scope": "ThinLTO research only; not equivalent to Full LTO or proof of ABI/boot"}
     (out / "lto-delta.json").write_text(json.dumps(report, indent=2) + "\n")

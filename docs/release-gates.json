@@ -202,6 +202,11 @@
       "name": "Re:SU entropy fault handling",
       "status": "implemented_pending_ci",
       "scope": "Host model only; fail closed on RNG error or active-ticket collision"
+    },
+    {
+      "name": "Re:ABI independent raw ThinLTO configuration evidence",
+      "status": "implemented_pending_ci",
+      "scope": "Schema 2 requires original Full LTO and final resolved ThinLTO config bytes, independently checks SHA256 and all resolved Kconfig changes; legacy schema 1 explicitly reports hash-only evidence. No boot or release claim."
     }
   ]
 }

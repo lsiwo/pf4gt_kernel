@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -34,6 +35,53 @@ class Tests(unittest.TestCase):
         r=m.compare(self.old,self.new)
         self.assertTrue(r["screen_passed"])
         self.assertFalse(r["release_ready"])
+        self.assertFalse(r["config_bytes_verified"])
+
+    def raw_configs(self):
+        full = dict(m.thinbuild.REQUIRED, CONFIG_LTO_CLANG_FULL="y", CONFIG_LTO_CLANG_THIN="n")
+        thin = dict(full, CONFIG_LTO_CLANG_FULL="n", CONFIG_LTO_CLANG_THIN="y")
+        def encode(cfg):
+            return "".join(f"{k}={v}\n" for k, v in sorted(cfg.items())).encode()
+        before, after = encode(full), encode(thin)
+        for root in (self.old, self.new):
+            (root/"full.config").write_bytes(before)
+            (root/"resolved.config").write_bytes(after)
+            path = root/"lto-delta.json"
+            value = json.loads(path.read_text())
+            value.update(schema=2, full_sha256=hashlib.sha256(before).hexdigest(),
+                         thin_sha256=hashlib.sha256(after).hexdigest())
+            path.write_text(json.dumps(value))
+            (root/"rom-config-comparison.json").write_text(json.dumps(
+                {"candidate_config_sha256":value["thin_sha256"],"release_ready":False}))
+
+    def test_raw_configs(self):
+        self.raw_configs()
+        r = m.compare(self.old, self.new)
+        self.assertTrue(r["screen_passed"])
+        self.assertTrue(r["config_bytes_verified"])
+        self.assertFalse(r["release_ready"])
+
+    def test_raw_tamper(self):
+        self.raw_configs()
+        p = self.new/"resolved.config"
+        p.write_bytes(p.read_bytes()+b"# tamper\n")
+        with self.assertRaises(ValueError): m.compare(self.old,self.new)
+
+    def test_raw_missing(self):
+        self.raw_configs()
+        (self.new/"full.config").unlink()
+        with self.assertRaises(ValueError): m.compare(self.old,self.new)
+
+    def test_raw_unexpected_delta_even_with_valid_hash(self):
+        self.raw_configs()
+        p = self.new/"resolved.config"
+        raw = p.read_bytes().replace(b"CONFIG_THERMAL=y", b"CONFIG_THERMAL=n")
+        p.write_bytes(raw)
+        digest = hashlib.sha256(raw).hexdigest()
+        self.edit(thin_sha256=digest)
+        (self.new/"rom-config-comparison.json").write_text(json.dumps(
+            {"candidate_config_sha256":digest,"release_ready":False}))
+        with self.assertRaises(ValueError): m.compare(self.old,self.new)
 
     def test_variant(self):
         self.edit(variant="baseline")
