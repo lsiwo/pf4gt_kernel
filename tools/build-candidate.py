@@ -24,6 +24,7 @@ def main():
     p.add_argument("--clang-bin", type=Path, required=True)
     p.add_argument("--variant", choices=["baseline", "candidate"], default="candidate")
     p.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1))
+    p.add_argument("--link-jobs", type=int, default=2, choices=range(1, 9))
     p.add_argument("--check-only", action="store_true")
     p.add_argument("--config-only", action="store_true")
     p.add_argument("--target", choices=["ingres", "gki"], default="ingres")
@@ -50,7 +51,17 @@ def main():
                CROSS_COMPILE="aarch64-linux-gnu-", CROSS_COMPILE_COMPAT="arm-linux-gnueabi-",
                KBUILD_BUILD_USER="rekernel", KBUILD_BUILD_HOST="build",
                KCFLAGS="-D__ANDROID_COMMON_KERNEL__")
-    cmd = ["make", "O=" + str(out), "-j" + str(a.jobs)]
+    ld = clang / "ld.lld"
+    if not ld.is_file():
+        p.error("pinned ld.lld missing")
+    help_text = output(str(ld), "--help")
+    if not all(flag in help_text for flag in ("--threads", "--thinlto-jobs")):
+        p.error("pinned ld.lld lacks required resource controls")
+    # Keep Kbuild flags and source configuration intact; constrain only host linker workers.
+    wrapper = ROOT / "tools/510-linker.sh"
+    env.update(REKERNEL_REAL_LD=str(ld), REKERNEL_LINK_JOBS=str(a.link_jobs))
+    print("Host compile jobs:", a.jobs, "linker jobs:", a.link_jobs, flush=True)
+    cmd = ["make", "O=" + str(out), "-j" + str(a.jobs), "LD=" + str(wrapper)]
     run(*cmd, "gki_defconfig", cwd=src, env=env)
     if a.target == "ingres":
         fragments = [src / "arch/arm64/configs/vendor" / (name + "_GKI.config")
@@ -64,7 +75,7 @@ def main():
     if a.config_only:
         print("Configuration smoke test only:", out / ".config")
         return
-    run(*cmd, "Image", "modules", cwd=src, env=env)
+    run("/usr/bin/time", "-v", *cmd, "Image", "modules", cwd=src, env=env)
     print("Experimental unvalidated image only:", out / "arch/arm64/boot/Image")
     print("No verified Re:SU integration, current ROM/vendor KMI or device boot validation. DO NOT FLASH.")
 

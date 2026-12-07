@@ -34,7 +34,7 @@
     {
       "id": "ABI-01",
       "status": "blocked",
-      "evidence": "Re:ABI host CRC/import and ROM config tests passed; actual 6.12 common module audit connected to CI pending; ROM/vendor module KMI and boot unknown"
+      "evidence": "111 actual common 6.12 modules passed same-build CRC/import screen; current 5.10 ROM/vendor KMI and boot unknown"
     },
     {
       "id": "ROOT-01",
@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "6.12 common Image/modules and BTF succeeded in 47833617877; Re:Tree real DTC graph passed; configured Waipio and priority 5.10 builds still running; reproducible ROM-compatible build not established"
+      "evidence": "6.12 common compile and actual module audit passed; configured Waipio analysis passed; 5.10 baseline/candidate both interrupted at LTO vmlinux.o by runner shutdown, bounded host linker retry pending; no ROM-compatible release"
     },
     {
       "id": "SAFE-01",
@@ -125,8 +125,13 @@
     },
     {
       "name": "Re:ABI actual 6.12 common module audit",
-      "status": "implemented_pending_ci",
-      "scope": "same-build final ELF, CRCs and imports; no device modules or KMI certification"
+      "status": "ci_passed",
+      "scope": "111 actual modules, 6225 CRC records, 6114 undefined imports, zero warnings, CI 47838013845; same-build exports only"
+    },
+    {
+      "name": "Re:Tree configured Waipio analysis",
+      "status": "ci_passed",
+      "scope": "116338 configured targets, Bazel --nobuild, CI 47833617878; no BSP build actions"
     }
   ]
 }

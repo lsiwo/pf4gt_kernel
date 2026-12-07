@@ -82,7 +82,7 @@ flowchart TD
 
 | Component | Purpose | Current state |
 | :-- | :-- | :-- |
-| **Re:Kernel** | Kernel, drivers, resource efficiency | Linux 6.12.81 common Image/modules compiled; priority 5.10 ROM diagnostics |
+| **Re:Kernel** | Kernel, drivers, resource efficiency | Linux 6.12.81 common Image/modules compiled and 111 modules audited; priority 5.10 ROM diagnostics |
 | **Re:SU** | Explicit owner-authorized privilege management | Re:Consent host tests passed; Nova not integrated |
 | **Re:Core** | Capabilities, services, platform abstraction | Host-side registry and ADB inventory tests |
 | **Re:Adapt** | Frame pacing, power, thermal prediction | Offline prototypes; synthetic tests only |

@@ -6,6 +6,8 @@ on:
       - 'sources/ingres-rom-reference.lock.json'
       - 'tools/audit-rom-config.py'
       - 'tools/build-candidate.py'
+      - 'tools/510-linker.sh'
+      - 'tools/test-510-linker.sh'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +24,7 @@ jobs:
       - name: Install host prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev dwarves libncurses-dev cpio rsync device-tree-compiler gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev dwarves libncurses-dev cpio rsync device-tree-compiler gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi time
       - name: Fetch pinned kernel source
         run: python3 tools/fetch-source.py
       - name: Fetch Android Clang r416183b from pinned AOSP tree
@@ -35,10 +37,14 @@ jobs:
           git -C toolchain-src checkout --detach FETCH_HEAD
           test "$(git -C toolchain-src rev-parse HEAD)" = 3f17560d9bd078537f29294c2bcf80b591821a09
           toolchain-src/clang-r416183b/bin/clang --version
+      - name: Test build-host linker controls
+        run: bash tools/test-510-linker.sh
       - name: Configure and compile device candidate
         run: |
           set -o pipefail
-          python3 tools/build-candidate.py --target ingres --variant ${{ matrix.variant }} --clang-bin "$GITHUB_WORKSPACE/toolchain-src/clang-r416183b/bin" --jobs "$(nproc)" 2>&1 | tee compile.log
+          # Collect resource evidence without changing the target kernel configuration.
+          { free -h; nproc; df -h .; for f in /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events; do if test -r "$f"; then cat "$f"; fi; done; } | tee host-resource-start.txt
+          python3 tools/build-candidate.py --target ingres --variant ${{ matrix.variant }} --clang-bin "$GITHUB_WORKSPACE/toolchain-src/clang-r416183b/bin" --jobs 2 --link-jobs 2 2>&1 | tee compile.log
       - name: Compare resolved config with supplied kernel reference
         if: always()
         run: |
@@ -47,10 +53,11 @@ jobs:
         if: always()
         run: |
           mkdir -p build-report
-          for f in out/.config out/Module.symvers out/System.map compile.log rom-config-comparison.json; do
+          for f in out/.config out/Module.symvers out/System.map compile.log rom-config-comparison.json host-resource-start.txt; do
             if test -f "$f"; then cp "$f" build-report/; fi
           done
           if test -f out/arch/arm64/boot/Image; then sha256sum out/arch/arm64/boot/Image > build-report/image.sha256; fi
+          { free -h; for f in /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events; do if test -r "$f"; then cat "$f"; fi; done; } > build-report/host-resource-end.txt
           printf '%s\n' 'Diagnostic 5.10 same-series candidate; not confirmed corresponding source, current ROM compatibility, Re:SU, vendor KMI or device boot. Do not flash.' > build-report/STATUS.txt
       - uses: actions/upload-artifact@v4
         if: always()
