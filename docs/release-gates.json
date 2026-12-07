@@ -207,6 +207,11 @@
       "name": "Re:ABI independent raw ThinLTO configuration evidence",
       "status": "implemented_pending_ci",
       "scope": "Schema 2 requires original Full LTO and final resolved ThinLTO config bytes, independently checks SHA256 and all resolved Kconfig changes; legacy schema 1 explicitly reports hash-only evidence. No boot or release claim."
+    },
+    {
+      "name": "Re:OS portable bounded capability graph",
+      "status": "implemented_pending_ci",
+      "scope": "Iterative topological validation, 4096 nodes/65536 edges, direct blocker diagnostics, architecture-neutral manifest labels; eight local synthetic tests passed including 2048-node chain; no device support or release claim."
     }
   ]
 }
