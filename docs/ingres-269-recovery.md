@@ -9,3 +9,6 @@ One candidate change only: allow schedutil to honor pending frequency policy upd
 If a failed test leaves the phone in a bootloop, recover the original boot on the same affected slot using the device's known recovery procedure. Do not erase data or flash both slots. Do not disable AVB/SELinux or thermal protection.
 
 All ten R1 gates remain blocked. 
+
+## Verified local extraction
+Run `python3 tools/extract-269-config.py boot.img original-269.config` on the owner's build computer. It accepts only the pinned original boot and kernel hashes, extracts a single bounded IKCONFIG gzip stream, verifies its exact raw config hash and refuses to overwrite an existing output. Pass `--original-config original-269.config` to the recovery builder. Six synthetic tests passed locally and actual extraction from the supplied 192 MiB boot matched the pinned raw and canonical hashes (6250 settings). The image and full extracted config are not committed. CI run 47918258153 is in progress, with recovery builder tests passed; not restarted. This is a local extraction aid, not a proof of source identity, compiled config, KMI or device boot.

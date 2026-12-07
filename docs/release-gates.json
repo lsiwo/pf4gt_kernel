@@ -267,6 +267,11 @@
       "name": "Re:Kernel strict 5.10.269 recovery lane",
       "status": "implemented_pending_ci",
       "scope": "Exact source commit, full Clang version and all 6250 canonical config keys required; single schedutil implementation edit; no release approval."
+    },
+    {
+      "name": "Re:Kernel original 5.10.269 local config extraction",
+      "status": "implemented_pending_ci",
+      "scope": "Six local synthetic tests passed and actual supplied boot extracted to exact pinned config hash; 6250 canonical values verified separately. Full config and boot not published; no compilation or release approval."
     }
   ]
 }
