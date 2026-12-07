@@ -99,6 +99,20 @@ class Tests(unittest.TestCase):
             self.assertEqual(result["release_gates_passed"],[])
             self.assertTrue(result["pairs"][0]["supplementary_diagnostics"]["total_energy_no_worse"])
             self.assertTrue(result["pairs"][0]["supplementary_diagnostics"]["max_frame_gap_no_worse"])
+            data["kind"]="physical"
+            path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError,"reused physical frame trace"):
+                m.evaluate(path)
+            for i,pair in enumerate(data["pairs"]):
+                for j,role in enumerate(kernels):
+                    shift=(i*2+j+1)/100
+                    pair[role]["frames"]=write(f"distinct-{i}-{role}.csv","presented_s",
+                                               [(t-shift,) for t in range(1,m.DURATION+1)])
+            data["pairs"][1]["baseline"]["samples"]=data["pairs"][0]["baseline"]["samples"]
+            path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError,"reused physical sample trace"):
+                m.evaluate(path)
+            data["kind"]="synthetic"
             data["surface_uncertainty_c"]=2
             data["pairs"][1]=data["pairs"][0]
             path.write_text(json.dumps(data))

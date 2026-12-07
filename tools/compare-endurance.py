@@ -126,6 +126,7 @@ def evaluate(bundle_path):
     pairs = data["pairs"]
     require(isinstance(pairs, list) and len(pairs) == REPEATS, "exactly three predeclared pairs required")
     seen = set()
+    seen_samples, seen_frames = set(), set()
     results = []
     for i, pair in enumerate(pairs, 1):
         require(set(pair) == {"baseline", "candidate"}, "invalid pair")
@@ -140,6 +141,11 @@ def evaluate(bundle_path):
             identity = (run["samples"]["sha256"], run["frames"]["sha256"])
             require(identity not in seen, "duplicate trial trace")
             seen.add(identity)
+            if data["kind"] == "physical":
+                require(identity[0] not in seen_samples, "reused physical sample trace")
+                require(identity[1] not in seen_frames, "reused physical frame trace")
+                seen_samples.add(identity[0])
+                seen_frames.add(identity[1])
             rows[role] = summarize(samples, frames, uncertainty)
         b, c = rows["baseline"], rows["candidate"]
         require(abs(b["initial_surface_c"]-c["initial_surface_c"]) <= .5,
