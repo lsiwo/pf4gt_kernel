@@ -10,8 +10,9 @@
   "config_canonical_sha256": "eacab95f15efeadf96e13e8a30a0b936b5606a927a6576c70bdfa8dcf15532c0",
   "config_count": 6250,
   "clang_repo": "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86",
-  "clang_tree": "c85766b30cc6996057b3414cb30a8b2f0f98f75c",
+  "clang_tree": "9b144befdfd93b90e02c663504fb9f4b95f9faf8",
   "clang_directory": "clang-r596125",
   "clang_version_text": "Android (15071444, +pgo, +bolt, +lto, +mlgo, based on r596125) clang version 22.0.2 (https://android.googlesource.com/toolchain/llvm-project de03d430485c884861198b25459851f429cbdbad)",
-  "scope": "Original supplied boot has dirty source marker; exact local patches, compiler binary identity and vendor module KMI are not established. Toolchain checkout candidate must pass exact version string check. No flash approval."
+  "scope": "AOSP commit message dated 2026-03-24 identifies build 15071444; CI must still verify exact compiler version. Original dirty local patches, original compiler binary hash and vendor module KMI are unknown. No flash approval.",
+  "clang_provenance": "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+/9b144befdfd93b90e02c663504fb9f4b95f9faf8"
 }
