@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Re:Probe: read-only ROM identity and visible vendor module evidence."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+LOCK = ROOT / "sources/ingres-rom-reference.lock.json"
+ROOTS = ("/vendor/lib/modules", "/vendor_dlkm/lib/modules",
+         "/odm/lib/modules", "/odm_dlkm/lib/modules", "/system_dlkm/lib/modules")
+IDENTITY = {
+    "device": "getprop ro.product.device",
+    "vendor_device": "getprop ro.product.vendor.device",
+    "abi": "getprop ro.product.cpu.abi",
+    "android": "getprop ro.build.version.release",
+    "sdk": "getprop ro.build.version.sdk",
+    "rom_fingerprint": "getprop ro.build.fingerprint",
+    "vendor_fingerprint": "getprop ro.vendor.build.fingerprint",
+    "kernel_release": "uname -r",
+}
+MODULE_NAME = re.compile(r"[A-Za-z0-9_.+-]+\.ko(?:\.(?:xz|zst|gz))?")
+LOADED_NAME = re.compile(r"[A-Za-z0-9_]+")
+SHA256 = re.compile(r"[a-f0-9]{64}")
+
+# Fixed read-only commands; never interpolate remote output into commands.
+MODULE_COMMAND = """
+for d in /vendor/lib/modules /vendor_dlkm/lib/modules /odm/lib/modules /odm_dlkm/lib/modules /system_dlkm/lib/modules; do
+    if [ ! -d "$d" ] || [ ! -r "$d" ] || [ ! -x "$d" ]; then
+        printf 'ROOT\t%s\tunavailable\n' "$d"
+        continue
+    fi
+    printf 'ROOT\t%s\tvisible\n' "$d"
+    for f in "$d"/*.ko "$d"/*.ko.xz "$d"/*.ko.zst "$d"/*.ko.gz; do
+        [ -f "$f" ] || continue
+        if [ -r "$f" ] && hash="$(sha256sum "$f" 2>/dev/null)"; then
+            printf 'FILE\t%s\t%s\n' "$f" "$(printf '%s' "$hash" | cut -c 1-64)"
+        else
+            printf 'FILE\t%s\tunavailable\n' "$f"
+        fi
+    done
+done
+"""
+LOADED_COMMAND = "if [ -r /proc/modules ]; then awk '{print $1}' /proc/modules; else exit 1; fi"
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def adb(command, timeout=15):
+    try:
+        p = subprocess.run(["adb", "shell", command], capture_output=True,
+                           timeout=timeout, check=False)
+        if p.returncode or len(p.stdout) > 2_000_000:
+            return None
+        return p.stdout.decode("utf-8").replace("\r\n", "\n").strip("\n")
+    except (OSError, UnicodeError, subprocess.TimeoutExpired):
+        return None
+
+def identity(probe):
+    result = {}
+    for key, command in IDENTITY.items():
+        raw = probe(command)
+        if raw is not None:
+            raw = raw.strip()
+            require(len(raw) <= 512 and all(32 <= ord(c) <= 126 for c in raw),
+                    "malformed identity: " + key)
+        result[key] = raw or None
+    require("ingres" in (result["device"], result["vendor_device"]), "ingres not confirmed")
+    require(result["abi"] == "arm64-v8a", "ARM64 ABI not confirmed")
+    require(result["kernel_release"] and result["rom_fingerprint"],
+            "running kernel and ROM fingerprint required")
+    require(result["android"] and result["sdk"], "Android version not observed")
+    return result
+
+def module_rows(raw):
+    if raw is None:
+        return {"status": "unavailable", "roots": {}, "files": []}
+    roots, files = {}, {}
+    for line in raw.splitlines():
+        fields = line.split("\t")
+        require(len(fields) == 3, "malformed module inventory")
+        tag, path, value = fields
+        if tag == "ROOT":
+            require(path in ROOTS and path not in roots and value in ("visible", "unavailable"),
+                    "unexpected module root")
+            roots[path] = value
+        elif tag == "FILE":
+            parent, _, filename = path.rpartition("/")
+            require(parent in ROOTS and roots.get(parent) == "visible"
+                    and MODULE_NAME.fullmatch(filename) and path not in files,
+                    "invalid or duplicate module path")
+            require(value == "unavailable" or SHA256.fullmatch(value), "invalid module digest")
+            files[path] = None if value == "unavailable" else value
+        else:
+            raise ValueError("unexpected module inventory record")
+    require(set(roots) == set(ROOTS), "incomplete module-root observations")
+    return {"status": "observed", "roots": roots,
+            "files": [{"path": p, "sha256": h} for p,h in sorted(files.items())]}
+
+def loaded_rows(raw):
+    if raw is None:
+        return {"status": "unavailable", "names": []}
+    names = raw.splitlines()
+    require(all(LOADED_NAME.fullmatch(n) for n in names)
+            and len(names) == len(set(names)), "invalid loaded module names")
+    return {"status": "observed", "names": sorted(names)}
+
+def collect(probe=adb, ref=None):
+    if ref is None:
+        ref = json.loads(LOCK.read_text())
+    require(ref.get("schema") == 1 and ref.get("device") == "ingres", "wrong reference")
+    before = identity(probe)
+    inventory = module_rows(probe(MODULE_COMMAND, timeout=300))
+    loaded = loaded_rows(probe(LOADED_COMMAND))
+    require(before == identity(probe), "ROM identity changed during observation")
+    reference = ref["archive"]["release"]
+    payload = {"identity": before, "module_inventory": inventory, "loaded_modules": loaded,
+               "reference_release": reference,
+               "reference_release_string_matches": before["kernel_release"] == reference,
+               "reference_binary_matches": None}
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return {"schema": 1, "device": "ingres", "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "evidence": payload, "evidence_sha256": hashlib.sha256(canonical.encode()).hexdigest(),
+            "release_ready": False,
+            "scope": "Read-only observations; no attestation of binary identity, full module inventory, provider loading, KMI, or compatibility."}
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error("output already exists")
+    try:
+        result = collect()
+        with args.output.open("x", encoding="utf-8") as f:
+            json.dump(result, f, indent=2, ensure_ascii=True)
+            f.write("\n")
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        parser.exit(2, "Observation failed: " + str(exc) + "\n")
+    print("Local ROM evidence saved. Review fingerprints and module inventory before sharing.")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())

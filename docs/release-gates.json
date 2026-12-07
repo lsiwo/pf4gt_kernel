@@ -9,7 +9,7 @@
     {
       "id": "BASE-01",
       "status": "blocked",
-      "evidence": "Owner requires current custom Android 17 ROM compatibility; exact BEPADAAN archive and IKCONFIG inspected; same-series 5.10.272 provisional, actual ROM/kernel/KMI and corresponding sources unknown"
+      "evidence": "Reference BEPADAAN archive inspected; ROM probe implemented; current ROM identity, exact corresponding source and KMI not yet established"
     },
     {
       "id": "TH-01",
@@ -100,7 +100,7 @@
     },
     {
       "name": "Re:ABI final ELF import coverage",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "strong/weak undefined symbols and recorded CRC coverage; no actual module loading"
     },
     {
@@ -110,8 +110,13 @@
     },
     {
       "name": "Re:ABI current ROM reference configuration audit",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "actual supplied binary IKCONFIG selected values; candidate comparison, not release approval"
+    },
+    {
+      "name": "Re:Probe running ROM and module hash evidence",
+      "status": "implemented_pending_ci",
+      "scope": "read-only authorized ADB; actual ROM observations not supplied"
     }
   ]
 }

@@ -247,7 +247,8 @@
       "ru": "Диагностика устройства без записи",
       "paths": [
         "reos/probe_ingres.py",
-        "tools/device-gpu-inventory.sh"
+        "tools/device-gpu-inventory.sh",
+        "tools/probe-rom.py"
       ]
     },
     {

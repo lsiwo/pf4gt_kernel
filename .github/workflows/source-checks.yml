@@ -86,3 +86,6 @@ jobs:
 
       - name: Test ReABI current ROM reference config audit
         run: python3 tools/test-rom-config.py
+
+      - name: Test ReProbe current ROM and module evidence
+        run: python3 tools/test-probe-rom.py
