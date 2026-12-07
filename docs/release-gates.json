@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "spec": "docs/TECHNICAL_SPECIFICATION.md",
-  "revision": "1.1",
+  "revision": "1.2",
   "date": "2026-12-07",
   "target": "ingres",
   "release": "R1",
@@ -39,7 +39,7 @@
     {
       "id": "ROOT-01",
       "status": "blocked",
-      "evidence": "authentic SukiSU 40900 not integrated"
+      "evidence": "Nova source candidates pinned; Re:SU implementation, authorized manager, integration and device tests pending"
     },
     {
       "id": "BUILD-01",

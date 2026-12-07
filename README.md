@@ -2,7 +2,7 @@
 
 *by lsiwo*
 
-**Normative project specification:** [Генеральное ТЗ Re:Kernel v1.1](docs/TECHNICAL_SPECIFICATION.md). Kernel first, universal OS foundation long term. All compatibility claims require per-feature evidence; research is not release readiness.
+**Normative project specification:** [Генеральное ТЗ Re:Kernel v1.2](docs/TECHNICAL_SPECIFICATION.md). Kernel first, universal OS foundation long term. All compatibility claims require per-feature evidence; research is not release readiness.
 
 Target: POCO F4 GT / Redmi K50 Gaming (ingres), Qualcomm SM8450. Optimize sustained performance per watt, frame pacing and temperature while preserving hardware features, vendor ABI and safety mechanisms.
 
@@ -28,7 +28,7 @@ Pinned commit db5ba085d8220a0f1c7d5d27b1bebe38574a55b8 (5.10.272, android12-5.10
 Original kernel source must be obtained or independently establish a compatible source baseline; do not redistribute the reference binary without verifying corresponding source and licensing.
 
 ## Mandatory release targets
-Integrated SukiSU Ultra v4.2.0 (40900), Qualcomm SM8450 feature audit and 180-minute sustained gaming target at <=40 C measured surface temperature under controlled conditions. See [engineering requirements](docs/sm8450-target.md). These are acceptance targets, not measured results.
+Integrated Re:SU (working name), based on a validated current SukiSU Nova revision, Qualcomm SM8450 feature audit and 180-minute sustained gaming target at <=40 C measured surface temperature under controlled conditions. See [engineering requirements](docs/sm8450-target.md). These are acceptance targets, not measured results. Specification v1.2 supersedes the obsolete 40900 requirement in older research notes.
 
 ## Modern foundation selection
 [BASE-01: comparative source selection](docs/kernel-base-selection.md). Verified 6.6 sources are now the primary device-port research track; Android 17 / 6.18 is the architectural target for feasibility study. Existing 5.10 CI remains a comparison experiment, not a release commitment.
@@ -57,3 +57,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [6.12 build preparation](docs/ingres-612-build-prep.md): pinned local overlay, preflight and explicit query/build commands; Qualcomm dependency resolution pending.
 
 [DTC candidate audit](docs/ingres-dtc-audit.md): sixth pinned source and native overlay smoke-test CI; Kleaf compatibility unresolved.
+
+[Re:SU architecture and source candidates](docs/resu-architecture.md): owner-authorized root subsystem; no implementation or integration claimed yet.

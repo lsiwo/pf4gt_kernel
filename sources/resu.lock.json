@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "date": "2026-12-07",
+  "name": "Re:SU",
+  "name_status": "working_name",
+  "repository": "SukiSU-Nova/SukiSU-Nova",
+  "selection": "pending comparative audit; do not auto-track branch HEAD",
+  "candidates": [
+    {
+      "ref": "v3.0.0",
+      "revision": "c60f21b9e00e35e898f8d21e0612465b76b9beec",
+      "role": "latest published release as of audit"
+    },
+    {
+      "ref": "main",
+      "revision": "1439545f12bffe0263690ba862139b70ee5f20cf",
+      "role": "current main snapshot"
+    },
+    {
+      "ref": "builtin",
+      "revision": "4bec532dd447e2852aa8932afa768255350c103a",
+      "role": "built-in integration candidate"
+    },
+    {
+      "ref": "builtin-new",
+      "revision": "5a3ec4145059ed2c4f22c70a16a28a616e104c33",
+      "role": "built-in integration candidate"
+    }
+  ],
+  "license_observations": {
+    "repository_metadata": "GPL-3.0",
+    "kernel_LICENSE_at_main": "GPL-2.0 text; verify SPDX and dependencies per file before use"
+  },
+  "integrated": false
+}
