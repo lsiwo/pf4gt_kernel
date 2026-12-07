@@ -1,0 +1,44 @@
+name: Ingres DTC Bzlmod adapter
+on:
+  push:
+    paths:
+      - 'tools/prepare-612-dtc.py'
+      - 'tools/test-612-dtc.py'
+      - '.github/workflows/ingres-dtc-bzlmod.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test synthetic adapter lifecycle
+        run: python3 tools/test-612-dtc.py
+      - name: Fetch pinned donor trees
+        run: |
+          set -eu
+          mkdir -p workspace/external workspace/build
+          fetch() {
+            git init "$1"
+            git -C "$1" remote add origin "$2"
+            git -C "$1" fetch --depth=1 origin "$3"
+            git -C "$1" checkout --detach FETCH_HEAD
+            test "$(git -C "$1" rev-parse HEAD)" = "$3"
+          }
+          fetch workspace/external/qcom-dtc https://github.com/LineageOS/android_external_dtc.git c1197f56b8f468effbbf5e79feae353c4280e2ea
+          fetch workspace/build/kernel https://github.com/Ingres-lab/android_build_kernel.git 7cc82bb665d799bcb36a9a06aee8c169af98725d
+          ln -s build/kernel/kleaf/bzlmod/bazel.MODULE.bazel workspace/MODULE.bazel
+      - name: Stage and verify real source transformation
+        run: |
+          python3 tools/prepare-612-dtc.py stage workspace
+          python3 tools/prepare-612-dtc.py activate workspace
+          test "$(readlink workspace/MODULE.bazel)" = rekernel_dtc_adapter/MODULE.bazel
+          grep -F 'name = "fdtoverlaymerge"' workspace/rekernel_dtc_adapter/BUILD.dtc
+          grep -F 'name = "dtc_gen"' workspace/rekernel_dtc_adapter/BUILD.dtc
+          grep -F 'version_gen.h' workspace/rekernel_dtc_adapter/BUILD.dtc
+          python3 tools/prepare-612-dtc.py restore workspace
+          test "$(readlink workspace/MODULE.bazel)" = build/kernel/kleaf/bzlmod/bazel.MODULE.bazel
+          test -z "$(git -C workspace/external/qcom-dtc status --porcelain)"
+          test -z "$(git -C workspace/build/kernel status --porcelain)"
