@@ -1,0 +1,27 @@
+name: ReKernel source checks
+on:
+  push:
+    paths:
+      - 'patches/**'
+      - 'tools/**'
+      - '.github/workflows/source-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Python syntax
+        run: python3 -m compileall -q tools
+      - name: Fetch pinned upstream
+        run: python3 tools/fetch-source.py
+      - name: Validate exact patch applicability
+        run: |
+          git -C kernel-src apply --check "$GITHUB_WORKSPACE/patches/0001-schedutil-limits-iowait.patch"
+          git -C kernel-src apply "$GITHUB_WORKSPACE/patches/0001-schedutil-limits-iowait.patch"
+          git -C kernel-src diff --check
+      - name: Verify experimental defaults and limit handling
+        run: python3 tools/test-scheduler-patch.py kernel-src
