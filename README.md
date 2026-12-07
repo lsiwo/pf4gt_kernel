@@ -2,7 +2,7 @@
 
 *by lsiwo*
 
-**Normative project specification:** [Генеральное ТЗ Re:Kernel v1.0](docs/TECHNICAL_SPECIFICATION.md). Kernel first, universal OS foundation long term. All compatibility claims require per-feature evidence; research is not release readiness.
+**Normative project specification:** [Генеральное ТЗ Re:Kernel v1.1](docs/TECHNICAL_SPECIFICATION.md). Kernel first, universal OS foundation long term. All compatibility claims require per-feature evidence; research is not release readiness.
 
 Target: POCO F4 GT / Redmi K50 Gaming (ingres), Qualcomm SM8450. Optimize sustained performance per watt, frame pacing and temperature while preserving hardware features, vendor ABI and safety mechanisms.
 
@@ -14,9 +14,9 @@ SHA256: 0141d6a13315db99068a3432fdb59c8e4221fd59cb77c5a9700220799f78209a
 Embedded release: 5.10.256-gki-BEPADAAN-kingD2N, arm64, 4 KiB pages.
 The ZIP contains a compiled Image and AnyKernel3 installer, not corresponding kernel sources. Installer device checking is disabled. Embedded config has MODVERSIONS, full Clang LTO, schedutil, thermal framework, WALT module and KernelSU enabled. Exact KMI and source revision remain unverified.
 
-## Candidate source (not equivalent to reference)
+## Historical comparison source (5.10, not the mandated foundation)
 https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450
-Pinned commit db5ba085d8220a0f1c7d5d27b1bebe38574a55b8 (5.10.272, android12-5.10 KMI generation 9 per build.config.common). Check against actual ROM/vendor modules before adopting. No automatic 6.x migration.
+Pinned commit db5ba085d8220a0f1c7d5d27b1bebe38574a55b8 (5.10.272, android12-5.10 KMI generation 9 per build.config.common). Check against actual ROM/vendor modules before adopting. No automatic migration: the new BASE-01 requirement prioritizes newer supported candidates after audit.
 
 ## Rules
 - Preserve thermal trips, emergency shutdown, charging safety, stock voltage/OPP tables, SELinux, AVB and ABI. Never disable thermal protection for benchmarks.
@@ -29,6 +29,9 @@ Original kernel source must be obtained or independently establish a compatible 
 
 ## Mandatory release targets
 Integrated SukiSU Ultra v4.2.0 (40900), Qualcomm SM8450 feature audit and 180-minute sustained gaming target at <=40 C measured surface temperature under controlled conditions. See [engineering requirements](docs/sm8450-target.md). These are acceptance targets, not measured results.
+
+## Modern foundation selection
+[BASE-01: comparative source selection](docs/kernel-base-selection.md). Verified 6.6 sources are now the primary device-port research track; Android 17 / 6.18 is the architectural target for feasibility study. Existing 5.10 CI remains a comparison experiment, not a release commitment.
 
 ## Development
 First scheduler patch: [experiment details](docs/scheduler-experiment.md). Non-flashable build entry point: `tools/build-candidate.py`.
