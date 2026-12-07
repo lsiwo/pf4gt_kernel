@@ -255,8 +255,13 @@
     },
     {
       "name": "Re:Forge independent candidate Image header and integrated R1 preflight",
+      "status": "ci_passed",
+      "scope": "Independent binary header and five end-to-end synthetic local Image, boot and ELF tests passed source checks 47912095725; actual package and hardware pending."
+    },
+    {
+      "name": "Re:Kernel selected reference configuration in R1 preflight",
       "status": "implemented_pending_ci",
-      "scope": "Re-read actual binary header, compare full layout report and digest, two additional package tests and five end-to-end synthetic tests using local Image, boot and ELF fixtures; execution pending; no device boot or release approval."
+      "scope": "Independently read verified candidate configuration and compare selected BEPADAAN reference settings, report differences and conservative screen failure, exclude review-only keys from the equality screen. Two new synthetic tests plus updated fixtures; execution pending; no automatic configuration changes or release approval."
     }
   ]
 }

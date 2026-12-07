@@ -18,8 +18,14 @@ class Tests(unittest.TestCase):
         self.modules = {"all_observed_files_screened": True, "release_ready": False,
                         "loaded_name_coverage": {"all_loaded_names_screened": True}}
 
+        self.config = {"selected_config_matches": True, "release_ready": False}
+
     def result(self):
-        return m.summarize(self.package, self.boot, self.modules)
+        return m.summarize(self.package, self.boot, self.modules, self.config)
+
+    def test_reference_config_difference(self):
+        self.config["selected_config_matches"] = False
+        self.assertFalse(self.result()["local_screen_passed"])
 
     def test_pass_is_not_release(self):
         r = self.result()
@@ -69,7 +75,9 @@ class IntegrationTests(unittest.TestCase):
         self.mod.seal()
         self.pkg.comparison["exports"]["candidate_sha256"] = m.load("audit-rom-modules").digest(self.mod.table)
         (self.pkg.root/"Module.symvers").write_bytes(self.mod.table)
-        self.pkg.seal()
+        config_audit = m.load("audit-rom-config")
+        self.ref = m.read_json(config_audit.LOCK)
+        self.write_config(self.ref["selected_config"])
         local = self.mod.root
         self.args = argparse.Namespace(package=self.pkg.root, mirror=local,
             boot=local/"boot.img", comparison=local/"comparison.json",
@@ -77,6 +85,14 @@ class IntegrationTests(unittest.TestCase):
         self.args.boot.write_bytes(m.load("test-android-boot").sample())
         self.args.source_run.write_text(json.dumps(self.pkg.source))
         self.write_reports()
+
+    def write_config(self, values):
+        raw = "".join(f"{key}={value}\n" for key, value in sorted(values.items())).encode()
+        path = self.pkg.root/"resolved.config"
+        path.write_bytes(raw)
+        import hashlib
+        self.pkg.comparison["candidate_config_sha256"] = hashlib.sha256(raw).hexdigest()
+        self.pkg.seal()
 
     def write_reports(self):
         self.args.comparison.write_text(json.dumps(self.pkg.comparison))
@@ -86,6 +102,16 @@ class IntegrationTests(unittest.TestCase):
         result = m.evaluate(self.args)
         self.assertTrue(result["local_screen_passed"])
         self.assertFalse(result["release_ready"])
+
+    def test_config_difference_end_to_end(self):
+        values = dict(self.ref["selected_config"])
+        values["CONFIG_QCOM_KGSL"] = "y" if values["CONFIG_QCOM_KGSL"] != "y" else "m"
+        self.write_config(values)
+        self.write_reports()
+        result = m.evaluate(self.args)
+        self.assertFalse(result["local_screen_passed"])
+        self.assertFalse(result["checks"]["selected_reference_config_matches"])
+        self.assertTrue(any(row["key"] == "CONFIG_QCOM_KGSL" for row in result["reference_config"]["differences"]))
 
     def test_modified_rom_module(self):
         self.mod.path.write_bytes(b"changed")
