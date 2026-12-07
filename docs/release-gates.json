@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "6.12 common compile and actual module audit passed; configured Waipio analysis passed; 5.10 baseline/candidate both interrupted at LTO vmlinux.o by runner shutdown, bounded host linker retry pending; no ROM-compatible release"
+      "evidence": "6.12 common compile and module audit passed; configured Waipio analysis passed; Full LTO retry 47844860952 failed, baseline runner shutdown exit 143; separate ThinLTO diagnostics pending; no ROM-compatible release"
     },
     {
       "id": "SAFE-01",
@@ -165,8 +165,13 @@
     },
     {
       "name": "Re:Probe local ROM module mirror",
+      "status": "ci_passed",
+      "scope": "explicit authorized ADB pull, observed SHA256 checks, local files only; device data absent; CI 47849363077"
+    },
+    {
+      "name": "Re:Forge isolated ThinLTO build experiment",
       "status": "implemented_pending_ci",
-      "scope": "explicit authorized ADB pull, observed SHA256 checks, local files only; device data absent"
+      "scope": "Only two resolved LTO choice keys may differ; CFI/SCS/SELinux/thermal retained; separate non-release workflow, no equivalence claim"
     }
   ]
 }

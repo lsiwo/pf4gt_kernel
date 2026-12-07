@@ -1,0 +1,64 @@
+name: Ingres 5.10 ThinLTO research
+on:
+  push:
+    paths:
+      - '.github/workflows/ingres-thinlto.yml'
+      - 'tools/build-510-thin.py'
+      - 'tools/test-510-thin.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, candidate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev dwarves libncurses-dev cpio rsync device-tree-compiler gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi time
+      - name: Fetch pinned kernel source
+        run: python3 tools/fetch-source.py
+      - name: Fetch Android Clang r416183b from pinned AOSP tree
+        run: |
+          git init toolchain-src
+          git -C toolchain-src remote add origin https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
+          git -C toolchain-src sparse-checkout init --cone
+          git -C toolchain-src sparse-checkout set clang-r416183b
+          git -C toolchain-src fetch --depth=1 --filter=blob:none origin 3f17560d9bd078537f29294c2bcf80b591821a09
+          git -C toolchain-src checkout --detach FETCH_HEAD
+          test "$(git -C toolchain-src rev-parse HEAD)" = 3f17560d9bd078537f29294c2bcf80b591821a09
+          toolchain-src/clang-r416183b/bin/clang --version
+      - name: Test build-host linker controls
+        run: bash tools/test-510-linker.sh
+      - name: Configure and compile isolated ThinLTO variant
+        run: |
+          set -o pipefail
+          # Collect resource evidence without changing the target kernel configuration.
+          { free -h; nproc; df -h .; for f in /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events; do if test -r "$f"; then cat "$f"; fi; done; } | tee host-resource-start.txt
+          python3 tools/build-510-thin.py --variant ${{ matrix.variant }} --clang-bin "$GITHUB_WORKSPACE/toolchain-src/clang-r416183b/bin" --jobs 4 --link-jobs 4 2>&1 | tee compile.log
+      - name: Compare resolved config with supplied kernel reference
+        if: always()
+        run: |
+          if test -s out-thin/.config; then python3 tools/audit-rom-config.py out-thin/.config > rom-config-comparison.json; fi
+      - name: Collect diagnostic evidence only
+        if: always()
+        run: |
+          mkdir -p build-report
+          for f in out-thin/.config out-thin/Module.symvers out-thin/System.map out-thin/lto-delta.json compile.log rom-config-comparison.json host-resource-start.txt; do
+            if test -f "$f"; then cp "$f" build-report/; fi
+          done
+          if test -f out-thin/arch/arm64/boot/Image; then sha256sum out-thin/arch/arm64/boot/Image > build-report/image.sha256; fi
+          { free -h; for f in /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events; do if test -r "$f"; then cat "$f"; fi; done; } > build-report/host-resource-end.txt
+          printf '%s\n' 'Diagnostic 5.10 ThinLTO research only; not Full LTO reference, not ROM/KMI compatible evidence. Do not flash.' > build-report/STATUS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ingres-thin-${{ matrix.variant }}-diagnostics
+          path: build-report/
+          retention-days: 7

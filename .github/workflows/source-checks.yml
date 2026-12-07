@@ -104,3 +104,6 @@ jobs:
 
       - name: Test ReProbe local ROM module mirror
         run: python3 tools/test-mirror-rom-modules.py
+
+      - name: Test isolated ThinLTO configuration delta guard
+        run: python3 tools/test-510-thin.py
