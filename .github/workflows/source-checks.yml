@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'patches/**'
+      - 'research/**'
       - 'tools/**'
       - '.github/workflows/source-checks.yml'
   workflow_dispatch:
@@ -35,3 +36,16 @@ jobs:
         run: python3 tools/test-walt-policy.py kernel-src
       - name: Check GPU and memlat decision models
         run: python3 tools/test-gpu-memlat.py kernel-src
+  budget-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run portable C policy tests
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic research/budget/budget.c research/budget/test_budget.c -o /tmp/rk-budget
+          /tmp/rk-budget
+      - name: Run sanitizers
+        run: |
+          cc -std=c11 -g -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer research/budget/budget.c research/budget/test_budget.c -o /tmp/rk-budget-sanitized
+          /tmp/rk-budget-sanitized

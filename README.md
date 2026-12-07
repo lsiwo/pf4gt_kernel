@@ -35,3 +35,6 @@ First scheduler patch: [experiment details](docs/scheduler-experiment.md). Non-f
 [2026 technology transfer and selection protocol](docs/reengineering-2026.md). WALT policy-limit experiment: `patches/0002-walt-policy-limits.patch`.
 
 GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
+
+## Adaptive budget architecture
+[Independent five-domain shadow selector](docs/budget-architecture.md) in `research/budget/`. Not integrated into the kernel; synthetic tests only.
