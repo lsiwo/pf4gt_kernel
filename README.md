@@ -63,3 +63,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [Re:SU Kconfig audit](docs/resu-source-audit.md) and [DTC diagnostic build correction](docs/ingres-dtc-ci-failure.md).
 
 [Re:OS architecture](docs/reos-architecture.md) and [initial ingres capability registry](reos/platforms/ingres.json): host-only research foundation, not a bootable ROM.
+
+[Re:OS read-only ingres baseline probe](docs/reos-ingres-baseline.md): host ADB inventory, no automatic capability certification.
