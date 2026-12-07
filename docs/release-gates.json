@@ -277,6 +277,11 @@
       "name": "Re:Kernel FullLTO resource-bounded retry and recovery paired comparison",
       "status": "implemented_pending_ci",
       "scope": "One linker thread, optional runner-only swap, resource logging and success-only binary provenance; same-run independent checks of actual configs, headers and exports including additions. No target configuration change or release approval; new comparator untested."
+    },
+    {
+      "name": "Re:Kernel recovery comparator regression coverage",
+      "status": "implemented_pending_ci",
+      "scope": "Ten synthetic comparison tests added to source checks; pending execution. No new FullLTO run, ROM or release approval."
     }
   ]
 }
