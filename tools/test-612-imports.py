@@ -9,7 +9,7 @@ spec=importlib.util.spec_from_file_location("crc",Path(__file__).with_name("audi
 m=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
-def fixture(imports, records, invalid_link=False, invalid_size=False):
+def fixture(imports, records, invalid_link=False, invalid_size=False, modinfo=None):
     """Synthetic ARM64 ET_REL with linked SHT_SYMTAB and SHT_STRTAB."""
     strings=bytearray(b"\0")
     syms=bytearray(24)
@@ -19,12 +19,21 @@ def fixture(imports, records, invalid_link=False, invalid_size=False):
         syms.extend(struct.pack("<IBBHQQ",index,binding<<4,0,section,0,0))
     versions=b"".join(struct.pack("<Q56s",crc,symbol.encode()) for symbol,crc in records.items())
     labels=(".shstrtab",".strtab",".symtab","__versions")
+    if modinfo is not None:
+        labels+=(".modinfo",)
     shnames=b"\0"+b"".join(x.encode()+b"\0" for x in labels)
     data=bytearray(64)
     headers=[(0,)*10]
-    for label,payload,kind,link,entry in zip(labels,(shnames,strings,syms,versions),
-                                            (3,3,2,1),(0,0,0 if invalid_link else 2,0),
-                                            (0,0,23 if invalid_size else 24,0)):
+    payloads=(shnames,strings,syms,versions)
+    kinds=(3,3,2,1)
+    links=(0,0,0 if invalid_link else 2,0)
+    entries=(0,0,23 if invalid_size else 24,0)
+    if modinfo is not None:
+        payloads+=(modinfo,)
+        kinds+=(1,)
+        links+=(0,)
+        entries+=(0,)
+    for label,payload,kind,link,entry in zip(labels,payloads,kinds,links,entries):
         pos=len(data)
         data+=payload
         headers.append((shnames.index(label.encode()+b"\0"),kind,0,0,pos,len(payload),link,0,1,entry))

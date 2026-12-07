@@ -102,6 +102,68 @@ def unpack_module(remote, raw):
     except (zlib.error, lzma.LZMAError) as exc:
         raise ValueError("invalid or resource-limited compressed module: " + str(exc)) from exc
 
+# Pinned 5.10 include/linux/license.h and kernel/module.c.
+# This is a declared-license screen, not proof of actual licensing.
+GPL_DECLARATIONS = {"GPL", "GPL v2", "GPL and additional rights",
+                    "Dual BSD/GPL", "Dual MIT/GPL", "Dual MPL/GPL"}
+GPL_ONLY = {"EXPORT_SYMBOL_GPL", "EXPORT_UNUSED_SYMBOL_GPL"}
+MAX_MODINFO = 1024 * 1024
+
+def module_metadata(raw):
+    headers, content, names = crc.elf_layout(raw)
+    matches = []
+    for sh in headers:
+        start = sh[0]
+        end = names.find(b"\0", start)
+        require(start < len(names) and end >= start, "invalid ELF section name")
+        if names[start:end] == b".modinfo":
+            matches.append(sh)
+    require(len(matches) == 1 and matches[0][1] == 1
+            and 0 < matches[0][5] <= MAX_MODINFO, "missing or invalid .modinfo")
+    data = content(matches[0])
+    require(data.endswith(b"\0"), "unterminated .modinfo")
+    fields = {k: [] for k in ("name", "vermagic", "license", "import_ns")}
+    for entry in data.split(b"\0"):
+        if not entry:
+            continue
+        key, sep, value = entry.partition(b"=")
+        require(sep and key, "invalid .modinfo record")
+        if key in (b"name", b"vermagic", b"license", b"import_ns"):
+            require(0 < len(value) <= 4096 and all(32 <= x < 127 for x in value),
+                    "invalid selected .modinfo value")
+            fields[key.decode("ascii")].append(value.decode("ascii"))
+    for key in ("name", "vermagic"):
+        require(len(fields[key]) == 1, "missing or ambiguous .modinfo " + key)
+    require(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", fields["name"][0]),
+            "invalid module name")
+    require(" " in fields["vermagic"][0] and fields["vermagic"][0].split(" ", 1)[0],
+            "invalid vermagic")
+    return {"name": fields["name"][0], "vermagic": fields["vermagic"][0],
+            "licenses": fields["license"], "imported_namespaces": sorted(set(fields["import_ns"])),
+            "declared_gpl_compatible": bool(fields["license"]) and
+                all(x in GPL_DECLARATIONS for x in fields["license"])}
+
+def check_metadata(meta, imports, exports):
+    errors, warnings = [], []
+    if not meta["licenses"]:
+        warnings.append({"reason": "license_declaration_missing"})
+    for symbol in sorted(imports):
+        if symbol not in exports:
+            continue
+        export = exports[symbol]
+        namespace = export["namespace"]
+        if namespace and namespace not in meta["imported_namespaces"]:
+            errors.append({"symbol": symbol, "reason": "namespace_not_declared",
+                           "namespace": namespace})
+        if not meta["declared_gpl_compatible"]:
+            if export["kind"] in GPL_ONLY:
+                errors.append({"symbol": symbol, "reason": "gpl_only_export_ineligible"})
+            elif export["kind"] == "EXPORT_SYMBOL_GPL_FUTURE":
+                warnings.append({"symbol": symbol, "reason": "future_gpl_only_export"})
+        if export["kind"].startswith("EXPORT_UNUSED_SYMBOL"):
+            warnings.append({"symbol": symbol, "reason": "unused_export"})
+    return errors, warnings
+
 def evaluate(report, root, table):
     require(root.is_dir() and not root.is_symlink(),"invalid local mirror")
     root=root.resolve()
@@ -130,6 +192,11 @@ def evaluate(report, root, table):
             errors,warnings=crc.compare_imports(imports,records,exports)
             row.update(recorded_symbols=len(records),undefined_symbols=len(imports),
                        errors=crc.compare(records,exports)+errors,warnings=warnings)
+            meta=module_metadata(decoded)
+            row["modinfo"]=meta
+            metadata_errors,metadata_warnings=check_metadata(meta,imports,exports)
+            row["errors"].extend(metadata_errors)
+            row["warnings"].extend(metadata_warnings)
         except (OSError,ValueError,struct.error) as exc:
             row["errors"].append({"reason":"evidence_or_format_error","detail":str(exc)})
         rows.append(row)
@@ -139,7 +206,7 @@ def evaluate(report, root, table):
             "hash_matched_files":sum(r["hash_matched"] for r in rows),
             "all_observed_files_screened":all(not r["errors"] for r in rows),
             "modules":rows,"release_ready":False,
-            "scope":"Visible observed files only; no complete inventory, provider loading, KMI allowlist, signatures, ROM authenticity or boot certification."}
+            "scope":"Visible observed files, CRC/import and declared metadata screen only; vermagic reported, not compared; no complete inventory, provider taint/loading, KMI allowlist, signatures, license provenance, ROM authenticity or boot certification."}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

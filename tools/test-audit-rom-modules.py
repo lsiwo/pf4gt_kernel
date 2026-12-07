@@ -21,7 +21,8 @@ class Tests(unittest.TestCase):
         self.remote="/vendor/lib/modules/foo.ko"
         self.path=self.root/self.remote.lstrip("/")
         self.path.parent.mkdir(parents=True)
-        self.raw=fixture([("foo",1,0)],{"module_layout":1,"foo":2})
+        self.info=b"name=foo\0vermagic=5.10-test SMP preempt mod_unload modversions aarch64\0license=GPL v2\0"
+        self.raw=fixture([("foo",1,0)],{"module_layout":1,"foo":2},modinfo=self.info)
         self.path.write_bytes(self.raw)
         self.table=b"0x00000001\tmodule_layout\tvmlinux\tEXPORT_SYMBOL\t\n0x00000002\tfoo\tvmlinux\tEXPORT_SYMBOL\t\n"
         self.payload={"identity":{"device":"ingres","abi":"arm64-v8a","rom_fingerprint":"test","kernel_release":"5.10-test"},
@@ -139,6 +140,69 @@ class Tests(unittest.TestCase):
     def test_legacy_export(self):
         self.table=self.table.replace(b"\tfoo\tvmlinux\tEXPORT_SYMBOL\t",b"\tfoo\tvmlinux\tEXPORT_SYMBOL_GPL_FUTURE\t")
         self.assertTrue(self.evaluate()["all_observed_files_screened"])
+
+    def with_metadata(self, info):
+        raw=fixture([("foo",1,0)],{"module_layout":1,"foo":2},modinfo=info)
+        self.path.write_bytes(raw)
+        self.payload["module_inventory"]["files"][0]["sha256"]=m.digest(raw)
+        self.seal()
+        return self.evaluate()
+
+    def export(self, kind, namespace=""):
+        self.table=self.table.replace(b"foo\tvmlinux\tEXPORT_SYMBOL\t\n",
+                                     ("foo\tvmlinux\t"+kind+"\t"+namespace+"\n").encode())
+
+    def test_metadata_report(self):
+        meta=self.evaluate()["modules"][0]["modinfo"]
+        self.assertEqual(meta["name"],"foo")
+        self.assertTrue(meta["declared_gpl_compatible"])
+        self.assertIn("modversions",meta["vermagic"])
+
+    def test_missing_modinfo(self):
+        self.assertFalse(self.with_metadata(None)["all_observed_files_screened"])
+
+    def test_unterminated_metadata(self):
+        self.assertFalse(self.with_metadata(self.info[:-1])["all_observed_files_screened"])
+
+    def test_ambiguous_vermagic(self):
+        self.assertFalse(self.with_metadata(self.info+b"vermagic=other x\0")["all_observed_files_screened"])
+
+    def test_missing_namespace(self):
+        self.export("EXPORT_SYMBOL","TEST")
+        row=self.evaluate()["modules"][0]
+        self.assertEqual(row["errors"][0]["reason"],"namespace_not_declared")
+
+    def test_declared_namespace(self):
+        self.export("EXPORT_SYMBOL","TEST")
+        self.assertTrue(self.with_metadata(self.info+b"import_ns=OTHER\0import_ns=TEST\0")["all_observed_files_screened"])
+
+    def test_gpl_only(self):
+        self.export("EXPORT_SYMBOL_GPL")
+        self.assertTrue(self.evaluate()["all_observed_files_screened"])
+        row=self.with_metadata(self.info.replace(b"GPL v2",b"Proprietary"))["modules"][0]
+        self.assertEqual(row["errors"][0]["reason"],"gpl_only_export_ineligible")
+
+    def test_multiple_license_conservative(self):
+        self.export("EXPORT_UNUSED_SYMBOL_GPL")
+        row=self.with_metadata(self.info+b"license=Proprietary\0")["modules"][0]
+        self.assertEqual(row["errors"][0]["reason"],"gpl_only_export_ineligible")
+        self.assertEqual(row["warnings"][0]["reason"],"unused_export")
+
+    def test_future_gpl_warning(self):
+        self.export("EXPORT_SYMBOL_GPL_FUTURE")
+        r=self.with_metadata(self.info.replace(b"GPL v2",b"Proprietary"))
+        self.assertTrue(r["all_observed_files_screened"])
+        self.assertEqual(r["modules"][0]["warnings"][0]["reason"],"future_gpl_only_export")
+
+    def test_missing_license(self):
+        r=self.with_metadata(self.info.replace(b"license=GPL v2\0",b""))
+        self.assertTrue(r["all_observed_files_screened"])
+        self.assertEqual(r["modules"][0]["warnings"][0]["reason"],"license_declaration_missing")
+
+    def test_compressed_namespace(self):
+        self.export("EXPORT_SYMBOL_GPL","TEST")
+        self.assertEqual(self.compressed(".xz",lzma.compress(self.raw))["modules"][0]["errors"][0]["reason"],
+                         "namespace_not_declared")
 
 if __name__=="__main__":
     unittest.main()
