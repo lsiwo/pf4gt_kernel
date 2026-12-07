@@ -225,8 +225,13 @@
     },
     {
       "name": "Re:ABI candidate module vermagic observation",
+      "status": "ci_passed",
+      "scope": "Optional locally supplied candidate ELF module, stored and decoded SHA256, exact release token and feature suffix comparisons; six synthetic tests passed CI 47906652991; no provenance, loader acceptance or release claim."
+    },
+    {
+      "name": "Re:Probe explicit ADB transport binding",
       "status": "implemented_pending_ci",
-      "scope": "Optional locally supplied candidate ELF module, stored and decoded SHA256, exact release token and feature suffix comparisons; six new tests, not yet executed; no provenance, loader acceptance or release claim."
+      "scope": "ROM observation and mirror CLI select exactly one online authorized ADB transport, pin shell/pull commands and recheck transport identity; serial not stored; four synthetic tests added, not yet executed; no physical device testing or release claim."
     }
   ]
 }

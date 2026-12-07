@@ -2,6 +2,8 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+import subprocess
 
 spec=importlib.util.spec_from_file_location("probe",Path(__file__).with_name("probe-rom.py"))
 m=importlib.util.module_from_spec(spec)
@@ -22,6 +24,32 @@ class Tests(unittest.TestCase):
         self.values[m.LOADED_COMMAND]="foo\nbar"
     def probe(self,cmd,timeout=15):
         return self.values.get(cmd)
+    def test_single_transport(self):
+        raw = "List of devices attached\nprivate-serial device product:ingres transport_id:17\n"
+        self.assertEqual(m.transport_from_devices(raw), "17")
+
+    def test_transport_rejections(self):
+        header = "List of devices attached\n"
+        for body in ("", "a unauthorized transport_id:1\n", "a offline transport_id:1\n",
+                     "a device\n", "a device transport_id:0\n",
+                     "a device transport_id:1 transport_id:2\n",
+                     "a device transport_id:1\nb device transport_id:2\n",
+                     "a device transport_id:1\nb offline transport_id:2\n"):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                m.transport_from_devices(header + body)
+
+    def test_bound_shell_command(self):
+        proc = subprocess.CompletedProcess([], 0, stdout=b"ingres\n", stderr=b"")
+        with patch.object(m.subprocess, "run", return_value=proc) as run:
+            self.assertEqual(m.bound_probe("17")("getprop ro.product.device"), "ingres")
+            self.assertEqual(run.call_args.args[0], ["adb", "-t", "17", "shell",
+                                                    "getprop ro.product.device"])
+
+    def test_transport_disconnected(self):
+        proc = subprocess.CompletedProcess([], 1, stdout=b"", stderr=b"device not found")
+        with patch.object(m.subprocess, "run", return_value=proc):
+            self.assertIsNone(m.bound_probe("17")("uname -r"))
+
     def test_collection(self):
         r=m.collect(self.probe,self.ref)
         self.assertTrue(r["evidence"]["reference_release_string_matches"])

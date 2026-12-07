@@ -17,9 +17,10 @@ def require(condition, message):
     if not condition:
         raise ValueError(message)
 
-def pull(remote, dest):
+def pull(remote, dest, transport=None):
     # The validated absolute remote path is passed as one argument; no shell.
-    p = subprocess.run(["adb", "pull", remote, str(dest)], capture_output=True,
+    prefix = audit.probe.adb_prefix(transport) if transport is not None else ["adb"]
+    p = subprocess.run([*prefix, "pull", remote, str(dest)], capture_output=True,
                        timeout=120, check=False)
     require(p.returncode == 0, "adb pull failed")
     require(dest.is_file() and not dest.is_symlink(), "invalid downloaded file")
@@ -69,7 +70,14 @@ def main():
     p.add_argument("--mirror", required=True, type=Path)
     a = p.parse_args()
     try:
-        r = mirror(json.loads(a.probe.read_text()), a.mirror)
+        transport = audit.probe.select_transport()
+        probe = audit.probe.bound_probe(transport)
+        def identity():
+            require(audit.probe.select_transport() == transport, "ADB transport changed")
+            return audit.probe.identity(probe)
+        r = mirror(json.loads(a.probe.read_text()), a.mirror,
+                   fetch=lambda remote, dest: pull(remote, dest, transport),
+                   identity_probe=identity)
         with (a.mirror / "copy-report.json").open("x", encoding="utf-8") as f:
             json.dump(r, f, indent=2)
             f.write("\n")

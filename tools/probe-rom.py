@@ -51,9 +51,48 @@ def require(condition, message):
     if not condition:
         raise ValueError(message)
 
-def adb(command, timeout=15):
+def transport_from_devices(raw):
+    """Select exactly one authorized transport, without retaining its serial."""
+    lines = [line.strip() for line in raw.splitlines() if line.strip()]
+    require(bool(lines) and lines[0] == "List of devices attached",
+            "unexpected adb devices output")
+    require(len(lines) == 2, "connect exactly one authorized ADB device")
+    fields = lines[1].split()
+    require(len(fields) >= 3 and fields[1] == "device",
+            "ADB device is not authorized or online")
+    matches = [f.removeprefix("transport_id:") for f in fields[2:]
+               if f.startswith("transport_id:")]
+    require(len(matches) == 1 and re.fullmatch(r"[1-9][0-9]{0,18}", matches[0]),
+            "ADB transport ID unavailable; use recent platform-tools")
+    return matches[0]
+
+
+def select_transport():
     try:
-        p = subprocess.run(["adb", "shell", command], capture_output=True,
+        p = subprocess.run(["adb", "devices", "-l"], capture_output=True,
+                           timeout=15, check=False)
+        require(p.returncode == 0 and len(p.stdout) <= 65536,
+                "ADB device enumeration failed")
+        return transport_from_devices(p.stdout.decode("utf-8"))
+    except (OSError, UnicodeError, subprocess.TimeoutExpired) as exc:
+        raise ValueError("ADB device enumeration failed") from exc
+
+
+def adb_prefix(transport):
+    require(isinstance(transport, str) and re.fullmatch(r"[1-9][0-9]{0,18}", transport),
+            "invalid ADB transport ID")
+    return ["adb", "-t", transport]
+
+
+def bound_probe(transport):
+    adb_prefix(transport)
+    return lambda command, timeout=15: adb(command, timeout, transport)
+
+
+def adb(command, timeout=15, transport=None):
+    try:
+        prefix = adb_prefix(transport) if transport is not None else ["adb"]
+        p = subprocess.run([*prefix, "shell", command], capture_output=True,
                            timeout=timeout, check=False)
         if p.returncode or len(p.stdout) > 2_000_000:
             return None
@@ -136,7 +175,9 @@ def main():
     if args.output.exists():
         parser.error("output already exists")
     try:
-        result = collect()
+        transport = select_transport()
+        result = collect(bound_probe(transport))
+        require(select_transport() == transport, "ADB transport changed during observation")
         with args.output.open("x", encoding="utf-8") as f:
             json.dump(result, f, indent=2, ensure_ascii=True)
             f.write("\n")
