@@ -73,7 +73,7 @@ def undefined_symbols(raw):
             continue
         bind = info >> 4
         require(bind in (1, 2), "unsupported undefined symbol binding")
-        end = strings.find(b"\\0", index)
+        end = strings.find(bytes(1), index)
         require(0 < index < len(strings) and end > index, "invalid undefined symbol name")
         symbol = name(strings[index:end])
         # Do not inherit modpost's pre-final-link exceptions: final ARM64
