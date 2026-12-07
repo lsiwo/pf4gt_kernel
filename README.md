@@ -1,71 +1,130 @@
-# Re:Kernel
+<div align="center">
 
-*by lsiwo*
+# Re:OS
 
-**Normative project specification:** [Генеральное ТЗ Re:Kernel v1.3](docs/TECHNICAL_SPECIFICATION.md). Re:OS is the umbrella operating system; Re:Kernel and Re:SU are its foundational components. Kernel R1 first. All compatibility claims require per-feature evidence; research is not release readiness.
+### by lsiwo
 
-Target: POCO F4 GT / Redmi K50 Gaming (ingres), Qualcomm SM8450. Optimize sustained performance per watt, frame pacing and temperature while preserving hardware features, vendor ABI and safety mechanisms.
+**A platform for adaptive computing. Built from the kernel up.**
 
-## Status
-Source bring-up only. No kernel has been built or validated on hardware. Do not flash any development artifact.
+Re:Kernel · Re:SU · Re:OS
 
-Reference archive: Kernel_BEPADAAN_ReSukiSU_20260720_1348.zip
-SHA256: 0141d6a13315db99068a3432fdb59c8e4221fd59cb77c5a9700220799f78209a
-Embedded release: 5.10.256-gki-BEPADAAN-kingD2N, arm64, 4 KiB pages.
-The ZIP contains a compiled Image and AnyKernel3 installer, not corresponding kernel sources. Installer device checking is disabled. Embedded config has MODVERSIONS, full Clang LTO, schedutil, thermal framework, WALT module and KernelSU enabled. Exact KMI and source revision remain unverified.
+[Specification](docs/TECHNICAL_SPECIFICATION.md) · [Architecture](docs/reos-architecture.md) · [Roadmap](#roadmap) · [Build status](https://github.com/lsiwo/pf4gt_kernel/actions) · [Licensing](LICENSE.md)
 
-## Historical comparison source (5.10, not the mandated foundation)
-https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450
-Pinned commit db5ba085d8220a0f1c7d5d27b1bebe38574a55b8 (5.10.272, android12-5.10 KMI generation 9 per build.config.common). Check against actual ROM/vendor modules before adopting. No automatic migration: the new BASE-01 requirement prioritizes newer supported candidates after audit.
+**RESEARCH / PRE-ALPHA** · Linux 6.12 candidate · ARM64 · POCO F4 GT
 
-## Rules
-- Preserve thermal trips, emergency shutdown, charging safety, stock voltage/OPP tables, SELinux, AVB and ABI. Never disable thermal protection for benchmarks.
-- Preserve camera, modem, Wi-Fi, Bluetooth, audio, display, touch, gaming triggers, charging, suspend and root compatibility as applicable.
-- Build unchanged baseline first; isolate each change, compare stock and candidate under matched conditions. No production release without rollback image, boot tests, module compatibility and sustained-load testing.
-- Optimize schedutil/WALT and CPU idle, KGSL/devfreq, memory reclaim and I/O in separate reviewed changes. No blind frequency caps, forced boosts or unsupported undervolting.
-- Prefer sustained FPS, p95/p99 frame times and energy/frame over peak benchmark scores.
+</div>
 
-Original kernel source must be obtained or independently establish a compatible source baseline; do not redistribute the reference binary without verifying corresponding source and licensing.
+---
 
-## Mandatory release targets
-Integrated Re:SU (working name), based on a validated current SukiSU Nova revision, Qualcomm SM8450 feature audit and 180-minute sustained gaming target at <=40 C measured surface temperature under controlled conditions. See [engineering requirements](docs/sm8450-target.md). These are acceptance targets, not measured results. Specification v1.3 retains the v1.2 decision that supersedes the obsolete 40900 requirement in older research notes.
+## Vision
 
-## Modern foundation selection
-[BASE-01: comparative source selection](docs/kernel-base-selection.md). Linux 6.12 is the primary modern bring-up research track; 6.6 is a comparator; Android 17 / 6.18 is the architectural target for feasibility study. Existing 5.10 CI remains a comparison experiment, not a release commitment.
+Re:OS is an experimental operating-system project exploring a portable, efficient computing platform across different classes of devices. We start with the POCO F4 GT and Redmi K50 Gaming (codename **ingres**, Snapdragon 8 Gen 1 / SM8450), then expand only as verified hardware and software support permits.
 
-## Development
-First scheduler patch: [experiment details](docs/scheduler-experiment.md). Non-flashable build entry point: `tools/build-candidate.py`.
+The aim is sustained performance per watt, smooth frame delivery, reliable device functionality and a modular architecture for future Android, Linux and Windows application compatibility and AI workloads.
 
-## Reengineering research
-[2026 technology transfer and selection protocol](docs/reengineering-2026.md). WALT policy-limit experiment: `patches/0002-walt-policy-limits.patch`.
+> [!WARNING]
+> **No bootable Re:OS ROM or validated Re:Kernel release is available.** This repository contains research prototypes, experimental patches, build tools and documentation. Do not flash development artifacts. Compatibility, performance, root integration and temperature goals are not yet demonstrated on hardware.
 
-GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
+## Platform architecture
 
-## Adaptive budget architecture
-[Independent five-domain shadow selector](docs/budget-architecture.md) in `research/budget/`. Not integrated into the kernel; synthetic tests only.
+```mermaid
+flowchart TD
+    OS["Re:OS • System services & UI (planned)"]
+    AI["Re:AI • Compute runtimes (planned)"]
+    RT["Re:Runtime • App compatibility (planned)"]
+    SU["Re:SU • Owner-authorized privileges (design)"]
+    AR["Adaptive runtime • Research prototypes"]
+    K["Re:Kernel • Linux / GKI"]
+    HW["Hardware layer • SM8450 / ingres"]
+    OS --> AI
+    OS --> RT
+    OS --> SU
+    OS --> AR
+    AI --> K
+    RT --> K
+    SU --> K
+    AR --> K
+    K --> HW
+```
 
-[Measurement calibration and C shadow replay](docs/calibration-replay.md): provisional observed bounds, holdout checks and context matching; no hardware control.
+| Component | Purpose | Current state |
+| :-- | :-- | :-- |
+| **Re:Kernel** | Kernel, drivers, resource efficiency | Linux 6.12.81 source bring-up; compile attempt in CI |
+| **Re:SU** | Explicit owner-authorized privilege management | Nova source audit; not integrated |
+| **Re:OS Core** | Capabilities, services, platform abstraction | Host-side registry and ADB inventory tests |
+| **Adaptive Runtime** | Frame pacing, power, thermal prediction | Offline prototypes; synthetic tests only |
+| **Re:AI** | CPU/GPU/NPU/DSP computation | Planned |
+| **Re:Runtime** | Android/Linux/Windows app compatibility | Planned |
+| **Re:Shell / Re:Update / Re:SDK** | UI, update/recovery and developer tools | Planned |
 
-[Thermal prediction research](docs/thermal-prediction.md): offline fitted thermal response and independent holdout checks; no device control.
+## First device
 
-[R1 ingres compile bring-up](docs/ingres-bringup.md): device-specific fragments and baseline/candidate experimental CI compilation, no flashable artifact.
+| | |
+| :-- | :-- |
+| Device | POCO F4 GT / Redmi K50 Gaming |
+| Codename | ingres |
+| SoC | Qualcomm SM8450 (Waipio) |
+| CPU architecture | arm64 |
+| Primary research base | Android16-6.12 / Linux 6.12.81 |
+| Comparator | Linux 6.6; historical Linux 5.10 |
+| Future feasibility | Android17-6.18 and newer compatible technologies |
 
-[Modern ingres source audit](docs/modern-ingres-audit.md) and partial source lock: discovered 6.12 Kleaf migration path; no verified 6.12 boot or complete manifest.
+Targets include preserved camera, display, touch, gaming triggers, audio, modem, connectivity, charging and suspend; 180-minute gaming at a measured surface-temperature target of ≤40 °C under defined test conditions; and improved sustained frame pacing and energy/frame. These are **acceptance targets**, not test results. Never disable thermal protection, emergency shutdown, SELinux or authorization to obtain benchmark results.
 
-[Linux 6.12 research stack](docs/ingres-612-bringup.md): five pinned repositories and workspace preflight; primary modern bring-up investigation, not a release base.
+## Engineering status
 
-[6.12 build preparation](docs/ingres-612-build-prep.md): pinned local overlay, preflight and explicit query/build commands; Qualcomm dependency resolution pending.
+| Check | Evidence |
+| :-- | :-- |
+| Historical 5.10 patch applicability and models | [CI](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47787001783) |
+| Native DTC and synthetic overlay merge | [Passed CI](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47792125381) |
+| Capability graph, baseline probes, module audit tests | [Source checks](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47793136208) |
+| 6.12 common compilation | [Diagnostic run](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47792644446) — no success claimed |
+| Device boot, ROM, Re:SU, KMI and sustained gaming | Not validated |
 
-[DTC candidate audit](docs/ingres-dtc-audit.md): sixth pinned source and native overlay smoke-test CI; Kleaf compatibility unresolved.
+The [release gates](docs/release-gates.json) remain authoritative. CI research success is not hardware certification.
 
-[Re:SU architecture and source candidates](docs/resu-architecture.md): owner-authorized root subsystem; no implementation or integration claimed yet.
+## Roadmap
 
-[Re:SU Kconfig audit](docs/resu-source-audit.md) and [DTC diagnostic build correction](docs/ingres-dtc-ci-failure.md).
+| Stage | Goal | Status |
+| :-- | :-- | :-- |
+| R0 | Architecture, source locks, experimental kernel patches, offline models and host validation | Ongoing |
+| R1 | Reproducible kernel build, Qualcomm BSP/DT and module validation, Re:SU, hardware testing and rollback | Blocked |
+| R2 | First Re:OS preview for ingres; adaptive runtime and basic compute | Planned |
+| R3 | Expand AI backends, application compatibility, services and SDK | Planned |
+| R4+ | Independent OS services and additional architectures/devices | Planned |
 
-[Re:OS architecture](docs/reos-architecture.md) and [initial ingres capability registry](reos/platforms/ingres.json): host-only research foundation, not a bootable ROM.
+## Explore the repository
 
-[Re:OS read-only ingres baseline probe](docs/reos-ingres-baseline.md): host ADB inventory, no automatic capability certification.
+| Directory | Contents |
+| :-- | :-- |
+| [docs/](docs/) | Technical design, experiments and validation criteria |
+| [sources/](sources/) | Pinned external source revisions, not bundled dependencies |
+| [patches/](patches/) | Historical 5.10 kernel experiments |
+| [research/](research/) | Portable research prototypes |
+| [reos/](reos/) | Host-side Re:OS platform contracts and tests |
+| [tools/](tools/) | Build, calibration and validation tools |
+| [.github/workflows/](.github/workflows/) | Research CI |
 
-[6.12 common kernel diagnostic compile](docs/common-612-compile.md): pinned Clang/Rust, inherited root disabled in diagnostic config, no flashable output; DTC synthetic test passed.
+Start with [the Russian technical specification (v1.3)](docs/TECHNICAL_SPECIFICATION.md), [modern source selection](docs/kernel-base-selection.md), [6.12 build preparation](docs/ingres-612-build-prep.md), [Re:SU design](docs/resu-architecture.md) and [historical technical index](docs/technical-index.md).
 
-[Ingres 6.12 module packaging audit](docs/ingres-612-module-audit.md): offline checks of staged modules and early dependencies; synthetic tests only.
+## Development & security
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting code. Report vulnerabilities according to [SECURITY.md](SECURITY.md). No supported production versions exist yet. Do not submit personal device identifiers, private keys or proprietary vendor binaries.
+
+## Open source & credits
+
+Project-authored material in this repository is offered under **GPL-2.0-only**, to the extent its contributors have rights to license it. Existing upstream material retains its applicable license and copyright. See [LICENSE](LICENSE), [license scope](LICENSE.md), [third-party notices](NOTICE.md) and [release compliance checklist](docs/RELEASE_COMPLIANCE.md).
+
+This independent project builds on work by Linux kernel contributors, AOSP, LineageOS, Qualcomm Innovation Center, Intel, Sony Open Devices, Ingres-lab, Ingres-Centre, SukiSU Nova and other upstream contributors. Not affiliated with or endorsed by those organizations. Product names identify compatibility targets, not ownership or endorsement.
+
+No proprietary firmware or corresponding-source obligations are waived by this notice. No upstream binaries are offered as a Re:OS release.
+
+---
+
+<div align="center">
+
+**Re:OS · Re:Kernel · Re:SU**
+
+*Research first. Verify before release.*
+
+</div>
