@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "6.12 common compile and module audit passed; configured Waipio analysis passed; Full LTO retry 47844860952 failed, baseline runner shutdown exit 143; separate ThinLTO diagnostics pending; no ROM-compatible release"
+      "evidence": "6.12 common compile and module audit passed; configured Waipio analysis passed; Full LTO retry 47844860952 failed, baseline runner shutdown exit 143; ThinLTO diagnostic run 47898459393 succeeded for baseline/candidate, both artifacts available; paired screen and ROM-compatible release not confirmed"
     },
     {
       "id": "SAFE-01",
@@ -171,7 +171,7 @@
     {
       "name": "Re:Forge isolated ThinLTO build experiment",
       "status": "ci_passed",
-      "scope": "Only two resolved LTO choice keys may differ; CFI/SCS/SELinux/thermal retained; separate non-release workflow, no equivalence claim; synthetic config guard/source checks CI 47898459333 only; compilation pending"
+      "scope": "Only two resolved LTO choice keys may differ; CFI/SCS/SELinux/thermal retained; separate non-release workflow, no equivalence claim; source checks 47898459333 and actual paired diagnostic compilation 47898459393 succeeded; export comparison pending"
     },
     {
       "name": "Re:ABI compressed ROM module screen",
@@ -186,7 +186,7 @@
     {
       "name": "Re:Forge paired ThinLTO evidence",
       "status": "implemented_pending_ci",
-      "scope": "Separate successful-run lane, exact reported LTO delta and reported hash binding; no Full LTO or device equivalence"
+      "scope": "Separate successful-run lane, exact reported LTO delta and reported hash binding; source artifacts 16095493359 and 16097490277 available from run 47898459393; comparator-only push reuses successful build and records comparator SHA; CI comparison pending; no Full LTO or device equivalence"
     },
     {
       "name": "Re:SU per-UID quota and lifecycle invalidation",
