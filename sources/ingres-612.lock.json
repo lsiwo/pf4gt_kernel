@@ -52,7 +52,7 @@
     "confirm complete Bazel dependency graph and matching toolchain",
     "reconcile Rust versions using actual build metadata",
     "coherent ROM/device/vendor revisions",
-    "root 40900 and security configuration",
+    "Re:SU on reviewed Nova source and security configuration",
     "kernel build and device validation"
   ]
 }

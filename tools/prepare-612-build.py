@@ -3,7 +3,6 @@
 import argparse
 import importlib.util
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -51,19 +50,48 @@ def overlay(lock):
 def dependencies(root):
     paths = ["tools/bazel", "MODULE.bazel", "WORKSPACE.bzlmod",
              "prebuilts/clang/host/linux-x86/clang-r536225/bin/clang",
+             "prebuilts/kernel-build-tools/bazel/linux-x86_64/bazel",
+             "prebuilts/build-tools/linux_musl-x86/bin/py3-cmd",
              "external/qcom-dtc/libfdt/fdt.h", "external/qcom-dtc/dtc.c",
              "external/qcom-dtc/fdtoverlaymerge.c",
              "vendor/xiaomi/sm8450-devicetrees/qcom/platform_map.bzl"]
-    return [p for p in paths if not (root/p).is_file()]
+    missing = [p for p in paths if not (root/p).is_file()]
+    for path in ("external/bazelbuild-bazel-central-registry", "external/libcap",
+                 "external/libcap-ng", "external/lz4", "external/toybox",
+                 "external/zlib", "external/zopfli", "external/pigz",
+                 "external/python/absl-py", "external/bazel-contrib-bazel_features",
+                 "external/bazel-skylib", "external/bazelbuild-platforms",
+                 "external/bazelbuild-rules_cc", "external/bazelbuild-rules_license",
+                 "external/bazelbuild-rules_pkg", "external/bazelbuild-rules_python",
+                 "external/bazelbuild-rules_shell", "bootable/libbootloader/gbl"):
+        if not (root/path).is_dir():
+            missing.append(path + "/")
+    if not any((root/p).is_dir() for p in ("prebuilts/ndk-r27", "prebuilts/ndk-r26")):
+        missing.append("prebuilts/ndk-r27 OR prebuilts/ndk-r26/")
+    return missing
 
-def pinned_manifest(root):
-    """Require every project in the actual synced repo manifest to have a SHA."""
-    raw = subprocess.check_output(["repo", "manifest", "-r"], cwd=root, text=True)
+def validate_pinned_manifest(raw, lock):
     tree = ET.fromstring(raw)
-    projects = tree.findall("project")
-    if not projects or any(not re.fullmatch(r"[0-9a-f]{40}", p.get("revision",""))
-                           for p in projects):
-        raise ValueError("repo manifest -r did not yield fully pinned project revisions")
+    if tree.tag != "manifest" or tree.findall("include"):
+        raise ValueError("expected resolved manifest")
+    projects = {}
+    for p in tree.findall("project"):
+        path = p.get("path", p.get("name", ""))
+        rev = p.get("revision", "")
+        if (not path or path.startswith("/") or ".." in path.split("/")
+                or path in projects or not re.fullmatch(r"[0-9a-f]{40}", rev)):
+            raise ValueError("invalid or unpinned project in resolved manifest")
+        projects[path] = rev
+    if not projects:
+        raise ValueError("empty manifest")
+    for p in lock["projects"]:
+        if projects.get(p["path"]) != p["revision"]:
+            raise ValueError("manifest differs from source lock: " + p["path"])
+
+def pinned_manifest(root, lock):
+    """Record actual resolved revisions, including the six required locks."""
+    raw = subprocess.check_output(["repo", "manifest", "-r"], cwd=root, text=True)
+    validate_pinned_manifest(raw, lock)
     return raw
 
 def main():
@@ -94,10 +122,10 @@ def main():
     if evidence.is_relative_to(root):
         p.error("evidence directory must be outside workspace")
     # No implicit sync, checkout, security overrides or flashing.
-    manifest = pinned_manifest(root)
+    manifest = pinned_manifest(root, lock)
     evidence.mkdir(parents=True, exist_ok=False)
     (evidence/"manifest-pinned.xml").write_text(manifest)
-    commands = [["tools/bazel", "query", TARGET]]
+    commands = [["tools/bazel", "query", "deps(" + TARGET + ")"]]
     if a.action == "build":
         commands.append(["tools/bazel", "build", TARGET])
     for i, command in enumerate(commands):

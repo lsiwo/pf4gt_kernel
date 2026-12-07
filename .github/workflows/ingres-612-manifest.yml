@@ -1,0 +1,33 @@
+name: Ingres 6.12 manifest discovery
+on:
+  push:
+    paths:
+      - '.github/workflows/ingres-612-manifest.yml'
+      - 'tools/inspect-612-manifest.py'
+      - 'sources/ingres-612.lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch exact AOSP manifest reference
+        run: |
+          git init manifest-src
+          git -C manifest-src remote add origin https://android.googlesource.com/kernel/manifest
+          git -C manifest-src fetch --depth=1 origin 1e6983be370c1baf010f37ca80f93abb419ebc39
+          git -C manifest-src checkout --detach FETCH_HEAD
+          test "$(git -C manifest-src rev-parse HEAD)" = 1e6983be370c1baf010f37ca80f93abb419ebc39
+      - name: Inventory base and overlay paths
+        run: |
+          mkdir -p manifest-report
+          python3 tools/inspect-612-manifest.py manifest-src > manifest-report/path-inventory.json
+          python3 -c 'import json; d=json.load(open("manifest-report/path-inventory.json")); print(json.dumps({k:v for k,v in d.items() if k!="base_projects"},indent=2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifest-path-inventory
+          path: manifest-report/
+          retention-days: 7

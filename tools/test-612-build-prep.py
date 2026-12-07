@@ -36,10 +36,35 @@ class Tests(unittest.TestCase):
             self.assertIn("external/qcom-dtc/dtc.c", m.dependencies(root))
             missing = m.dependencies(root)
             for rel in missing:
+                if " OR " in rel:
+                    (root/"prebuilts/ndk-r27").mkdir(parents=True, exist_ok=True)
+                    continue
                 p = root/rel
-                p.parent.mkdir(parents=True, exist_ok=True)
-                p.touch()
+                if rel.endswith("/"):
+                    p.mkdir(parents=True, exist_ok=True)
+                else:
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.touch()
             self.assertEqual(m.dependencies(root), [])
+
+    def test_resolved_manifest(self):
+        lock = json.loads(m.LOCK.read_text())
+        root = ET.Element("manifest")
+        for item in lock["projects"]:
+            ET.SubElement(root, "project", path=item["path"], revision=item["revision"])
+        m.validate_pinned_manifest(ET.tostring(root), lock)
+        root[0].set("revision", "b"*40)
+        with self.assertRaises(ValueError):
+            m.validate_pinned_manifest(ET.tostring(root), lock)
+
+    def test_unpinned_extra(self):
+        lock = json.loads(m.LOCK.read_text())
+        root = ET.Element("manifest")
+        for item in lock["projects"]:
+            ET.SubElement(root, "project", path=item["path"], revision=item["revision"])
+        ET.SubElement(root, "project", path="external/extra", revision="main")
+        with self.assertRaises(ValueError):
+            m.validate_pinned_manifest(ET.tostring(root), lock)
 
 if __name__ == "__main__":
     unittest.main()
