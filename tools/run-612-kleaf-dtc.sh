@@ -67,8 +67,12 @@ done
 python3 "$ROOT/tools/test-dtc-overlay.py" "$EVIDENCE/dtc-bin"
 sha256sum "$EVIDENCE/dtc-bin/"* > "$EVIDENCE/dtc-binaries.sha256"
 printf '%s\n' 'Bazel DTC compiled and synthetic overlay checks passed' > "$EVIDENCE/dtc-result.txt"
-# Query only: no BSP build, no ABL execution and no visibility bypass.
+# Unconfigured graph, followed by analysis-only configured build. No BSP actions.
 tools/bazel query 'deps(//vendor/xiaomi/sm8450:waipio_perf_dist)' > "$EVIDENCE/waipio-deps.txt"
 test -s "$EVIDENCE/waipio-deps.txt"
 wc -l "$EVIDENCE/waipio-deps.txt"
 printf '%s\n' 'Unconfigured dependency graph queried; no kernel build or device validation' > "$EVIDENCE/waipio-result.txt"
+# Analyze the actual configured target without running build actions.
+# Do not apply donor flags that disable visibility or unsafe-header checks.
+tools/bazel build --nobuild --jobs=2 //vendor/xiaomi/sm8450:waipio_perf_dist
+printf '%s\n' 'Configured Waipio target analyzed; no BSP build actions requested' > "$EVIDENCE/waipio-analysis-result.txt"

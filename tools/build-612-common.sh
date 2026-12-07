@@ -27,14 +27,14 @@ fetch() {
     test "$(git -C "$dir" rev-parse HEAD)" = "$rev"
     test -z "$(git -C "$dir" status --porcelain)"
 }
-for d in common-612-src clang-612-src rust-612-src clang-tools-612-src kernel-tools-612-src out-612; do
+for d in common-612-src clang-612-src rust-612-src clang-tools-612-src pahole-612-src pahole-612-build out-612; do
     test ! -e "$d"
 done
 fetch common common-612-src
 fetch clang clang-612-src "$(get_lock clang directory)"
 fetch rust rust-612-src "$(get_lock rust directory)"
 fetch bindgen clang-tools-612-src "$(get_lock bindgen directory)"
-fetch pahole kernel-tools-612-src "$(get_lock pahole directory)"
+fetch pahole pahole-612-src
 CLANG="$ROOT/clang-612-src/$(get_lock clang directory)"
 RUST="$ROOT/rust-612-src/$(get_lock rust directory)"
 export PATH="$CLANG/bin:$RUST/bin:$(dirname "$ROOT/clang-tools-612-src/$(get_lock bindgen directory)/$(get_lock bindgen binary)"):$PATH"
@@ -66,8 +66,9 @@ if "$BINDGEN" --version | grep -Eq '^bindgen 0\.66\.[01]([[:space:]]|$)'; then
     echo "Rejecting known problematic bindgen versions 0.66.0/0.66.1" >&2
     exit 1
 fi
-# Android's kernel-build-tools provides the Pahole candidate used for BTF.
-export PAHOLE="$ROOT/kernel-tools-612-src/$(get_lock pahole directory)/$(get_lock pahole binary)"
+# Build a verified source revision with its pinned embedded libbpf.
+bash "$ROOT/tools/build-612-pahole.sh" "$ROOT/pahole-612-src" "$ROOT/pahole-612-build" "$(get_lock pahole libbpf_revision)"
+export PAHOLE="$ROOT/pahole-612-build/pahole"
 test -x "$PAHOLE"
 sha256sum "$PAHOLE"
 pahole_version="$("$PAHOLE" --version)"

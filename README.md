@@ -78,7 +78,7 @@ flowchart TD
 
 | Component | Purpose | Current state |
 | :-- | :-- | :-- |
-| **Re:Kernel** | Kernel, drivers, resource efficiency | Linux 6.12.81 source bring-up; Rust binding toolchain correction |
+| **Re:Kernel** | Kernel, drivers, resource efficiency | Linux 6.12.81 source bring-up; final BTF correction |
 | **Re:SU** | Explicit owner-authorized privilege management | Re:Consent host tests passed; Nova not integrated |
 | **Re:Core** | Capabilities, services, platform abstraction | Host-side registry and ADB inventory tests |
 | **Re:Adapt** | Frame pacing, power, thermal prediction | Offline prototypes; synthetic tests only |
@@ -122,8 +122,9 @@ Targets include preserved camera, display, touch, gaming triggers, audio, modem,
 | :-- | :-- |
 | Historical 5.10 patch applicability and models | [CI](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47787001783) |
 | Native DTC and synthetic overlay merge | [Passed CI](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47792125381) |
+| Real Kleaf DTC and Waipio unconfigured graph | [Passed CI](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47803808246); configured BSP analysis pending |
 | Capability graph, baseline probes, module audit tests | [Source checks](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47793136208) |
-| 6.12 common compilation | [Fifth run](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47800216407) — Rust bindings generated; final BTF failed; Android Pahole candidate pinned |
+| 6.12 common compilation | [Sixth run](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47804738811) — old Pahole rejected; source-built v1.28 pending |
 | Device boot, ROM, Re:SU, KMI and sustained gaming | Not validated |
 
 The [release gates](docs/release-gates.json) remain authoritative. CI research success is not hardware certification.

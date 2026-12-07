@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "diagnostic Kbuild; Clang/Rust/Bindgen and Rust generation verified; separate Android Pahole candidate pinned; full Kbuild, host package pins and complete Kleaf environment pending",
+  "scope": "Diagnostic Kbuild: Clang/Rust/Bindgen and Rust generation verified; Pahole source and libbpf pinned; host packages and complete Kleaf environment not fully locked",
   "common": {
     "repo": "https://github.com/Ingres-lab/android_kernel_common.git",
     "revision": "fe0df6af9e8abef8bc5706f7dab808dbbe6fdda1"
@@ -24,10 +24,10 @@
     "status": "CI 47800216407: rustavailable passed and actual kernel Rust bindings generated successfully using this pinned executable"
   },
   "pahole": {
-    "repo": "https://android.googlesource.com/kernel/prebuilts/build-tools",
-    "revision": "b7de4bc0a9de92dcaed4382c8a3180bb4e2485a4",
-    "directory": "linux-x86",
-    "binary": "bin/pahole",
-    "status": "AOSP candidate with explicit Pahole update, actual version and BTF compatibility pending CI; not claimed identical to the resolved Kleaf manifest"
+    "repo": "https://github.com/acmel/dwarves.git",
+    "revision": "1cb4202ed2cbd591734f6b7fb1d2b8aa8eb5a1c3",
+    "version": "v1.28",
+    "libbpf_revision": "09b9e83102eb8ab9e540d36b4559c55f3bcdb95d",
+    "status": "Source tag, CMake version and embedded libbpf gitlink inspected; source build and kernel BTF compatibility pending CI"
   }
 }

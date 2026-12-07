@@ -26,6 +26,7 @@ All four patches are based on [Ingres-Centre/android_kernel_xiaomi_sm8450 @ db5b
 | SukiSU Nova | [Release LICENSE](https://github.com/SukiSU-Nova/SukiSU-Nova/blob/c60f21b9e00e35e898f8d21e0612465b76b9beec/LICENSE): GPLv3; [kernel/LICENSE](https://github.com/SukiSU-Nova/SukiSU-Nova/blob/c60f21b9e00e35e898f8d21e0612465b76b9beec/kernel/LICENSE): GPLv2 text | Research only; per-file review pending |
 | Android/AOSP | [AOSP licensing](https://source.android.com/docs/setup/contribute/licenses): generally Apache-2.0, with other licenses | Future userspace |
 | Xiaomi/Qualcomm vendor firmware and blobs | Separate owner-specific terms; no blanket redistribution permission established | Not approved for redistribution |
+| Pahole / libbpf | [Pahole pinned source](https://github.com/acmel/dwarves/tree/1cb4202ed2cbd591734f6b7fb1d2b8aa8eb5a1c3), [embedded libbpf source](https://github.com/libbpf/libbpf/tree/09b9e83102eb8ab9e540d36b4559c55f3bcdb95d); retain their applicable file-level terms and notices | Host build dependency, not vendored or distributed |
 | LLVM/Clang, Rust, GitHub Actions, host libraries/tools | Separate upstream licenses and notices | Build dependencies; full inventory pending |
 
 Exact candidates and revisions: [sources/](sources/). Public source availability is not itself a license. Verify permission for each component before copying or distributing. Preserve required license and NOTICE files.

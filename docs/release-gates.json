@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "Re:Forge Rust generation verified and vmlinux final linking reached (47800216407); BTF load failed, pinned Pahole candidate pending; full common/BSP build unverified"
+      "evidence": "Real DTC Bazel build and unconfigured Waipio graph passed 47803808246; configured analysis pending; common 47804738811 rejected Pahole v1.25, upstream v1.28 source-build pending; no full kernel/BSP build"
     },
     {
       "id": "SAFE-01",
@@ -102,6 +102,11 @@
       "name": "Re:ABI final ELF import coverage",
       "status": "implemented_pending_ci",
       "scope": "strong/weak undefined symbols and recorded CRC coverage; no actual module loading"
+    },
+    {
+      "name": "Re:Tree real Bazel DTC build and Waipio unconfigured graph",
+      "status": "ci_passed",
+      "scope": "eight DTC targets and six synthetic overlay property checks; 113410 graph lines; no hardware DT or configured BSP build"
     }
   ]
 }

@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/common-612-compile.yml'
       - 'tools/build-612-common.sh'
+      - 'tools/build-612-pahole.sh'
       - 'tools/612-kbuild-tools.sh'
       - 'tools/test-612-kbuild-tools.sh'
       - 'sources/ingres-612-toolchain.lock.json'
@@ -19,10 +20,10 @@ jobs:
       - name: Install host build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev libdw-dev zlib1g-dev libncurses-dev cpio rsync device-tree-compiler
+          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev libdw-dev zlib1g-dev libncurses-dev cmake pkg-config cpio rsync device-tree-compiler
       - name: Verify explicit Kbuild tool selection
         run: |
-          bash -n tools/build-612-common.sh
+          bash -n tools/build-612-common.sh tools/build-612-pahole.sh
           bash tools/test-612-kbuild-tools.sh
       - name: Fetch and compile pinned 6.12 common source
         run: |

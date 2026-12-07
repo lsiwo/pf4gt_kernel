@@ -30,7 +30,7 @@ jobs:
           git config --global user.name 'ReKernel CI'
           git config --global user.email 'ci@example.invalid'
           df -h .
-      - name: Sync workspace, build actual DTC, query Waipio
+      - name: Sync workspace, build actual DTC, analyze Waipio
         run: |
           set -o pipefail
           bash tools/run-612-kleaf-dtc.sh "$RUNNER_TEMP/rekernel-kleaf" "$GITHUB_WORKSPACE/kleaf-evidence" 2>&1 | tee kleaf-dtc.log
@@ -42,7 +42,7 @@ jobs:
           if test -d kleaf-evidence; then
             find kleaf-evidence -maxdepth 1 -type f -exec cp {} kleaf-report/ \;
           fi
-          printf '%s\n' 'Research DTC and dependency query only; no firmware, kernel, or flashable artifacts.' > kleaf-report/STATUS.txt
+          printf '%s\n' 'Research DTC and configured analysis only; no firmware, kernel, or flashable artifacts.' > kleaf-report/STATUS.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
