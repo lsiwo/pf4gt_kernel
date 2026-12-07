@@ -20,6 +20,31 @@ class Tests(unittest.TestCase):
         self.assertEqual(x["fps"],1)
         self.assertEqual(x["surface_upper_c"],38.5)
         self.assertEqual(x["p99_ms"],1000)
+    def test_exact_last_hour_boundary(self):
+        x=m.summarize(self.samples(),[(7200,),(7201,),(10800,)],0)
+        self.assertEqual(x["last_hour_fps"],2/3600)
+    def test_rare_freeze_hidden_by_p99(self):
+        # A long pause remains visible even when the 99th percentile is unchanged.
+        original=self.frames()
+        delayed=[(t,) for (t,) in original if not 100<t<110]
+        a=m.summarize(self.samples(),original,0)
+        b=m.summarize(self.samples(),delayed,0)
+        self.assertEqual(a["p99_ms"],b["p99_ms"])
+        self.assertEqual(b["max_frame_gap_ms"],10000)
+        self.assertEqual(b["stall_diagnostics"]["1000"]["count"],1)
+        self.assertEqual(b["stall_diagnostics"]["1000"]["excess_ms"],9000)
+    def test_initial_terminal_pause(self):
+        x=m.summarize(self.samples(),[(2,),(m.DURATION-3,)],0)
+        self.assertEqual(x["stall_diagnostics"]["1000"]["count"],3)
+    def test_energy_total_and_power(self):
+        x=m.summarize(self.samples(38,21600),self.frames(),0)
+        self.assertEqual(x["total_energy_j"],21600)
+        self.assertEqual(x["mean_power_w"],2)
+    def test_ambient_time_weighting(self):
+        s=self.samples()
+        s.insert(1,(1,24,38,10000/m.DURATION))
+        x=m.summarize(s,self.frames(),0)
+        self.assertAlmostEqual(x["ambient_mean_c"],22+10/m.DURATION)
     def test_short(self):
         with self.assertRaises(ValueError): m.summarize(self.samples()[:-1],self.frames(),0)
     def test_gap(self):
@@ -72,6 +97,8 @@ class Tests(unittest.TestCase):
             result=m.evaluate(path)
             self.assertTrue(all(result["all_pairs_numerical_checks"].values()))
             self.assertEqual(result["release_gates_passed"],[])
+            self.assertTrue(result["pairs"][0]["supplementary_diagnostics"]["total_energy_no_worse"])
+            self.assertTrue(result["pairs"][0]["supplementary_diagnostics"]["max_frame_gap_no_worse"])
             data["surface_uncertainty_c"]=2
             data["pairs"][1]=data["pairs"][0]
             path.write_text(json.dumps(data))

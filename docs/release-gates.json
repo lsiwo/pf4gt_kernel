@@ -140,8 +140,13 @@
     },
     {
       "name": "Re:ABI paired 5.10 CI artifact screen",
+      "status": "ci_passed",
+      "scope": "nine synthetic tests passed 47846329592; real workflow/paired artifacts pending"
+    },
+    {
+      "name": "Re:Endurance rare stall and total energy diagnostics",
       "status": "implemented_pending_ci",
-      "scope": "same successful run, reported config/Image hashes and exported symbols; actual paired evidence pending"
+      "scope": "additional offline numerical metrics and corrected time weighting; no hardware evidence"
     }
   ]
 }

@@ -9,7 +9,6 @@ import json
 import math
 from pathlib import Path
 import re
-import statistics
 
 DURATION = 10800
 MAX_GAP = 10
@@ -65,25 +64,42 @@ def summarize(samples, frames, uncertainty):
     require(len(frames) >= 2, "insufficient presented frame timestamps")
     previous = 0.0
     intervals = []
-    bins = [0] * (DURATION // 60)
+    last_hour_frames = 0
     for (t,) in frames:
         require(previous < t <= DURATION, "invalid presented frame order or range")
         intervals.append((t-previous)*1000)
         previous = t
-        bins[min(int(t // 60), len(bins)-1)] += 1
+        # Last hour is the half-open-at-start window (7200, 10800].
+        if t > DURATION - 3600:
+            last_hour_frames += 1
     # Include the terminal no-frame period as a conservative latency bound.
     if previous < DURATION:
         intervals.append((DURATION-previous)*1000)
     require(samples[-1][3] > 0, "nonpositive total energy")
+    # Integrate the ambient observations over time rather than weighting
+    # a densely sampled segment more than a sparsely sampled one.
+    ambient_integral = math.fsum(
+        (b[0]-a[0])*(a[1]+b[1])/2 for a,b in zip(samples,samples[1:]))
+    stalls = {}
+    for threshold in (100, 250, 1000):
+        # Strictly greater than threshold; excess time avoids counting the
+        # whole interval as a freeze. Include boundary gaps as observations.
+        excess = [v-threshold for v in intervals if v>threshold]
+        stalls[str(threshold)] = {"count": len(excess),
+                                  "excess_ms": math.fsum(excess)}
     return {
         "surface_peak_c": max(r[2] for r in samples),
         "surface_upper_c": max(r[2] for r in samples) + uncertainty,
         "initial_surface_c": samples[0][2],
-        "ambient_mean_c": statistics.fmean(r[1] for r in samples),
+        "ambient_mean_c": ambient_integral/DURATION,
         "fps": len(frames)/DURATION,
-        "last_hour_fps": sum(bins[-60:])/3600,
+        "last_hour_fps": last_hour_frames/3600,
         "p95_ms": percentile(intervals, .95),
         "p99_ms": percentile(intervals, .99),
+        "max_frame_gap_ms": max(intervals),
+        "stall_diagnostics": stalls,
+        "total_energy_j": samples[-1][3],
+        "mean_power_w": samples[-1][3]/DURATION,
         "energy_j_per_frame": samples[-1][3]/len(frames),
     }
 
@@ -136,10 +152,20 @@ def evaluate(bundle_path):
                        and c["p95_ms"] <= b["p95_ms"] and c["p99_ms"] <= b["p99_ms"],
             "EN-01": c["energy_j_per_frame"] <= b["energy_j_per_frame"],
         }
-        results.append({"pair": i, **rows, "numerical_checks": checks})
+        diagnostics = {
+            "max_frame_gap_no_worse": c["max_frame_gap_ms"] <= b["max_frame_gap_ms"],
+            "total_energy_no_worse": c["total_energy_j"] <= b["total_energy_j"],
+            "stall_thresholds": {k: {
+                "count_no_worse": c["stall_diagnostics"][k]["count"] <= b["stall_diagnostics"][k]["count"],
+                "excess_no_worse": c["stall_diagnostics"][k]["excess_ms"] <= b["stall_diagnostics"][k]["excess_ms"]
+            } for k in ("100","250","1000")},
+        }
+        results.append({"pair": i, **rows, "numerical_checks": checks,
+                        "supplementary_diagnostics": diagnostics})
     summary = {k: all(p["numerical_checks"][k] for p in results) for k in ("TH-01", "PERF-01", "EN-01")}
     ranges = {role: {key: [min(p[role][key] for p in results), max(p[role][key] for p in results)]
-                     for key in ("fps", "last_hour_fps", "p95_ms", "p99_ms", "energy_j_per_frame", "surface_upper_c")}
+                     for key in ("fps", "last_hour_fps", "p95_ms", "p99_ms", "energy_j_per_frame", "surface_upper_c",
+                                 "max_frame_gap_ms", "total_energy_j", "mean_power_w")}
               for role in ("baseline", "candidate")}
     return {"data_kind": data["kind"], "pairs": results, "repeat_ranges": ranges,
             "all_pairs_numerical_checks": summary, "release_gates_passed": [],
