@@ -478,10 +478,11 @@
       "group": "engineering",
       "parent": "forge",
       "state": "host_tested",
-      "purpose": "Module packaging audit; future KMI verification",
+      "purpose": "Module packaging and recorded symbol CRC audit; future full KMI verification",
       "ru": "Аудит упаковки модулей, будущая проверка KMI",
       "paths": [
-        "tools/audit-612-modules.py"
+        "tools/audit-612-modules.py",
+        "tools/audit-612-crc.py"
       ]
     },
     {

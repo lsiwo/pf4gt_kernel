@@ -77,3 +77,6 @@ jobs:
 
       - name: Test matched endurance evidence comparison
         run: python3 tools/test-endurance-comparison.py
+
+      - name: Test ReABI recorded symbol CRC audit
+        run: python3 tools/test-612-crc.py

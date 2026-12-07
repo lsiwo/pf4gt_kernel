@@ -8,3 +8,6 @@ Example after actual build:
 python3 tools/audit-612-modules.py --device-source /path/to/sm8450-common --early /path/to/early --full /path/to/full --builtin /path/to/modules.builtin --kernelrelease ACTUAL_KERNEL_RELEASE
 
 This is a strict conservative packaging preflight; actual Android loader sequencing, softdep, compressed modules, signature validation, modversions CRCs, firmware, KMI and boot require separate checks. Builtins list must match candidate build. Requires modinfo on host. Eight synthetic tests cover absence, mismatch, dependency closure and duplicate names. No actual 6.12 modules have been produced or inspected. Historical 5.10 candidate run 47787001857 job 146519582367 reached LTO vmlinux.o; runner shutdown signal exit 143 interrupted it, no compiler error shown in available log. 6.12 common run 47792644446 still in progress at inspection. No retry or cancel in this commit.
+
+## Re:ABI CRC extension
+See [recorded symbol CRC audit](reabi-crc-audit.md) for the separate 6.12 basic/extended modversion experiment. Packaging success alone does not establish symbol compatibility.

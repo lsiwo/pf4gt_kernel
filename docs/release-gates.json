@@ -34,7 +34,7 @@
     {
       "id": "ABI-01",
       "status": "blocked",
-      "evidence": "ROM/KMI and modules unverified"
+      "evidence": "Re:ABI packaging checker passed host tests; recorded CRC audit implemented, CI pending; actual modules, combined exports, full KMI/ROM and boot unverified"
     },
     {
       "id": "ROOT-01",
@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "Re:Forge: Clang/Rust/Bindgen 0.69.5 observed; explicit Kbuild tool arguments correction pending CI; full common/BSP compile and device build not complete"
+      "evidence": "Re:Forge explicit Kbuild selection regression passed in 47800216407; actual common compile and Kleaf experiment in progress; full build unverified"
     },
     {
       "id": "SAFE-01",
@@ -92,6 +92,11 @@
       "name": "Matched endurance comparison",
       "status": "ci_passed",
       "scope": "offline comparison of raw trial measurements; no physical evidence or release approval"
+    },
+    {
+      "name": "Re:ABI recorded symbol CRC audit",
+      "status": "implemented_pending_ci",
+      "scope": "ARM64 ELF version records and candidate Module.symvers comparison; no actual modules or boot"
     }
   ]
 }
