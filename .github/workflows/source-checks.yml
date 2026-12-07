@@ -110,3 +110,6 @@ jobs:
 
       - name: Test ThinLTO paired diagnostic evidence
         run: python3 tools/test-compare-510-thin.py
+
+      - name: Test ARM64 Image header screen
+        run: python3 tools/test-arm64-image.py

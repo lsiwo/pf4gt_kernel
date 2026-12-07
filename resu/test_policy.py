@@ -2,6 +2,7 @@
 from dataclasses import replace
 from concurrent.futures import ThreadPoolExecutor
 import unittest
+from unittest.mock import patch
 from policy import Policy, Subject, Scope, MAX_ACTIVE, REQUEST_TTL, MAX_GRANT_TTL, MAX_UID_ACTIVE
 
 class Tests(unittest.TestCase):
@@ -159,6 +160,25 @@ class Tests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=8) as pool:
             results=list(pool.map(lambda _: self.request(),range(32)))
         self.assertEqual(sum(r is not None for r in results),MAX_UID_ACTIVE)
+
+    def test_entropy_failure(self):
+        grant=self.grant()
+        with patch("policy.secrets.token_hex",side_effect=OSError("entropy unavailable")):
+            self.assertIsNone(self.request())
+        self.assertFalse(self.p.consume(grant,self.s,self.scope))
+        self.assertIsNone(self.request())
+
+    def test_entropy_collision(self):
+        grant=self.grant()
+        with patch("policy.secrets.token_hex",return_value=grant):
+            self.assertIsNone(self.request())
+        self.assertFalse(self.p.consume(grant,self.s,self.scope))
+
+    def test_entropy_bad_format(self):
+        with patch("policy.secrets.token_hex",return_value="bad"):
+            self.assertIsNone(self.request())
+        self.p.reset()
+        self.assertIsNone(self.request())
 
 if __name__ == "__main__":
     unittest.main()

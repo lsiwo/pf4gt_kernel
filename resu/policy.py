@@ -95,8 +95,16 @@ class Policy:
             if sum(t.subject.uid == subject.uid for table in (self._pending, self._grants)
                    for t in table.values()) >= MAX_UID_ACTIVE:
                 return None
-            ticket_id = secrets.token_hex(32)
-            if ticket_id in self._pending or ticket_id in self._grants:
+            try:
+                ticket_id = secrets.token_hex(32)
+                if (not self._valid_id(ticket_id) or ticket_id in self._pending
+                        or ticket_id in self._grants):
+                    raise ValueError("invalid or repeated random ticket")
+            except Exception:
+                # A failed entropy source invalidates the entire model instance.
+                self._pending.clear()
+                self._grants.clear()
+                self._failed = True
                 return None
             self._pending[ticket_id] = Ticket(subject, scope, now + REQUEST_TTL * 10**9)
             return ticket_id

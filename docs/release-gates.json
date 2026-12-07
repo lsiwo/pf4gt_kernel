@@ -192,6 +192,16 @@
       "name": "Re:SU per-UID quota and lifecycle invalidation",
       "status": "implemented_pending_ci",
       "scope": "Host-only cap across pending/granted tickets and trusted UID lifecycle revoke; no IPC or live session enforcement"
+    },
+    {
+      "name": "Re:Forge ARM64 Image header screen",
+      "status": "implemented_pending_ci",
+      "scope": "Actual supplied Image header observed; independent read-only parser with synthetic tests, no boot approval"
+    },
+    {
+      "name": "Re:SU entropy fault handling",
+      "status": "implemented_pending_ci",
+      "scope": "Host model only; fail closed on RNG error or active-ticket collision"
     }
   ]
 }

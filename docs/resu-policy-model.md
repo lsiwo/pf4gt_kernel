@@ -12,3 +12,6 @@ CI observations: common compile run 47797907798 and real Kleaf DTC run 477980072
 
 ## Per-UID quota and lifecycle invalidation
 Research default: at most four outstanding pending requests plus approved grants per authenticated UID, in addition to the 128 global cap. Package/install changes sharing that UID cannot evade this limit. No eviction; consumption, denial, expiration or revocation free capacity. A trusted UID lifecycle callback may invalidate all outstanding tickets for that UID, including previous install identities, without affecting other UIDs. It is not an IPC endpoint, cannot authenticate UID or lifecycle events, and cannot terminate running root sessions. This quota mitigates one-UID exhaustion, not multi-UID denial of service or repeated requests over time. Six new synthetic tests cover capacity, expiry, shared UID, lifecycle invalidation, invalid arguments and concurrent requests; existing global-cap test uses distinct UIDs. ROOT-01 remains blocked.
+
+## Entropy fault handling
+The host model now clears all pending requests and grants and permanently fails closed for this instance on random generator exception, malformed ticket or active-ticket collision. Three synthetic tests. This is not Android enforcement and does not detect reuse of a random token from already discarded history. Root gate stays blocked.
