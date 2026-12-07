@@ -19,7 +19,7 @@ jobs:
       - name: Install host build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev libdw-dev zlib1g-dev dwarves libncurses-dev cpio rsync device-tree-compiler
+          sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev libdw-dev zlib1g-dev libncurses-dev cpio rsync device-tree-compiler
       - name: Verify explicit Kbuild tool selection
         run: |
           bash -n tools/build-612-common.sh
@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir -p common-612-report
           if test -f out-612/.config; then cp out-612/.config common-612-report/kernel.config; fi
-          for f in common-612.log out-612/Module.symvers out-612/System.map out-612/include/config/kernel.release; do
+          for f in common-612.log out-612/Module.symvers out-612/System.map out-612/vmlinux.sections.txt out-612/include/config/kernel.release; do
             if test -f "$f"; then cp "$f" common-612-report/; fi
           done
           if test -f out-612/arch/arm64/boot/Image; then sha256sum out-612/arch/arm64/boot/Image > common-612-report/image.sha256; fi

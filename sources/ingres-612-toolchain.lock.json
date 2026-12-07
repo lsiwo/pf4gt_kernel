@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "diagnostic Kbuild; Clang, Rust, separate Android bindgen executable verified; actual Rust generation, host package pins and complete Kleaf environment pending",
+  "scope": "diagnostic Kbuild; Clang/Rust/Bindgen and Rust generation verified; separate Android Pahole candidate pinned; full Kbuild, host package pins and complete Kleaf environment pending",
   "common": {
     "repo": "https://github.com/Ingres-lab/android_kernel_common.git",
     "revision": "fe0df6af9e8abef8bc5706f7dab808dbbe6fdda1"
@@ -21,6 +21,13 @@
     "revision": "a458ad6d605a441cb65afb123df014696d5c17d4",
     "directory": "linux-x86",
     "binary": "bin/bindgen",
-    "status": "CI 47797907798 confirmed executable and bindgen 0.69.5; Kbuild environment variable was overridden by Makefile; actual binding generation pending"
+    "status": "CI 47800216407: rustavailable passed and actual kernel Rust bindings generated successfully using this pinned executable"
+  },
+  "pahole": {
+    "repo": "https://android.googlesource.com/kernel/prebuilts/build-tools",
+    "revision": "b7de4bc0a9de92dcaed4382c8a3180bb4e2485a4",
+    "directory": "linux-x86",
+    "binary": "bin/pahole",
+    "status": "AOSP candidate with explicit Pahole update, actual version and BTF compatibility pending CI; not claimed identical to the resolved Kleaf manifest"
   }
 }

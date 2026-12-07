@@ -27,13 +27,14 @@ fetch() {
     test "$(git -C "$dir" rev-parse HEAD)" = "$rev"
     test -z "$(git -C "$dir" status --porcelain)"
 }
-for d in common-612-src clang-612-src rust-612-src clang-tools-612-src out-612; do
+for d in common-612-src clang-612-src rust-612-src clang-tools-612-src kernel-tools-612-src out-612; do
     test ! -e "$d"
 done
 fetch common common-612-src
 fetch clang clang-612-src "$(get_lock clang directory)"
 fetch rust rust-612-src "$(get_lock rust directory)"
 fetch bindgen clang-tools-612-src "$(get_lock bindgen directory)"
+fetch pahole kernel-tools-612-src "$(get_lock pahole directory)"
 CLANG="$ROOT/clang-612-src/$(get_lock clang directory)"
 RUST="$ROOT/rust-612-src/$(get_lock rust directory)"
 export PATH="$CLANG/bin:$RUST/bin:$(dirname "$ROOT/clang-tools-612-src/$(get_lock bindgen directory)/$(get_lock bindgen binary)"):$PATH"
@@ -65,7 +66,22 @@ if "$BINDGEN" --version | grep -Eq '^bindgen 0\.66\.[01]([[:space:]]|$)'; then
     echo "Rejecting known problematic bindgen versions 0.66.0/0.66.1" >&2
     exit 1
 fi
-pahole --version
+# Android's kernel-build-tools provides the Pahole candidate used for BTF.
+export PAHOLE="$ROOT/kernel-tools-612-src/$(get_lock pahole directory)/$(get_lock pahole binary)"
+test -x "$PAHOLE"
+sha256sum "$PAHOLE"
+pahole_version="$("$PAHOLE" --version)"
+printf 'Pinned PAHOLE=%s version=%s\n' "$PAHOLE" "$pahole_version"
+# v1.25 hit the fixed per-CPU array limit; require a newer generation.
+if [[ ! "$pahole_version" =~ ^v([0-9]+)\.([0-9]+) ]]; then
+    echo "Unexpected pahole version format" >&2
+    exit 1
+fi
+if (( BASH_REMATCH[1] < 1 || (BASH_REMATCH[1] == 1 && BASH_REMATCH[2] < 26) )); then
+    echo "Pinned pahole is older than v1.26; refusing known problematic generation" >&2
+    exit 1
+fi
+export PATH="$(dirname "$PAHOLE"):$PATH"
 # Probe the actual host compiler and linker before expensive target compilation.
 # gendwarfksyms needs elfutils DWARF/ELF and zlib.
 tmp="$(mktemp -d)"
@@ -99,7 +115,7 @@ rk_make gki_defconfig
 # The donor tree already contains an unreviewed root implementation. Do not compile it.
 "$SRC/scripts/config" --file "$OUT/.config" --disable KSU
 rk_make olddefconfig
-for key in ARM64 MODULES MODVERSIONS SECURITY_SELINUX THERMAL RUST CFI_CLANG SHADOW_CALL_STACK; do
+for key in ARM64 MODULES MODVERSIONS SECURITY_SELINUX THERMAL RUST CFI_CLANG SHADOW_CALL_STACK DEBUG_INFO_BTF; do
     grep -qx "CONFIG_${key}=y" "$OUT/.config"
 done
 grep -qx '# CONFIG_KSU is not set' "$OUT/.config"
@@ -111,5 +127,8 @@ echo 'Actual kernel Rust bindings generated successfully'
 rk_make -j"$(nproc)" Image modules
 test -s "$OUT/arch/arm64/boot/Image"
 test -s "$OUT/Module.symvers"
+test -s "$OUT/vmlinux"
+"$CLANG/bin/llvm-readelf" -SW "$OUT/vmlinux" > "$OUT/vmlinux.sections.txt"
+grep -E '[[:space:]]\.BTF[[:space:]]' "$OUT/vmlinux.sections.txt"
 sha256sum "$OUT/arch/arm64/boot/Image"
 echo 'Common diagnostic compile only. No hardware support, root integration or boot validation established.'

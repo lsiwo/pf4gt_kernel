@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "Re:Tree hermetic generator adapter host CI 47803808277 passed; real Kleaf 47803808246 and Re:Forge common 47800216407 still running at inspection"
+      "evidence": "Re:Forge Rust generation verified and vmlinux final linking reached (47800216407); BTF load failed, pinned Pahole candidate pending; full common/BSP build unverified"
     },
     {
       "id": "SAFE-01",
