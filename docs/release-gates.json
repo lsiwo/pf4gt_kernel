@@ -34,7 +34,7 @@
     {
       "id": "ABI-01",
       "status": "blocked",
-      "evidence": "111 actual common 6.12 modules passed same-build CRC/import screen; legacy paired 5.10 ThinLTO baseline exports preserved (47903203087); current ROM/vendor KMI and boot unknown"
+      "evidence": "111 common 6.12 modules passed same-build CRC/import screen; paired 5.10 ThinLTO export/config screen 47908307283 passed; current ROM/vendor KMI and boot unknown"
     },
     {
       "id": "ROOT-01",
@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "6.12 common compile and module audit passed; configured Waipio analysis passed; Full LTO retry 47844860952 failed, baseline runner shutdown exit 143; ThinLTO diagnostic run 47898459393 succeeded for both variants; paired legacy screen 47903203087 passed; raw config verification and ROM-compatible release not confirmed"
+      "evidence": "5.10 ThinLTO paired compilation 47903626436 and paired comparison 47908307283 succeeded; Full LTO reference build still failed, ROM-compatible release absent; downloadable research Image workflow added, execution pending"
     },
     {
       "id": "SAFE-01",
@@ -237,6 +237,11 @@
       "name": "Re:Forge Android boot image layout screen",
       "status": "implemented_pending_ci",
       "scope": "Read-only v3/v4 Android boot layout, bounded aligned section offsets and SHA256 hashes; requires a kernel, permits absent ramdisk/signature, reports opaque trailing bytes; ten synthetic tests passed locally, published source blobs matched; CI pending; no AVB or flash approval."
+    },
+    {
+      "name": "Re:Forge downloadable candidate Image",
+      "status": "implemented_pending_ci",
+      "scope": "Success-only candidate raw Image, source patch and provenance, SHA256, resolved configs and symbol table; explicitly not boot.img or flashable release; workflow execution pending."
     }
   ]
 }

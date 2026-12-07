@@ -57,6 +57,44 @@ jobs:
           if test -f out-thin/arch/arm64/boot/Image; then sha256sum out-thin/arch/arm64/boot/Image > build-report/image.sha256; fi
           { free -h; for f in /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events; do if test -r "$f"; then cat "$f"; fi; done; } > build-report/host-resource-end.txt
           printf '%s\n' 'Diagnostic 5.10 ThinLTO research only; not Full LTO reference, not ROM/KMI compatible evidence. Do not flash.' > build-report/STATUS.txt
+      - name: Prepare downloadable candidate kernel (research only)
+        if: success() && matrix.variant == 'candidate'
+        run: |
+          set -eu
+          mkdir -p candidate-kernel
+          cp out-thin/arch/arm64/boot/Image candidate-kernel/Image
+          cp out-thin/Module.symvers out-thin/System.map out-thin/full.config out-thin/lto-delta.json candidate-kernel/
+          cp out-thin/.config candidate-kernel/resolved.config
+          python3 tools/audit-arm64-image.py candidate-kernel/Image > candidate-kernel/image-layout.json
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("candidate-kernel")
+          delta = json.loads((root / "lto-delta.json").read_text())
+          assert delta["schema"] == 2 and delta["variant"] == "candidate" and delta["release_ready"] is False
+          def sha(path):
+              with path.open("rb") as f:
+                  return hashlib.file_digest(f, "sha256").hexdigest()
+          assert sha(root / "full.config") == delta["full_sha256"]
+          assert sha(root / "resolved.config") == delta["thin_sha256"]
+          assert sha(root / "Image") == Path("build-report/image.sha256").read_text().split()[0]
+          PY
+          git rev-parse HEAD > candidate-kernel/project-commit.txt
+          git -C kernel-src rev-parse HEAD > candidate-kernel/donor-commit.txt
+          git -C toolchain-src rev-parse HEAD > candidate-kernel/toolchain-commit.txt
+          git -C kernel-src diff --binary > candidate-kernel/applied-source.patch
+          cp LICENSE candidate-kernel/LICENSE
+          cp kernel-src/COPYING candidate-kernel/KERNEL-COPYING
+          git -C kernel-src remote get-url origin > candidate-kernel/donor-source-url.txt
+          printf '%s\n' 'RESEARCH ONLY: raw ARM64 Image, not boot.img or flashable ZIP. Current ROM/vendor ABI, Full LTO equivalence, root and physical boot remain unverified. DO NOT FLASH.' > candidate-kernel/STATUS.txt
+          (cd candidate-kernel && sha256sum Image Module.symvers System.map full.config resolved.config lto-delta.json image-layout.json project-commit.txt donor-commit.txt toolchain-commit.txt applied-source.patch LICENSE KERNEL-COPYING donor-source-url.txt STATUS.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: success() && matrix.variant == 'candidate'
+        with:
+          name: rekernel-ingres-510-thin-candidate-image-research
+          path: candidate-kernel/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
