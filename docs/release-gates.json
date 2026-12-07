@@ -232,6 +232,11 @@
       "name": "Re:Probe explicit ADB transport binding",
       "status": "implemented_pending_ci",
       "scope": "ROM observation and mirror CLI select exactly one online authorized ADB transport, pin shell/pull commands and recheck transport identity; serial not stored; four synthetic tests added, not yet executed; no physical device testing or release claim."
+    },
+    {
+      "name": "Re:Forge Android boot image layout screen",
+      "status": "implemented_pending_ci",
+      "scope": "Read-only v3/v4 Android boot layout, bounded aligned section offsets and SHA256 hashes; requires a kernel, permits absent ramdisk/signature, reports opaque trailing bytes; ten synthetic tests passed locally, published source blobs matched; CI pending; no AVB or flash approval."
     }
   ]
 }
