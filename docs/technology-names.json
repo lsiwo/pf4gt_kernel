@@ -1,0 +1,514 @@
+{
+  "schema": 1,
+  "revision": "1.0",
+  "date": "2026-12-07",
+  "scope": "Internal working names for Re:OS project only; no trademark clearance or claim to upstream ownership. State is snapshot, not release certification.",
+  "states": {
+    "planned": "Design intent only; no implementation claimed",
+    "research": "Research or partial tools, not validated complete subsystem",
+    "historical_experiment": "Historical 5.10 patches tested for applicability/model only; not integrated in 6.12",
+    "host_tested": "Host or synthetic tests passed for named prototype, not device support"
+  },
+  "components": [
+    {
+      "id": "os",
+      "name": "Re:OS",
+      "group": "platform",
+      "parent": null,
+      "state": "research",
+      "purpose": "Unified operating system and ecosystem",
+      "ru": "Единая ОС и экосистема",
+      "paths": [
+        "docs/reos-architecture.md"
+      ]
+    },
+    {
+      "id": "kernel",
+      "name": "Re:Kernel",
+      "group": "platform",
+      "parent": "os",
+      "state": "research",
+      "purpose": "Linux/GKI-based kernel integration",
+      "ru": "Ядро и аппаратные ресурсы",
+      "paths": [
+        "docs/TECHNICAL_SPECIFICATION.md",
+        "sources/ingres-612.lock.json"
+      ]
+    },
+    {
+      "id": "su",
+      "name": "Re:SU",
+      "group": "platform",
+      "parent": "os",
+      "state": "research",
+      "purpose": "Owner-controlled privilege subsystem",
+      "ru": "Подсистема управляемых привилегий",
+      "paths": [
+        "docs/resu-architecture.md",
+        "resu/policy.py"
+      ]
+    },
+    {
+      "id": "core",
+      "name": "Re:Core",
+      "group": "system",
+      "parent": "os",
+      "state": "host_tested",
+      "purpose": "Capability graph and system service contracts",
+      "ru": "Ядро системных служб и реестр возможностей",
+      "paths": [
+        "reos/capabilities.py",
+        "reos/platforms/ingres.json"
+      ]
+    },
+    {
+      "id": "adapt",
+      "name": "Re:Adapt",
+      "group": "platform",
+      "parent": "kernel",
+      "state": "research",
+      "purpose": "Adaptive resource orchestration umbrella",
+      "ru": "Адаптивная координация ресурсов",
+      "paths": [
+        "docs/budget-architecture.md"
+      ]
+    },
+    {
+      "id": "cpu",
+      "name": "Re:Pulse",
+      "group": "kernel",
+      "parent": "kernel",
+      "state": "historical_experiment",
+      "purpose": "CPU scheduling, DVFS and topology",
+      "ru": "CPU, планировщик, DVFS",
+      "paths": [
+        "patches/0001-schedutil-limits-iowait.patch",
+        "patches/0002-walt-policy-limits.patch"
+      ]
+    },
+    {
+      "id": "gpu",
+      "name": "Re:Prism",
+      "group": "kernel",
+      "parent": "kernel",
+      "state": "historical_experiment",
+      "purpose": "GPU resource and frequency policy",
+      "ru": "GPU, частоты и графические ресурсы",
+      "paths": [
+        "patches/0003-adreno-burst-steps.patch"
+      ]
+    },
+    {
+      "id": "memory",
+      "name": "Re:Cache",
+      "group": "kernel",
+      "parent": "kernel",
+      "state": "historical_experiment",
+      "purpose": "Memory pressure, DDR and memory latency",
+      "ru": "Память, DDR, memlat",
+      "paths": [
+        "patches/0004-memlat-counter-width.patch"
+      ]
+    },
+    {
+      "id": "storage",
+      "name": "Re:Vault",
+      "group": "kernel",
+      "parent": "kernel",
+      "state": "planned",
+      "purpose": "Storage I/O and data integrity",
+      "ru": "Накопители и целостность данных",
+      "paths": []
+    },
+    {
+      "id": "power",
+      "name": "Re:Watt",
+      "group": "kernel",
+      "parent": "adapt",
+      "state": "research",
+      "purpose": "Power and energy efficiency coordination",
+      "ru": "Энергопотребление и эффективность",
+      "paths": [
+        "docs/budget-architecture.md"
+      ]
+    },
+    {
+      "id": "thermal",
+      "name": "Re:Glacier",
+      "group": "kernel",
+      "parent": "adapt",
+      "state": "host_tested",
+      "purpose": "Thermal prediction and future bounded thermal policy",
+      "ru": "Прогноз нагрева и будущая температурная политика",
+      "paths": [
+        "tools/thermal_model.py"
+      ]
+    },
+    {
+      "id": "latency",
+      "name": "Re:Rhythm",
+      "group": "kernel",
+      "parent": "adapt",
+      "state": "planned",
+      "purpose": "Frame pacing, jitter and latency",
+      "ru": "Плавность, задержки и джиттер",
+      "paths": []
+    },
+    {
+      "id": "network",
+      "name": "Re:Link",
+      "group": "kernel",
+      "parent": "kernel",
+      "state": "planned",
+      "purpose": "Network and I/O policy",
+      "ru": "Сеть и ввод-вывод",
+      "paths": []
+    },
+    {
+      "id": "budget",
+      "name": "Re:Balance",
+      "group": "kernel",
+      "parent": "adapt",
+      "state": "host_tested",
+      "purpose": "Shadow resource budget selector",
+      "ru": "Теневой выбор бюджета CPU/GPU/DDR",
+      "paths": [
+        "research/budget/budget.c"
+      ]
+    },
+    {
+      "id": "telemetry",
+      "name": "Re:Sense",
+      "group": "kernel",
+      "parent": "adapt",
+      "state": "research",
+      "purpose": "Read-only device telemetry and thermal logging",
+      "ru": "Телеметрия и термологирование",
+      "paths": [
+        "tools/endurance.py",
+        "tools/device-baseline.sh"
+      ]
+    },
+    {
+      "id": "calibration",
+      "name": "Re:Calibrate",
+      "group": "kernel",
+      "parent": "adapt",
+      "state": "host_tested",
+      "purpose": "Measured profile calibration",
+      "ru": "Калибровка профилей",
+      "paths": [
+        "tools/calibrate_budget.py"
+      ]
+    },
+    {
+      "id": "replay",
+      "name": "Re:Replay",
+      "group": "kernel",
+      "parent": "adapt",
+      "state": "host_tested",
+      "purpose": "Offline profile replay and validation",
+      "ru": "Офлайн-повтор и проверка профилей",
+      "paths": [
+        "tools/replay_budget.py"
+      ]
+    },
+    {
+      "id": "endurance",
+      "name": "Re:Endurance",
+      "group": "engineering",
+      "parent": "kernel",
+      "state": "host_tested",
+      "purpose": "Matched 180-minute endurance evidence comparison",
+      "ru": "Сравнение трёхчасовых испытаний",
+      "paths": [
+        "tools/compare-endurance.py"
+      ]
+    },
+    {
+      "id": "hardware",
+      "name": "Re:Atlas",
+      "group": "system",
+      "parent": "core",
+      "state": "research",
+      "purpose": "Portable hardware capability inventory and abstraction",
+      "ru": "Аппаратные возможности и адаптеры",
+      "paths": [
+        "reos/platforms/ingres.json"
+      ]
+    },
+    {
+      "id": "probe",
+      "name": "Re:Probe",
+      "group": "engineering",
+      "parent": "hardware",
+      "state": "host_tested",
+      "purpose": "Read-only platform observation",
+      "ru": "Диагностика устройства без записи",
+      "paths": [
+        "reos/probe_ingres.py",
+        "tools/device-gpu-inventory.sh"
+      ]
+    },
+    {
+      "id": "policy",
+      "name": "Re:Consent",
+      "group": "security",
+      "parent": "su",
+      "state": "host_tested",
+      "purpose": "Host-only one-shot authorization model",
+      "ru": "Модель одноразовых разрешений",
+      "paths": [
+        "resu/policy.py"
+      ]
+    },
+    {
+      "id": "manager",
+      "name": "Re:SU Manager",
+      "group": "security",
+      "parent": "su",
+      "state": "planned",
+      "purpose": "Owner UI and signed manager identity",
+      "ru": "Интерфейс владельца и идентификация менеджера",
+      "paths": []
+    },
+    {
+      "id": "enforcement",
+      "name": "Re:Enforce",
+      "group": "security",
+      "parent": "su",
+      "state": "planned",
+      "purpose": "Reviewed Nova-based privilege enforcement backend",
+      "ru": "Будущий backend привилегий на проверенной Nova",
+      "paths": []
+    },
+    {
+      "id": "modules",
+      "name": "Re:SU Modules",
+      "group": "security",
+      "parent": "su",
+      "state": "planned",
+      "purpose": "Authorized module lifecycle and rollback",
+      "ru": "Управление модулями и откат",
+      "paths": []
+    },
+    {
+      "id": "security",
+      "name": "Re:Security",
+      "group": "system",
+      "parent": "os",
+      "state": "planned",
+      "purpose": "Security and integrity policy umbrella",
+      "ru": "Безопасность и целостность ОС",
+      "paths": []
+    },
+    {
+      "id": "shell",
+      "name": "Re:Shell",
+      "group": "system",
+      "parent": "os",
+      "state": "planned",
+      "purpose": "Adaptive desktop and mobile UI",
+      "ru": "Адаптивная оболочка",
+      "paths": []
+    },
+    {
+      "id": "update",
+      "name": "Re:Update",
+      "group": "system",
+      "parent": "os",
+      "state": "planned",
+      "purpose": "Verified updates, recovery and rollback",
+      "ru": "Обновления, восстановление и откат",
+      "paths": []
+    },
+    {
+      "id": "sdk",
+      "name": "Re:SDK",
+      "group": "engineering",
+      "parent": "os",
+      "state": "planned",
+      "purpose": "Developer APIs, adapters and testing",
+      "ru": "SDK и API для разработчиков",
+      "paths": []
+    },
+    {
+      "id": "ai",
+      "name": "Re:AI",
+      "group": "platform",
+      "parent": "os",
+      "state": "planned",
+      "purpose": "Isolated heterogeneous AI runtime umbrella",
+      "ru": "Изолированный универсальный ИИ runtime",
+      "paths": []
+    },
+    {
+      "id": "ai_models",
+      "name": "Re:Model",
+      "group": "compute",
+      "parent": "ai",
+      "state": "planned",
+      "purpose": "Model formats and operator registry",
+      "ru": "Реестр моделей, форматов и операторов",
+      "paths": []
+    },
+    {
+      "id": "ai_compute",
+      "name": "Re:Tensor",
+      "group": "compute",
+      "parent": "ai",
+      "state": "planned",
+      "purpose": "CPU/GPU/NPU/DSP execution adapters",
+      "ru": "Вычислительные backend-адаптеры",
+      "paths": []
+    },
+    {
+      "id": "ai_dispatch",
+      "name": "Re:Dispatch",
+      "group": "compute",
+      "parent": "ai",
+      "state": "planned",
+      "purpose": "Resource-aware AI backend selection",
+      "ru": "Выбор ИИ backend с учётом ресурсов",
+      "paths": []
+    },
+    {
+      "id": "runtime",
+      "name": "Re:Runtime",
+      "group": "platform",
+      "parent": "os",
+      "state": "planned",
+      "purpose": "Application compatibility umbrella",
+      "ru": "Совместимость приложений",
+      "paths": []
+    },
+    {
+      "id": "android",
+      "name": "Re:APK",
+      "group": "compatibility",
+      "parent": "runtime",
+      "state": "planned",
+      "purpose": "Android application integration layer",
+      "ru": "Слой совместимости Android",
+      "paths": []
+    },
+    {
+      "id": "linux",
+      "name": "Re:ELF",
+      "group": "compatibility",
+      "parent": "runtime",
+      "state": "planned",
+      "purpose": "Linux user-space and containers",
+      "ru": "Linux userspace и контейнеры",
+      "paths": []
+    },
+    {
+      "id": "windows",
+      "name": "Re:PE",
+      "group": "compatibility",
+      "parent": "runtime",
+      "state": "planned",
+      "purpose": "Windows user-mode application translation",
+      "ru": "Трансляция Windows-приложений",
+      "paths": []
+    },
+    {
+      "id": "graphics",
+      "name": "Re:Render",
+      "group": "compatibility",
+      "parent": "runtime",
+      "state": "planned",
+      "purpose": "Graphics API translation adapters",
+      "ru": "Трансляция графических API",
+      "paths": []
+    },
+    {
+      "id": "isa",
+      "name": "Re:Translate",
+      "group": "compatibility",
+      "parent": "runtime",
+      "state": "planned",
+      "purpose": "Cross-ISA translation and virtualization adapters",
+      "ru": "Межархитектурная трансляция и виртуализация",
+      "paths": []
+    },
+    {
+      "id": "forge",
+      "name": "Re:Forge",
+      "group": "engineering",
+      "parent": "kernel",
+      "state": "research",
+      "purpose": "Build orchestration for pinned source workspaces",
+      "ru": "Оркестрация сборки",
+      "paths": [
+        "tools/build-612-common.sh",
+        "tools/run-612-kleaf-dtc.sh"
+      ]
+    },
+    {
+      "id": "weave",
+      "name": "Re:Weave",
+      "group": "engineering",
+      "parent": "forge",
+      "state": "research",
+      "purpose": "Manifest, compiler pin and workspace layout",
+      "ru": "Манифесты, toolchain и структура сборки",
+      "paths": [
+        "tools/prepare-612-build.py",
+        "tools/pin-612-compilers.py",
+        "tools/prepare-612-layout.py"
+      ]
+    },
+    {
+      "id": "tree",
+      "name": "Re:Tree",
+      "group": "engineering",
+      "parent": "forge",
+      "state": "host_tested",
+      "purpose": "DTC adapter staging and native overlay experiments",
+      "ru": "Адаптер DTC и проверка overlay",
+      "paths": [
+        "tools/prepare-612-dtc.py",
+        "tools/test-dtc-overlay.py"
+      ]
+    },
+    {
+      "id": "abi",
+      "name": "Re:ABI",
+      "group": "engineering",
+      "parent": "forge",
+      "state": "host_tested",
+      "purpose": "Module packaging audit; future KMI verification",
+      "ru": "Аудит упаковки модулей, будущая проверка KMI",
+      "paths": [
+        "tools/audit-612-modules.py"
+      ]
+    },
+    {
+      "id": "origin",
+      "name": "Re:Origin",
+      "group": "engineering",
+      "parent": "forge",
+      "state": "research",
+      "purpose": "Source provenance and candidate selection",
+      "ru": "Происхождение и выбор исходников",
+      "paths": [
+        "tools/audit-modern-source.py",
+        "sources/ingres-modern.lock.json"
+      ]
+    },
+    {
+      "id": "verify",
+      "name": "Re:Verify",
+      "group": "engineering",
+      "parent": "os",
+      "state": "research",
+      "purpose": "CI and release gate evidence umbrella",
+      "ru": "Автоматические проверки и критерии релиза",
+      "paths": [
+        "docs/release-gates.json",
+        ".github/workflows/source-checks.yml"
+      ]
+    }
+  ]
+}

@@ -8,7 +8,7 @@
 
 Re:Kernel · Re:SU · Re:OS
 
-[Specification](docs/TECHNICAL_SPECIFICATION.md) · [Architecture](docs/reos-architecture.md) · [Roadmap](#roadmap) · [Build status](https://github.com/lsiwo/pf4gt_kernel/actions) · [Licensing](LICENSE.md)
+[Specification](docs/TECHNICAL_SPECIFICATION.md) · [Architecture](docs/reos-architecture.md) · [Technology names](docs/technology-names.md) · [Roadmap](#roadmap) · [Build status](https://github.com/lsiwo/pf4gt_kernel/actions) · [Licensing](LICENSE.md)
 
 **RESEARCH / PRE-ALPHA** · Linux 6.12 candidate · ARM64 · POCO F4 GT
 
@@ -33,7 +33,7 @@ flowchart TD
     AI["Re:AI • Compute runtimes (planned)"]
     RT["Re:Runtime • App compatibility (planned)"]
     SU["Re:SU • Owner-authorized privileges (design)"]
-    AR["Adaptive runtime • Research prototypes"]
+    AR["Re:Adapt • Research prototypes"]
     K["Re:Kernel • Linux / GKI"]
     HW["Hardware layer • SM8450 / ingres"]
     OS --> AI
@@ -50,12 +50,28 @@ flowchart TD
 | Component | Purpose | Current state |
 | :-- | :-- | :-- |
 | **Re:Kernel** | Kernel, drivers, resource efficiency | Linux 6.12.81 source bring-up; Rust binding toolchain correction |
-| **Re:SU** | Explicit owner-authorized privilege management | Nova source audit; not integrated |
-| **Re:OS Core** | Capabilities, services, platform abstraction | Host-side registry and ADB inventory tests |
-| **Adaptive Runtime** | Frame pacing, power, thermal prediction | Offline prototypes; synthetic tests only |
+| **Re:SU** | Explicit owner-authorized privilege management | Re:Consent host tests passed; Nova not integrated |
+| **Re:Core** | Capabilities, services, platform abstraction | Host-side registry and ADB inventory tests |
+| **Re:Adapt** | Frame pacing, power, thermal prediction | Offline prototypes; synthetic tests only |
 | **Re:AI** | CPU/GPU/NPU/DSP computation | Planned |
 | **Re:Runtime** | Android/Linux/Windows app compatibility | Planned |
 | **Re:Shell / Re:Update / Re:SDK** | UI, update/recovery and developer tools | Planned |
+
+## Technology family
+
+Our internal working names identify project components, not ownership of upstream code. See the [complete technology registry](docs/technology-names.md) and its [machine-readable version](docs/technology-names.json). Trademark clearance pending.
+
+| Technology | Focus | Evidence |
+| :-- | :-- | :-- |
+| **Re:Pulse / Re:Prism / Re:Cache** | CPU, GPU, memory | Historical Linux 5.10 experiments |
+| **Re:Glacier / Re:Balance** | Thermal prediction and adaptive budget | Offline models, CI tested |
+| **Re:Watt / Re:Rhythm / Re:Vault / Re:Link** | Power, latency, storage, network | Research / planned |
+| **Re:Sense / Re:Calibrate / Re:Replay / Re:Endurance** | Telemetry, calibration, replay, endurance evidence | Research tools, synthetic tests |
+| **Re:Atlas / Re:Probe** | Hardware capabilities and observation | Host prototypes |
+| **Re:Consent** | Owner-authorized decision model | 16 host tests passed; no root enforcement |
+| **Re:Forge / Re:Weave / Re:Tree / Re:ABI / Re:Origin / Re:Verify** | Build, source provenance and validation | Research infrastructure |
+| **Re:Model / Re:Tensor / Re:Dispatch** | AI model and execution layers | Planned |
+| **Re:APK / Re:ELF / Re:PE / Re:Render / Re:Translate** | Application compatibility layers | Planned |
 
 ## First device
 

@@ -28,3 +28,6 @@ python3 reos/capabilities.py reos/platforms/ingres.json --stage preview --valida
 python3 reos/tests/test_capabilities.py
 
 Initial monorepo layout chosen for coordinated R1 development. Later split into repositories if warranted; no separate repo or ROM build created by this change.
+
+## Собственные названия
+Re:OS Core → Re:Core; Adaptive Runtime → Re:Adapt. Названия остальных подсистем, их стабильные ID, область применения и стадии разработки приведены в [едином реестре 1.0](technology-names.md). Имена исходных upstream-проектов и лицензии не меняются.
