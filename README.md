@@ -2,6 +2,8 @@
 
 *by lsiwo*
 
+**Normative project specification:** [Генеральное ТЗ Re:Kernel v1.0](docs/TECHNICAL_SPECIFICATION.md). Kernel first, universal OS foundation long term. All compatibility claims require per-feature evidence; research is not release readiness.
+
 Target: POCO F4 GT / Redmi K50 Gaming (ingres), Qualcomm SM8450. Optimize sustained performance per watt, frame pacing and temperature while preserving hardware features, vendor ABI and safety mechanisms.
 
 ## Status

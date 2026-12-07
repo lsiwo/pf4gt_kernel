@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "spec": "docs/TECHNICAL_SPECIFICATION.md",
+  "revision": "1.0",
+  "date": "2026-12-07",
+  "target": "ingres",
+  "release": "R1",
+  "gates": [
+    {
+      "id": "TH-01",
+      "status": "blocked",
+      "evidence": "180-minute controlled surface-temperature measurements absent"
+    },
+    {
+      "id": "PERF-01",
+      "status": "blocked",
+      "evidence": "matched performance measurements absent"
+    },
+    {
+      "id": "EN-01",
+      "status": "blocked",
+      "evidence": "matched energy/frame measurements absent"
+    },
+    {
+      "id": "STAB-01",
+      "status": "blocked",
+      "evidence": "hardware validation absent"
+    },
+    {
+      "id": "ABI-01",
+      "status": "blocked",
+      "evidence": "ROM/KMI and modules unverified"
+    },
+    {
+      "id": "ROOT-01",
+      "status": "blocked",
+      "evidence": "authentic SukiSU 40900 not integrated"
+    },
+    {
+      "id": "BUILD-01",
+      "status": "blocked",
+      "evidence": "full kernel not compiled"
+    },
+    {
+      "id": "SAFE-01",
+      "status": "blocked",
+      "evidence": "live hardware control and fallback unvalidated"
+    },
+    {
+      "id": "LAT-01",
+      "status": "blocked",
+      "evidence": "device latency traces absent"
+    }
+  ],
+  "research": [
+    {
+      "name": "four kernel patch applicability checks",
+      "status": "ci_passed",
+      "scope": "research checks only"
+    },
+    {
+      "name": "C shadow budget model",
+      "status": "ci_passed",
+      "scope": "research checks only"
+    },
+    {
+      "name": "calibration/replay",
+      "status": "ci_passed",
+      "scope": "research checks only"
+    },
+    {
+      "name": "thermal prediction model",
+      "status": "ci_passed",
+      "scope": "research checks only"
+    }
+  ]
+}
