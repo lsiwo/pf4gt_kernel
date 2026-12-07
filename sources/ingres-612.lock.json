@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "partial 6.12 research workspace; not a complete or mutually validated manifest; DT path provisional",
+  "scope": "partial 6.12 research workspace; not a complete or mutually validated manifest; DT path verified in msm_kernel_extensions.bzl",
   "branch": "neo-6.12",
   "version": "6.12.81",
   "ack_branch": "android16-6.12",
@@ -42,8 +42,8 @@
     }
   ],
   "unresolved": [
-    "complete Kleaf workspace manifest and external tools/prebuilts",
-    "confirm DT repository placement and all Bazel labels",
+    "pin compatible AOSP/Qualcomm base manifest and all external dependencies including external/qcom-dtc",
+    "confirm complete Bazel dependency graph and matching toolchain",
     "reconcile Rust versions using actual build metadata",
     "coherent ROM/device/vendor revisions",
     "root 40900 and security configuration",

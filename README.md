@@ -53,3 +53,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [Modern ingres source audit](docs/modern-ingres-audit.md) and partial source lock: discovered 6.12 Kleaf migration path; no verified 6.12 boot or complete manifest.
 
 [Linux 6.12 research stack](docs/ingres-612-bringup.md): five pinned repositories and workspace preflight; primary modern bring-up investigation, not a release base.
+
+[6.12 build preparation](docs/ingres-612-build-prep.md): pinned local overlay, preflight and explicit query/build commands; Qualcomm dependency resolution pending.

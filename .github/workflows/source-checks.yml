@@ -57,3 +57,5 @@ jobs:
         run: python3 tools/test-thermal-model.py
       - name: Test modern workspace audit
         run: python3 tools/test-612-workspace.py
+      - name: Test pinned Kleaf overlay and build preflight
+        run: python3 tools/test-612-build-prep.py
