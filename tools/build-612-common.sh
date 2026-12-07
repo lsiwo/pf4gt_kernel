@@ -41,16 +41,29 @@ export KCFLAGS="-D__ANDROID_COMMON_KERNEL__"
 export KBUILD_BUILD_USER=rekernel KBUILD_BUILD_HOST=ci
 export RUSTC="$RUST/bin/rustc"
 export RUSTDOC="$RUST/bin/rustdoc"
-# Bindgen from host package, not the locked Kleaf toolchain; record actual version.
-export BINDGEN="$(command -v bindgen)"
-if compgen -G "$CLANG/lib/libclang.so*" >/dev/null; then
-    export LIBCLANG_PATH="$CLANG/lib"
+# Use the Android toolchain candidate, never the incompatible distro bindgen.
+export BINDGEN="$RUST/$(get_lock rust bindgen)"
+if [[ ! -x "$BINDGEN" ]]; then
+    echo "Missing pinned Android bindgen: $BINDGEN" >&2
+    find "$RUST" -maxdepth 3 -iname '*bindgen*' -print >&2
+    exit 1
 fi
+export LIBCLANG_PATH="$CLANG/lib"
+if ! compgen -G "$LIBCLANG_PATH/libclang.so*" >/dev/null; then
+    echo "Missing pinned libclang in $LIBCLANG_PATH" >&2
+    exit 1
+fi
+sha256sum "$BINDGEN"
+printf 'BINDGEN=%s\nLIBCLANG_PATH=%s\n' "$BINDGEN" "$LIBCLANG_PATH"
 clang --version
 clang --version | grep -F r536225
 "$RUSTC" --version
 "$RUSTC" --version | grep -F '1.82.0'
 "$BINDGEN" --version
+if "$BINDGEN" --version | grep -Eq '^bindgen 0\.66\.[01]([[:space:]]|$)'; then
+    echo "Rejecting known problematic bindgen versions 0.66.0/0.66.1" >&2
+    exit 1
+fi
 pahole --version
 # Probe the actual host compiler and linker before expensive target compilation.
 # gendwarfksyms needs elfutils DWARF/ELF and zlib.
@@ -88,6 +101,11 @@ for key in ARM64 MODULES MODVERSIONS SECURITY_SELINUX THERMAL RUST CFI_CLANG SHA
     grep -qx "CONFIG_${key}=y" "$OUT/.config"
 done
 grep -qx '# CONFIG_KSU is not set' "$OUT/.config"
+# Isolate preparation (including real kernel Rust bindings) from target compilation.
+make -C "$SRC" O="$OUT" -j"$(nproc)" prepare
+test -s "$OUT/rust/bindings/bindings_generated.rs"
+test -s "$OUT/rust/uapi/uapi_generated.rs"
+echo 'Actual kernel Rust bindings generated successfully'
 make -C "$SRC" O="$OUT" -j"$(nproc)" Image modules
 test -s "$OUT/arch/arm64/boot/Image"
 test -s "$OUT/Module.symvers"
