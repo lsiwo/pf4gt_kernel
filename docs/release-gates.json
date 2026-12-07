@@ -34,7 +34,7 @@
     {
       "id": "ABI-01",
       "status": "blocked",
-      "evidence": "111 actual common 6.12 modules passed same-build CRC/import screen; current 5.10 ROM/vendor KMI and boot unknown"
+      "evidence": "111 actual common 6.12 modules passed same-build CRC/import screen; legacy paired 5.10 ThinLTO baseline exports preserved (47903203087); current ROM/vendor KMI and boot unknown"
     },
     {
       "id": "ROOT-01",
@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "6.12 common compile and module audit passed; configured Waipio analysis passed; Full LTO retry 47844860952 failed, baseline runner shutdown exit 143; ThinLTO diagnostic run 47898459393 succeeded for baseline/candidate, both artifacts available; paired screen and ROM-compatible release not confirmed"
+      "evidence": "6.12 common compile and module audit passed; configured Waipio analysis passed; Full LTO retry 47844860952 failed, baseline runner shutdown exit 143; ThinLTO diagnostic run 47898459393 succeeded for both variants; paired legacy screen 47903203087 passed; raw config verification and ROM-compatible release not confirmed"
     },
     {
       "id": "SAFE-01",
@@ -185,8 +185,8 @@
     },
     {
       "name": "Re:Forge paired ThinLTO evidence",
-      "status": "implemented_pending_ci",
-      "scope": "Separate successful-run lane, exact reported LTO delta and reported hash binding; source artifacts 16095493359 and 16097490277 available from run 47898459393; comparator-only push reuses successful build and records comparator SHA; CI comparison pending; no Full LTO or device equivalence"
+      "status": "ci_passed",
+      "scope": "Successful paired comparison CI 47903203087, comparator ac1f78f, source run 47898459393, report artifact 16099100134; legacy reported hashes and export preservation only; not raw config verification, Full LTO equivalence or device KMI"
     },
     {
       "name": "Re:SU per-UID quota and lifecycle invalidation",
@@ -212,6 +212,11 @@
       "name": "Re:OS portable bounded capability graph",
       "status": "implemented_pending_ci",
       "scope": "Iterative topological validation, 4096 nodes/65536 edges, direct blocker diagnostics, architecture-neutral manifest labels; eight local synthetic tests passed including 2048-node chain; no device support or release claim."
+    },
+    {
+      "name": "Re:ABI CI comparison summary",
+      "status": "implemented_pending_ci",
+      "scope": "Six local synthetic renderer tests passed; counts and CRC changes, explicit raw versus legacy evidence level; no release approval."
     }
   ]
 }

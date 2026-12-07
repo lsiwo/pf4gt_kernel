@@ -7,6 +7,8 @@ on:
       - 'tools/compare-510-thin.py'
       - 'tools/compare-510-builds.py'
       - 'tools/compare-symvers.py'
+      - 'tools/summarize-510-thin.py'
+      - 'tools/test-summarize-510-thin.py'
   workflow_run:
     workflows: ["Ingres 5.10 ThinLTO research"]
     types: [completed]
@@ -94,10 +96,21 @@ jobs:
           path: paired-input/candidate
           run-id: ${{ env.BUILD_RUN }}
           github-token: ${{ github.token }}
+      - name: Test summary renderer
+        run: python3 tools/test-summarize-510-thin.py
       - name: Compare paired evidence
         run: |
           git rev-parse HEAD > paired-report/comparator-commit.txt
           python3 tools/compare-510-thin.py paired-input/baseline paired-input/candidate > paired-report/comparison.json
+      - name: Publish comparison summary
+        if: always()
+        run: |
+          if test -s paired-report/comparison.json; then
+            python3 tools/summarize-510-thin.py paired-report/comparison.json > paired-report/summary.md
+            cat paired-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '%s\n' 'No comparison report generated; no compatibility conclusion.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
