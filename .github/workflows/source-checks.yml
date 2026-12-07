@@ -49,3 +49,7 @@ jobs:
         run: |
           cc -std=c11 -g -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer research/budget/budget.c research/budget/test_budget.c -o /tmp/rk-budget-sanitized
           /tmp/rk-budget-sanitized
+      - name: Compile shared selector and test calibration replay
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -shared -fPIC research/budget/budget.c -o /tmp/librkbudget.so
+          python3 tools/test-budget-replay.py /tmp/librkbudget.so
