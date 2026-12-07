@@ -4,6 +4,7 @@ on:
     paths:
       - 'patches/**'
       - 'research/**'
+      - 'reos/**'
       - 'tools/**'
       - '.github/workflows/source-checks.yml'
   workflow_dispatch:
@@ -59,3 +60,8 @@ jobs:
         run: python3 tools/test-612-workspace.py
       - name: Test pinned Kleaf overlay and build preflight
         run: python3 tools/test-612-build-prep.py
+
+      - name: Validate ReOS capability graph
+        run: |
+          python3 reos/capabilities.py reos/platforms/ingres.json --stage preview --validate-only
+          python3 reos/tests/test_capabilities.py

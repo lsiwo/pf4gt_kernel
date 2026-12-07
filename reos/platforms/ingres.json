@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "platform": "ingres",
+  "architecture": "arm64",
+  "os": "Re:OS",
+  "capabilities": [
+    {
+      "id": "kernel.boot",
+      "stage": "foundation",
+      "state": "research",
+      "requires": [],
+      "evidence": []
+    },
+    {
+      "id": "hardware.vendor",
+      "stage": "foundation",
+      "state": "research",
+      "requires": [
+        "kernel.boot"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "security.baseline",
+      "stage": "foundation",
+      "state": "planned",
+      "requires": [
+        "kernel.boot",
+        "hardware.vendor"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "android.runtime",
+      "stage": "preview",
+      "state": "planned",
+      "requires": [
+        "hardware.vendor",
+        "security.baseline"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "os.shell",
+      "stage": "preview",
+      "state": "planned",
+      "requires": [
+        "android.runtime"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "os.update_recovery",
+      "stage": "preview",
+      "state": "planned",
+      "requires": [
+        "security.baseline",
+        "hardware.vendor"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "privilege.resu",
+      "stage": "preview",
+      "state": "research",
+      "requires": [
+        "security.baseline",
+        "android.runtime"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "adaptive.runtime",
+      "stage": "expansion",
+      "state": "research",
+      "requires": [
+        "hardware.vendor",
+        "security.baseline"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "compute.cpu",
+      "stage": "expansion",
+      "state": "planned",
+      "requires": [
+        "security.baseline"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "compute.gpu",
+      "stage": "expansion",
+      "state": "planned",
+      "requires": [
+        "compute.cpu",
+        "hardware.vendor"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "compute.npu",
+      "stage": "expansion",
+      "state": "planned",
+      "requires": [
+        "compute.cpu",
+        "hardware.vendor"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "compat.linux",
+      "stage": "expansion",
+      "state": "planned",
+      "requires": [
+        "security.baseline"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "compat.windows",
+      "stage": "expansion",
+      "state": "planned",
+      "requires": [
+        "compat.linux",
+        "compute.gpu"
+      ],
+      "evidence": []
+    }
+  ]
+}

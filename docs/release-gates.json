@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "spec": "docs/TECHNICAL_SPECIFICATION.md",
-  "revision": "1.2",
+  "revision": "1.3",
   "date": "2026-12-07",
   "target": "ingres",
   "release": "R1",
@@ -77,6 +77,11 @@
       "name": "thermal prediction model",
       "status": "ci_passed",
       "scope": "research checks only"
+    },
+    {
+      "name": "Re:OS capability registry and readiness contract",
+      "status": "implemented_pending_ci",
+      "scope": "host-only design and validation; no ROM"
     }
   ]
 }

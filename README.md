@@ -2,7 +2,7 @@
 
 *by lsiwo*
 
-**Normative project specification:** [Генеральное ТЗ Re:Kernel v1.2](docs/TECHNICAL_SPECIFICATION.md). Kernel first, universal OS foundation long term. All compatibility claims require per-feature evidence; research is not release readiness.
+**Normative project specification:** [Генеральное ТЗ Re:Kernel v1.3](docs/TECHNICAL_SPECIFICATION.md). Re:OS is the umbrella operating system; Re:Kernel and Re:SU are its foundational components. Kernel R1 first. All compatibility claims require per-feature evidence; research is not release readiness.
 
 Target: POCO F4 GT / Redmi K50 Gaming (ingres), Qualcomm SM8450. Optimize sustained performance per watt, frame pacing and temperature while preserving hardware features, vendor ABI and safety mechanisms.
 
@@ -28,10 +28,10 @@ Pinned commit db5ba085d8220a0f1c7d5d27b1bebe38574a55b8 (5.10.272, android12-5.10
 Original kernel source must be obtained or independently establish a compatible source baseline; do not redistribute the reference binary without verifying corresponding source and licensing.
 
 ## Mandatory release targets
-Integrated Re:SU (working name), based on a validated current SukiSU Nova revision, Qualcomm SM8450 feature audit and 180-minute sustained gaming target at <=40 C measured surface temperature under controlled conditions. See [engineering requirements](docs/sm8450-target.md). These are acceptance targets, not measured results. Specification v1.2 supersedes the obsolete 40900 requirement in older research notes.
+Integrated Re:SU (working name), based on a validated current SukiSU Nova revision, Qualcomm SM8450 feature audit and 180-minute sustained gaming target at <=40 C measured surface temperature under controlled conditions. See [engineering requirements](docs/sm8450-target.md). These are acceptance targets, not measured results. Specification v1.3 retains the v1.2 decision that supersedes the obsolete 40900 requirement in older research notes.
 
 ## Modern foundation selection
-[BASE-01: comparative source selection](docs/kernel-base-selection.md). Verified 6.6 sources are now the primary device-port research track; Android 17 / 6.18 is the architectural target for feasibility study. Existing 5.10 CI remains a comparison experiment, not a release commitment.
+[BASE-01: comparative source selection](docs/kernel-base-selection.md). Linux 6.12 is the primary modern bring-up research track; 6.6 is a comparator; Android 17 / 6.18 is the architectural target for feasibility study. Existing 5.10 CI remains a comparison experiment, not a release commitment.
 
 ## Development
 First scheduler patch: [experiment details](docs/scheduler-experiment.md). Non-flashable build entry point: `tools/build-candidate.py`.
@@ -61,3 +61,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [Re:SU architecture and source candidates](docs/resu-architecture.md): owner-authorized root subsystem; no implementation or integration claimed yet.
 
 [Re:SU Kconfig audit](docs/resu-source-audit.md) and [DTC diagnostic build correction](docs/ingres-dtc-ci-failure.md).
+
+[Re:OS architecture](docs/reos-architecture.md) and [initial ingres capability registry](reos/platforms/ingres.json): host-only research foundation, not a bootable ROM.
