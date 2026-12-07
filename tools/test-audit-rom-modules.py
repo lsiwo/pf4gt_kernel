@@ -34,6 +34,11 @@ class Tests(unittest.TestCase):
         self.report["evidence_sha256"]=m.digest(json.dumps(self.payload,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode())
     def evaluate(self):
         return m.evaluate(self.report,self.root,self.table)
+    def test_legacy_missing_loaded_observation(self):
+        r=self.evaluate()["loaded_name_coverage"]
+        self.assertEqual(r["observation_status"], "unavailable")
+        self.assertFalse(r["all_loaded_names_screened"])
+
     def test_pass(self):
         r=self.evaluate()
         self.assertTrue(r["all_observed_files_screened"])

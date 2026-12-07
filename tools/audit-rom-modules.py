@@ -164,6 +164,47 @@ def check_metadata(meta, imports, exports):
             warnings.append({"symbol": symbol, "reason": "unused_export"})
     return errors, warnings
 
+def loaded_coverage(observation, rows):
+    """Match observed loaded names to hash-bound ELF metadata, not loaded bytes."""
+    require(isinstance(observation, dict), "invalid loaded module observation")
+    status = observation.get("status")
+    names = observation.get("names")
+    require(status in ("observed", "unavailable") and isinstance(names, list)
+            and all(isinstance(n, str) and probe.LOADED_NAME.fullmatch(n) for n in names)
+            and len(names) == len(set(names)), "invalid loaded module observation")
+    require(status != "unavailable" or not names, "unavailable observation has names")
+    candidates = {}
+    for row in rows:
+        meta = row.get("modinfo")
+        if not row.get("hash_matched") or not meta:
+            continue
+        name = meta["name"]
+        # Exact kernel names only; filename aliases are not proof.
+        if probe.LOADED_NAME.fullmatch(name):
+            candidates.setdefault(name, []).append(row)
+    results = []
+    for name in sorted(names):
+        matches = candidates.get(name, [])
+        digests = {r["decoded_sha256"] for r in matches}
+        if not matches:
+            state = "unmatched"
+        elif len(digests) != 1:
+            state = "ambiguous"
+        elif any(r["errors"] for r in matches):
+            state = "screen_failed"
+        else:
+            state = "screened_file_match"
+        results.append({"name": name, "status": state,
+                        "paths": sorted(r["path"] for r in matches)})
+    counts = {state: sum(r["status"] == state for r in results) for state in
+              ("unmatched", "ambiguous", "screen_failed", "screened_file_match")}
+    return {"observation_status": status, "observed_loaded_count": len(names),
+            "counts": counts, "modules": results,
+            "all_loaded_names_screened": (status == "observed" and bool(names)
+                                          and counts["screened_file_match"] == len(names)),
+            "scope": "Exact name match to hash-bound local ELF metadata; duplicate decoded bytes may be aliases. No loaded binary identity or runtime attestation."}
+
+
 def evaluate(report, root, table):
     require(root.is_dir() and not root.is_symlink(),"invalid local mirror")
     root=root.resolve()
@@ -205,7 +246,8 @@ def evaluate(report, root, table):
             "observed_roots":roots,"observed_files":len(rows),
             "hash_matched_files":sum(r["hash_matched"] for r in rows),
             "all_observed_files_screened":all(not r["errors"] for r in rows),
-            "modules":rows,"release_ready":False,
+            "modules":rows,"loaded_name_coverage":loaded_coverage(report["evidence"].get("loaded_modules", {"status": "unavailable", "names": []}), rows),
+            "release_ready":False,
             "scope":"Visible observed files, CRC/import and declared metadata screen only; vermagic reported, not compared; no complete inventory, provider taint/loading, KMI allowlist, signatures, license provenance, ROM authenticity or boot certification."}
 
 def main():

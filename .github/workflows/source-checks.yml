@@ -101,7 +101,9 @@ jobs:
         run: python3 tools/test-battery-telemetry.py
 
       - name: Test ReABI ROM-observed module screen
-        run: python3 tools/test-audit-rom-modules.py
+        run: |
+          python3 tools/test-audit-rom-modules.py
+          python3 tools/test-loaded-module-coverage.py
 
       - name: Test ReProbe local ROM module mirror
         run: python3 tools/test-mirror-rom-modules.py

@@ -175,13 +175,13 @@
     },
     {
       "name": "Re:ABI compressed ROM module screen",
-      "status": "implemented_pending_ci",
-      "scope": "SHA256-bound gzip/XZ in-memory decode with stored/decoded and XZ memory bounds; one stream only; zstd unsupported; synthetic tests, no physical evidence"
+      "status": "ci_passed",
+      "scope": "SHA256-bound gzip/XZ in-memory decode with stored/decoded and XZ memory bounds; one stream only; zstd unsupported; synthetic tests, no physical evidence Synthetic compression tests passed source checks 47903626500; no actual device evidence."
     },
     {
       "name": "Re:ABI declared module metadata screen",
-      "status": "implemented_pending_ci",
-      "scope": "Bounded .modinfo; namespace imports and declared GPL eligibility; vermagic reported only; no loader/provider taint or legal certification"
+      "status": "ci_passed",
+      "scope": "Bounded .modinfo; namespace imports and declared GPL eligibility; vermagic reported only; no loader/provider taint or legal certification Synthetic metadata tests passed source checks 47903626500; no actual device evidence."
     },
     {
       "name": "Re:Forge paired ThinLTO evidence",
@@ -195,8 +195,8 @@
     },
     {
       "name": "Re:Forge ARM64 Image header screen",
-      "status": "implemented_pending_ci",
-      "scope": "Actual supplied Image header observed; independent read-only parser with synthetic tests, no boot approval"
+      "status": "ci_passed",
+      "scope": "Actual supplied Image header observed; independent read-only parser with synthetic tests, no boot approval Synthetic header tests passed source checks 47903626500; no boot approval."
     },
     {
       "name": "Re:SU entropy fault handling",
@@ -205,18 +205,23 @@
     },
     {
       "name": "Re:ABI independent raw ThinLTO configuration evidence",
-      "status": "implemented_pending_ci",
-      "scope": "Schema 2 requires original Full LTO and final resolved ThinLTO config bytes, independently checks SHA256 and all resolved Kconfig changes; legacy schema 1 explicitly reports hash-only evidence. No boot or release claim."
+      "status": "ci_passed",
+      "scope": "Schema 2 requires original Full LTO and final resolved ThinLTO config bytes, independently checks SHA256 and all resolved Kconfig changes; legacy schema 1 explicitly reports hash-only evidence. No boot or release claim. Schema 2 synthetic tests passed source checks 47903626500; actual schema 2 build 47903626436 in progress at inspection; no release claim."
     },
     {
       "name": "Re:OS portable bounded capability graph",
-      "status": "implemented_pending_ci",
-      "scope": "Iterative topological validation, 4096 nodes/65536 edges, direct blocker diagnostics, architecture-neutral manifest labels; eight local synthetic tests passed including 2048-node chain; no device support or release claim."
+      "status": "ci_passed",
+      "scope": "Iterative topological validation, 4096 nodes/65536 edges, direct blocker diagnostics, architecture-neutral manifest labels; eight local synthetic tests passed including 2048-node chain; no device support or release claim. Iterative topological validation, 4096 nodes/65536 edges, direct blocker diagnostics, architecture-neutral manifest labels; CI 47904026091 passed; no device support or release claim."
     },
     {
       "name": "Re:ABI CI comparison summary",
       "status": "implemented_pending_ci",
       "scope": "Six local synthetic renderer tests passed; counts and CRC changes, explicit raw versus legacy evidence level; no release approval."
+    },
+    {
+      "name": "Re:ABI loaded module name coverage",
+      "status": "implemented_pending_ci",
+      "scope": "Exact names from observed /proc/modules matched to hash-bound ELF .modinfo, distinguish unmatched, ambiguous distinct bytes, failed screen and matching bytes; empty/unavailable never complete; nine synthetic tests added, not yet run; no live binary identity or release approval."
     }
   ]
 }
