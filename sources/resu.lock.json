@@ -4,7 +4,7 @@
   "name": "Re:SU",
   "name_status": "working_name",
   "repository": "SukiSU-Nova/SukiSU-Nova",
-  "selection": "pending comparative audit; do not auto-track branch HEAD",
+  "selection": "v3.0.0 and main prioritized for review; builtin and builtin-new not approved as defaults; no integration decision",
   "candidates": [
     {
       "ref": "v3.0.0",
@@ -31,5 +31,27 @@
     "repository_metadata": "GPL-3.0",
     "kernel_LICENSE_at_main": "GPL-2.0 text; verify SPDX and dependencies per file before use"
   },
-  "integrated": false
+  "integrated": false,
+  "audit": {
+    "date": "2026-12-07",
+    "scope": "Kconfig only, not a complete security audit",
+    "findings": [
+      {
+        "ref": "v3.0.0",
+        "notes": "KSU depends on KPROBES and EXT4_FS; KPM disabled by default; manager and policy disabling options default off"
+      },
+      {
+        "ref": "main",
+        "notes": "same observed Kconfig defaults; post-release changes need review"
+      },
+      {
+        "ref": "builtin",
+        "notes": "ADB root and SUSFS default enabled; reject unmodified profile"
+      },
+      {
+        "ref": "builtin-new",
+        "notes": "SECURITY_SELINUX dependency and LSM security hooks; additional low-level hook modes and ADB root default require review; reject unmodified profile"
+      }
+    ]
+  }
 }

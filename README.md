@@ -59,3 +59,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [DTC candidate audit](docs/ingres-dtc-audit.md): sixth pinned source and native overlay smoke-test CI; Kleaf compatibility unresolved.
 
 [Re:SU architecture and source candidates](docs/resu-architecture.md): owner-authorized root subsystem; no implementation or integration claimed yet.
+
+[Re:SU Kconfig audit](docs/resu-source-audit.md) and [DTC diagnostic build correction](docs/ingres-dtc-ci-failure.md).

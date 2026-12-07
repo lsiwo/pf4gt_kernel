@@ -26,6 +26,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential bison flex pkg-config
-          make -C dtc-src -j2 NO_PYTHON=1 PKG_CONFIG=false dtc fdtoverlaymerge fdtoverlay fdtget
+          make -C dtc-src -j2 NO_PYTHON=1 PKG_CONFIG=false EXTRA_CFLAGS=-Wno-error=sign-compare dtc fdtoverlaymerge fdtoverlay fdtget
       - name: Verify actual merge and application semantics
         run: python3 tools/test-dtc-overlay.py dtc-src

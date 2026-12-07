@@ -20,3 +20,5 @@ References:
 https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/v3.0.0
 https://github.com/SukiSU-Nova/SukiSU-Nova/tree/1439545f12bffe0263690ba862139b70ee5f20cf
 https://sukisu.org/guide/how-to-integrate
+
+[Initial source selection audit](resu-source-audit.md): prefer release/main for comparative review; do not inherit unmodified built-in profiles.
