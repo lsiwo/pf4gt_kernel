@@ -1,0 +1,17 @@
+name: ReOS brand assets
+on:
+  push:
+    paths:
+      - 'branding/**'
+      - 'docs/technology-names.json'
+      - '.github/workflows/brand-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 branding/validate.py
