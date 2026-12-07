@@ -7,6 +7,7 @@ on:
       - 'sources/ingres-boot-recovery.lock.json'
       - 'tools/build-269-recovery.py'
       - 'tools/test-269-recovery.py'
+      - 'tools/compare-269-recovery.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +24,24 @@ jobs:
       - run: python3 tools/test-269-recovery.py
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev dwarves libncurses-dev cpio rsync device-tree-compiler gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi time
+      - name: Prepare bounded FullLTO host resources
+        run: |
+          set -eu
+          free -h
+          df -h .
+          swapon --show
+          # Runner-only swap; no target kernel or device setting is changed.
+          available=$(df --output=avail -B1 . | tail -1 | tr -d ' ')
+          if [ "$available" -ge 34359738368 ]; then
+            sudo fallocate -l 12G /mnt/rekernel-lto.swap
+            sudo chmod 600 /mnt/rekernel-lto.swap
+            sudo mkswap /mnt/rekernel-lto.swap
+            sudo swapon /mnt/rekernel-lto.swap
+          else
+            echo "Insufficient workspace reserve for extra swap; keeping existing runner swap."
+          fi
+          free -h
+          swapon --show
       - name: Fetch exact source and candidate matching Clang
         run: |
           set -eu
@@ -41,12 +60,16 @@ jobs:
       - name: Strict configuration and FullLTO compilation
         run: |
           set -o pipefail
+          vmstat 30 > recovery-memory.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true' EXIT
           python3 tools/build-269-recovery.py --source kernel-src --out out-269 --clang-bin toolchain-src/clang-r596125/bin --variant ${{ matrix.variant }} 2>&1 | tee recovery.log
       - name: Collect diagnostic evidence only
         if: always()
         run: |
           mkdir -p recovery-report
           cp recovery.log recovery-report/ 2>/dev/null || true
+          cp recovery-memory.log recovery-report/ 2>/dev/null || true
           for f in Module.symvers System.map include/config/kernel.release; do
             if test -f "out-269/$f"; then cp "out-269/$f" recovery-report/; fi
           done
@@ -54,9 +77,48 @@ jobs:
           if test -f out-269/arch/arm64/boot/Image; then sha256sum out-269/arch/arm64/boot/Image > recovery-report/image.sha256; fi
           if test -d kernel-src/.git; then git -C kernel-src diff --binary > recovery-report/source.patch; fi
           printf '%s\n' 'Recovery diagnostics only. No flash approval; original dirty source and vendor ABI not proven.' > recovery-report/STATUS.txt
+      - name: Preserve successfully compiled binary and build provenance
+        if: success()
+        run: |
+          set -eu
+          cp out-269/arch/arm64/boot/Image recovery-report/Image
+          cp kernel-src/COPYING recovery-report/KERNEL-COPYING
+          cp LICENSE recovery-report/LICENSE
+          git rev-parse HEAD > recovery-report/project-commit.txt
+          git -C kernel-src rev-parse HEAD > recovery-report/donor-commit.txt
+          git -C toolchain-src rev-parse HEAD > recovery-report/toolchain-commit.txt
+          python3 tools/audit-arm64-image.py recovery-report/Image > recovery-report/image-layout.json
+          (cd recovery-report && sha256sum Image Module.symvers System.map resolved.config kernel.release source.patch image-layout.json project-commit.txt donor-commit.txt toolchain-commit.txt KERNEL-COPYING LICENSE > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ingres-269-recovery-${{ matrix.variant }}
           path: recovery-report/
-          retention-days: 7
+          retention-days: 30
+  paired:
+    needs: recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ingres-269-recovery-baseline
+          path: paired-input/baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: ingres-269-recovery-candidate
+          path: paired-input/candidate
+      - name: Independently compare actual same-run binaries and ABI
+        run: |
+          set -eu
+          mkdir -p paired-report
+          python3 tools/compare-269-recovery.py paired-input/baseline paired-input/candidate > paired-report/comparison.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ingres-269-paired-report
+          path: paired-report/
+          retention-days: 30

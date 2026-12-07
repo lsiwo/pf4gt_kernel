@@ -44,7 +44,7 @@
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "5.10.272 ThinLTO candidate and baseline build 47908587464 succeeded; raw Image artifact 16101951107 independently checked in paired CI 47913160035. Full LTO reference build failed previously; flashable ROM-compatible release and hardware validation absent. Prior candidate bootloop reported; 5.10.269 strict recovery lane pending. Strict 5.10.269 attempt 47918258153 rejected mismatched compiler before configuration; corrected AOSP revision pending CI."
+      "evidence": "5.10.272 ThinLTO candidate and baseline build 47908587464 succeeded; raw Image artifact 16101951107 independently checked in paired CI 47913160035. Full LTO reference build failed previously; flashable ROM-compatible release and hardware validation absent. Prior candidate bootloop reported; 5.10.269 strict recovery lane pending. Strict 5.10.269 attempt 47918258153 rejected mismatched compiler before configuration; corrected AOSP revision pending CI. 47920098714 passed exact compiler and 6250-key config, then both runners stopped at FullLTO vmlinux.o exit 143; bounded host retry pending."
     },
     {
       "id": "SAFE-01",
@@ -266,12 +266,17 @@
     {
       "name": "Re:Kernel strict 5.10.269 recovery lane",
       "status": "implemented_pending_ci",
-      "scope": "Exact source commit, full Clang version and all 6250 canonical config keys required; single schedutil implementation edit; no release approval. Initial CI 47918258153 correctly stopped on Clang build 15682573 instead of 15071444. Official AOSP commit 9b144befdfd93b90e02c663504fb9f4b95f9faf8 pinned for retry; no build approval."
+      "scope": "Exact source commit, full Clang version and all 6250 canonical config keys required; single schedutil implementation edit; no release approval. Initial CI 47918258153 correctly stopped on Clang build 15682573 instead of 15071444. Official AOSP commit 9b144befdfd93b90e02c663504fb9f4b95f9faf8 pinned for retry; no build approval. Exact compiler and resolved config passed both jobs in 47920098714; FullLTO link stopped by runner shutdown."
     },
     {
       "name": "Re:Kernel original 5.10.269 local config extraction",
       "status": "ci_passed",
       "scope": "Six local synthetic tests passed and actual supplied boot extracted to exact pinned config hash; 6250 canonical values verified separately. Full config and boot not published; no compilation or release approval. Synthetic extraction CI 47919468389 passed."
+    },
+    {
+      "name": "Re:Kernel FullLTO resource-bounded retry and recovery paired comparison",
+      "status": "implemented_pending_ci",
+      "scope": "One linker thread, optional runner-only swap, resource logging and success-only binary provenance; same-run independent checks of actual configs, headers and exports including additions. No target configuration change or release approval; new comparator untested."
     }
   ]
 }

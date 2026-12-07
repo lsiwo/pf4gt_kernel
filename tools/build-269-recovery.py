@@ -68,7 +68,7 @@ def main():
                CROSS_COMPILE="aarch64-linux-gnu-", CROSS_COMPILE_COMPAT="arm-linux-gnueabi-",
                KCFLAGS="-D__ANDROID_COMMON_KERNEL__",
                KBUILD_BUILD_USER="rekernel", KBUILD_BUILD_HOST="recovery",
-               REKERNEL_REAL_LD=str(clang/"ld.lld"), REKERNEL_LINK_JOBS="2")
+               REKERNEL_REAL_LD=str(clang/"ld.lld"), REKERNEL_LINK_JOBS="1")
     cmd = ["make", "O="+str(out), "-j4", "LD="+str(ROOT/"tools/510-linker.sh")]
     if a.original_config:
         raw = a.original_config.read_bytes()
@@ -91,7 +91,7 @@ def main():
         run("git", "diff", "--check", cwd=src)
     if a.config_only:
         return
-    run(*cmd, "Image", "modules", cwd=src, env=env)
+    run("/usr/bin/time", "-v", *cmd, "Image", "modules", cwd=src, env=env)
     verify_config((out/".config").read_bytes())
     release = (out/"include/config/kernel.release").read_text().strip()
     print("Actual build release:", release)
