@@ -95,3 +95,6 @@ jobs:
 
       - name: Test ReABI paired 5.10 build evidence
         run: python3 tools/test-compare-510-builds.py
+
+      - name: Test ReSense battery telemetry estimate
+        run: python3 tools/test-battery-telemetry.py

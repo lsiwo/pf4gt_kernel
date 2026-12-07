@@ -68,7 +68,7 @@ def main():
                 break
             time.sleep(min(a.interval, max(0, duration - (time.monotonic() - start))))
         print(f"Recorded {count} samples; maximum reported skin temperature {peak:.2f} C")
-        print("Temperature target:", "met" if peak <= 40 else "not met")
+        print("Internal sensor proxy only; external 40 C target is not evaluated.")
         print("Sensor is a proxy; verify with external thermometer. FPS and stability require independent measurement.")
 if __name__ == "__main__":
     main()

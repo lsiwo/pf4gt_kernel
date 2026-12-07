@@ -145,8 +145,13 @@
     },
     {
       "name": "Re:Endurance rare stall and total energy diagnostics",
-      "status": "implemented_pending_ci",
+      "status": "ci_passed",
       "scope": "additional offline numerical metrics and corrected time weighting; no hardware evidence"
+    },
+    {
+      "name": "Re:Sense battery telemetry energy estimator",
+      "status": "implemented_pending_ci",
+      "scope": "battery-gauge offline estimate; no external calibrated energy or surface measurement"
     }
   ]
 }
