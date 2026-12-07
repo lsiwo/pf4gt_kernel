@@ -59,3 +59,12 @@ For a locally obtained, authorized stock or custom `boot.img`, run `python3 tool
 
 ## Downloadable Re:Kernel candidate Image (research only)
 Paired ThinLTO build 47903626436 and comparison 47908307283 completed successfully. These runs retained diagnostic artifacts rather than a downloadable kernel Image. The next successful candidate build now publishes a separate `rekernel-ingres-510-thin-candidate-image-research` artifact containing raw ARM64 Image, configs, Module.symvers, System.map, layout report, source patch, pinned revision records and SHA256SUMS. This is not a boot.img, installer or release package. Verify the exact ROM source/vendor KMI and current boot layout before any device installation. The existing diagnostic artifacts remain separate. No device writes, Full LTO equivalence, root integration or release approval.
+
+## Unified offline R1 preflight
+Use Python 3.11+ on the owner's ADB computer. First obtain a local ROM report (`python3 tools/probe-rom.py ingres-rom-local.json`) and mirror (`python3 tools/mirror-rom-modules.py --probe ingres-rom-local.json --mirror mirror`). Obtain the exact current ROM boot.img from a trusted local backup or ROM package; do not extract or flash partitions using this tool. Download and unpack the candidate research package and the paired report from the same successful run. Then run:
+
+```sh
+python3 tools/preflight-r1.py --package candidate-kernel --comparison paired-report/comparison.json --source-run paired-report/source-run.json --boot boot.img --probe ingres-rom-local.json --mirror mirror > r1-preflight-local.json
+```
+
+This invokes the existing local package, Android boot layout and ROM module checks in one operation. Exit 0 means these limited offline checks passed, 1 means an observed screen did not pass, 2 means invalid/unavailable input or failed verification. It does not authenticate the supplied boot image as currently running, prove complete module coverage or allow flashing. Keep reports and proprietary module copies local. Seven synthetic summary/JSON tests passed locally; full integration and device checks pending. Candidate build 47908587464 is still running at inspection; not restarted.

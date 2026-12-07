@@ -122,3 +122,6 @@ jobs:
 
       - name: Test Android boot image layout screen
         run: python3 tools/test-android-boot.py
+
+      - name: Test offline R1 preflight reporting
+        run: python3 tools/test-preflight-r1.py

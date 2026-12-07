@@ -246,7 +246,12 @@
     {
       "name": "Re:Forge downloaded candidate package consistency",
       "status": "implemented_pending_ci",
-      "scope": "Same-run binary/package checks against raw config, Image and export hashes, exact project commit, and manifest; eight local synthetic tests passed; live artifact verification pending. No boot or release approval."
+      "scope": "Same-run binary/package checks against raw config, Image and export hashes, exact project commit, and manifest; eight local synthetic tests passed; live artifact verification pending. No boot or release approval. Synthetic source checks passed CI 47909527643; historical comparison CI 47909527411 succeeded, no live package yet."
+    },
+    {
+      "name": "Re:Kernel offline R1 preflight",
+      "status": "implemented_pending_ci",
+      "scope": "Combines local package consistency, reference boot layout and observed module files/name coverage; seven local summary/JSON tests passed, full integration and hardware untested; no gate closes."
     }
   ]
 }
