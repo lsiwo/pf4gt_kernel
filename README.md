@@ -55,3 +55,5 @@ GPU and memory audit: [experiments 0003–0004](docs/gpu-memory-audit.md).
 [Linux 6.12 research stack](docs/ingres-612-bringup.md): five pinned repositories and workspace preflight; primary modern bring-up investigation, not a release base.
 
 [6.12 build preparation](docs/ingres-612-build-prep.md): pinned local overlay, preflight and explicit query/build commands; Qualcomm dependency resolution pending.
+
+[DTC candidate audit](docs/ingres-dtc-audit.md): sixth pinned source and native overlay smoke-test CI; Kleaf compatibility unresolved.

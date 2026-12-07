@@ -14,8 +14,11 @@ class Tests(unittest.TestCase):
     def test_overlay(self):
         lock = json.loads(m.LOCK.read_text())
         root = ET.fromstring(m.overlay(lock))
-        self.assertEqual(len(root.findall("project")), 5)
+        self.assertEqual(len(root.findall("project")), 6)
         self.assertEqual(len(root.findall("remove-project")), 2)
+        dtc = root.find("./project[@path='external/qcom-dtc']")
+        self.assertEqual(dtc.get("name"), "LineageOS/android_external_dtc")
+        self.assertEqual(dtc.get("revision"), lock["projects"][-1]["revision"])
         build = root.find("./project[@path='build/kernel']")
         self.assertEqual(len(build.findall("linkfile")), 3)
         self.assertEqual(build.get("revision"), lock["projects"][1]["revision"])

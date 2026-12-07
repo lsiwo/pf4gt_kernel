@@ -1,0 +1,31 @@
+name: Ingres DTC candidate
+on:
+  push:
+    paths:
+      - '.github/workflows/ingres-dtc.yml'
+      - 'sources/ingres-612.lock.json'
+      - 'tools/test-dtc-overlay.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dtc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch exact DTC candidate
+        run: |
+          git init dtc-src
+          git -C dtc-src remote add origin https://github.com/LineageOS/android_external_dtc.git
+          git -C dtc-src fetch --depth=1 origin c1197f56b8f468effbbf5e79feae353c4280e2ea
+          git -C dtc-src checkout --detach FETCH_HEAD
+          test "$(git -C dtc-src rev-parse HEAD)" = c1197f56b8f468effbbf5e79feae353c4280e2ea
+          python3 -c 'import json; assert next(p for p in json.load(open("sources/ingres-612.lock.json"))["projects"] if p["path"]=="external/qcom-dtc")["revision"]=="c1197f56b8f468effbbf5e79feae353c4280e2ea"'
+      - name: Build native host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex pkg-config
+          make -C dtc-src -j2 NO_PYTHON=1 PKG_CONFIG=false dtc fdtoverlaymerge fdtoverlay fdtget
+      - name: Verify actual merge and application semantics
+        run: python3 tools/test-dtc-overlay.py dtc-src

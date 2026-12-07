@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "partial 6.12 research workspace; not a complete or mutually validated manifest; DT path verified in msm_kernel_extensions.bzl",
+  "scope": "partial 6.12 research workspace; not a complete or mutually validated manifest; DTC candidate pinned for experiments",
   "branch": "neo-6.12",
   "version": "6.12.81",
   "ack_branch": "android16-6.12",
@@ -39,10 +39,16 @@
       "repo": "Ingres-lab/kernel_xiaomi_ingres-6.12-devicetrees",
       "revision": "16ca0c2d82133696c3f8afbafa43de1063d3af67",
       "role": "devicetree"
+    },
+    {
+      "path": "external/qcom-dtc",
+      "repo": "LineageOS/android_external_dtc",
+      "revision": "c1197f56b8f468effbbf5e79feae353c4280e2ea",
+      "role": "dtc_candidate"
     }
   ],
   "unresolved": [
-    "pin compatible AOSP/Qualcomm base manifest and all external dependencies including external/qcom-dtc",
+    "pin compatible AOSP/Qualcomm base manifest and remaining external dependencies; validate DTC candidate against Qualcomm Bazel rules and actual device overlays",
     "confirm complete Bazel dependency graph and matching toolchain",
     "reconcile Rust versions using actual build metadata",
     "coherent ROM/device/vendor revisions",

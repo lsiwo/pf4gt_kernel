@@ -32,7 +32,7 @@ def overlay(lock):
         path, repo, revision = (entry[k] for k in ("path", "repo", "revision"))
         if (path in seen or not re.fullmatch(r"[a-zA-Z0-9_./-]+", path)
             or path.startswith("/") or ".." in path.split("/")
-            or not re.fullmatch(r"Ingres-lab/[a-zA-Z0-9_.-]+", repo)
+            or not re.fullmatch(r"(?:Ingres-lab/[a-zA-Z0-9_.-]+|LineageOS/android_external_dtc)", repo)
             or not re.fullmatch(r"[0-9a-f]{40}", revision)):
             raise ValueError("invalid or duplicate project")
         seen.add(path)
@@ -43,7 +43,7 @@ def overlay(lock):
                 ET.SubElement(project, "linkfile", src=src, dest=dest)
     if not {"common", "build/kernel", "vendor/xiaomi/sm8450",
             "vendor/xiaomi/sm8450-modules",
-            "vendor/xiaomi/sm8450-devicetrees"} == seen:
+            "vendor/xiaomi/sm8450-devicetrees", "external/qcom-dtc"} == seen:
         raise ValueError("unexpected project set")
     ET.indent(root, space="  ")
     return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
@@ -52,6 +52,7 @@ def dependencies(root):
     paths = ["tools/bazel", "MODULE.bazel", "WORKSPACE.bzlmod",
              "prebuilts/clang/host/linux-x86/clang-r536225/bin/clang",
              "external/qcom-dtc/libfdt/fdt.h", "external/qcom-dtc/dtc.c",
+             "external/qcom-dtc/fdtoverlaymerge.c",
              "vendor/xiaomi/sm8450-devicetrees/qcom/platform_map.bzl"]
     return [p for p in paths if not (root/p).is_file()]
 
