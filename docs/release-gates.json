@@ -170,8 +170,13 @@
     },
     {
       "name": "Re:Forge isolated ThinLTO build experiment",
+      "status": "ci_passed",
+      "scope": "Only two resolved LTO choice keys may differ; CFI/SCS/SELinux/thermal retained; separate non-release workflow, no equivalence claim; synthetic config guard/source checks CI 47898459333 only; compilation pending"
+    },
+    {
+      "name": "Re:ABI compressed ROM module screen",
       "status": "implemented_pending_ci",
-      "scope": "Only two resolved LTO choice keys may differ; CFI/SCS/SELinux/thermal retained; separate non-release workflow, no equivalence claim"
+      "scope": "SHA256-bound gzip/XZ in-memory decode with stored/decoded and XZ memory bounds; one stream only; zstd unsupported; synthetic tests, no physical evidence"
     }
   ]
 }

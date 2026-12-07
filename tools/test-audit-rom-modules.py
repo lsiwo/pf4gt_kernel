@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 import importlib.util
+import gzip
+import lzma
+from unittest.mock import patch
 import json
 from pathlib import Path
 import tempfile
@@ -60,14 +63,75 @@ class Tests(unittest.TestCase):
         target.write_bytes(self.raw)
         self.path.symlink_to(target)
         self.assertFalse(self.evaluate()["all_observed_files_screened"])
-    def test_compressed_rejected(self):
-        compressed=self.path.with_suffix(".ko.zst")
-        compressed.write_bytes(self.raw)
-        self.payload["module_inventory"]["files"][0]["path"]=self.remote+".zst"
+    def compressed(self, suffix, raw):
+        remote = self.remote + suffix
+        (self.root / remote.lstrip("/")).write_bytes(raw)
+        self.payload["module_inventory"]["files"][0].update(path=remote, sha256=m.digest(raw))
         self.seal()
-        r=self.evaluate()
+        return self.evaluate()
+
+    def test_compressed_rejected(self):
+        r=self.compressed(".zst", self.raw)
         self.assertTrue(r["modules"][0]["hash_matched"])
         self.assertFalse(r["all_observed_files_screened"])
+
+    def test_gzip(self):
+        r=self.compressed(".gz", gzip.compress(self.raw))
+        row=r["modules"][0]
+        self.assertTrue(r["all_observed_files_screened"])
+        self.assertEqual(row["compression"], "gzip")
+        self.assertEqual(row["decoded_sha256"], m.digest(self.raw))
+        self.assertEqual(row["decoded_bytes"], len(self.raw))
+
+    def test_xz(self):
+        r=self.compressed(".xz", lzma.compress(self.raw))
+        self.assertTrue(r["all_observed_files_screened"])
+        self.assertEqual(r["modules"][0]["compression"], "xz")
+
+    def test_truncated(self):
+        for suffix, pack in ((".gz", gzip.compress), (".xz", lzma.compress)):
+            with self.subTest(suffix=suffix):
+                r=self.compressed(suffix, pack(self.raw)[:-1])
+                self.assertTrue(r["modules"][0]["hash_matched"])
+                self.assertFalse(r["all_observed_files_screened"])
+
+    def test_trailing_and_concatenated(self):
+        for suffix, pack in ((".gz", gzip.compress), (".xz", lzma.compress)):
+            for extra in (b"tail", pack(self.raw)):
+                with self.subTest(suffix=suffix, size=len(extra)):
+                    self.assertFalse(self.compressed(suffix, pack(self.raw)+extra)["all_observed_files_screened"])
+
+    def test_bounded_output(self):
+        for suffix, pack in ((".gz", gzip.compress), (".xz", lzma.compress)):
+            raw=pack(bytes(8192))
+            with self.subTest(suffix=suffix), patch.object(m, "MAX_MODULE", 1024):
+                self.assertLess(len(raw), m.MAX_MODULE)
+                with self.assertRaises(ValueError): m.unpack_module("foo.ko"+suffix, raw)
+
+    def test_xz_memory_limit(self):
+        raw=lzma.compress(self.raw)
+        with patch.object(m, "XZ_MEMORY_LIMIT", 1024):
+            with self.assertRaises(ValueError): m.unpack_module("foo.ko.xz", raw)
+
+    def test_wrong_magic(self):
+        for suffix in (".gz", ".xz"):
+            self.assertFalse(self.compressed(suffix, self.raw)["all_observed_files_screened"])
+
+    def test_decoded_not_elf(self):
+        self.assertFalse(self.compressed(".gz", gzip.compress(b"not elf"))["all_observed_files_screened"])
+
+    def test_compressed_hash_is_stored_hash(self):
+        raw=gzip.compress(self.raw)
+        self.compressed(".gz", raw)
+        self.payload["module_inventory"]["files"][0]["sha256"]=m.digest(self.raw)
+        self.seal()
+        self.assertFalse(self.evaluate()["modules"][0]["hash_matched"])
+
+    def test_compressed_crc_difference(self):
+        self.table=self.table.replace(b"0x00000002",b"0x00000003")
+        r=self.compressed(".xz",lzma.compress(self.raw))
+        self.assertTrue(r["modules"][0]["hash_matched"])
+        self.assertEqual(r["modules"][0]["errors"][0]["reason"],"crc_mismatch")
     def test_unknown_hash(self):
         self.payload["module_inventory"]["files"][0]["sha256"]=None
         self.seal()

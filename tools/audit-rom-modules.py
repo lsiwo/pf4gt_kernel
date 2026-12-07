@@ -5,6 +5,8 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import lzma
+import zlib
 from pathlib import Path, PurePosixPath
 import re
 import struct
@@ -19,6 +21,7 @@ crc = load("audit-612-crc")
 sym = load("compare-symvers")
 probe = load("probe-rom")
 MAX_MODULE = 64 * 1024 * 1024
+XZ_MEMORY_LIMIT = 128 * 1024 * 1024
 
 def require(ok, message):
     if not ok:
@@ -71,6 +74,34 @@ def local_bytes(root, remote):
     require(0<len(raw)<=MAX_MODULE,"module size outside diagnostic limit")
     return raw
 
+def unpack_module(remote, raw):
+    """Decode exactly one complete member, after checking the on-device hash.
+    No subprocesses, temporary files, or unbounded decompression.
+    """
+    require(0 < len(raw) <= MAX_MODULE, "stored module outside diagnostic limit")
+    if remote.endswith(".ko"):
+        return "none", raw
+    try:
+        if remote.endswith(".ko.gz"):
+            require(raw.startswith(b"\x1f\x8b"), "invalid gzip header")
+            decoder = zlib.decompressobj(wbits=16 + zlib.MAX_WBITS)
+            data = decoder.decompress(raw, MAX_MODULE + 1)
+            require(not decoder.unconsumed_tail, "gzip exceeds output limit")
+            kind = "gzip"
+        elif remote.endswith(".ko.xz"):
+            require(raw.startswith(b"\xfd7zXZ\x00"), "invalid XZ header")
+            decoder = lzma.LZMADecompressor(format=lzma.FORMAT_XZ, memlimit=XZ_MEMORY_LIMIT)
+            data = decoder.decompress(raw, max_length=MAX_MODULE + 1)
+            kind = "xz"
+        else:
+            raise ValueError("unsupported module compression (only gzip and XZ)")
+        require(0 < len(data) <= MAX_MODULE, "decoded module outside diagnostic limit")
+        require(decoder.eof and not decoder.unused_data,
+                "incomplete, concatenated or trailing compressed stream")
+        return kind, data
+    except (zlib.error, lzma.LZMAError) as exc:
+        raise ValueError("invalid or resource-limited compressed module: " + str(exc)) from exc
+
 def evaluate(report, root, table):
     require(root.is_dir() and not root.is_symlink(),"invalid local mirror")
     root=root.resolve()
@@ -87,13 +118,15 @@ def evaluate(report, root, table):
             raw=local_bytes(root,remote)
             require(digest(raw)==h,"local module differs from observed hash")
             row["hash_matched"]=True
-            require(remote.endswith(".ko"),"compressed module inspection unsupported")
-            parts=crc.sections(raw)
+            kind, decoded = unpack_module(remote, raw)
+            row.update(compression=kind, stored_bytes=len(raw), decoded_bytes=len(decoded),
+                       decoded_sha256=digest(decoded))
+            parts=crc.sections(decoded)
             require("__versions" in parts and not
                     {"__version_ext_crcs","__version_ext_names"} & parts.keys(),
                     "expected basic 5.10 MODVERSIONS")
             records=crc.version_records(parts)
-            imports=crc.undefined_symbols(raw)
+            imports=crc.undefined_symbols(decoded)
             errors,warnings=crc.compare_imports(imports,records,exports)
             row.update(recorded_symbols=len(records),undefined_symbols=len(imports),
                        errors=crc.compare(records,exports)+errors,warnings=warnings)
