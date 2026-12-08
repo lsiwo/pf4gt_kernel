@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 ROOT=Path(__file__).resolve().parents[2]
 LOCK=json.loads((ROOT/"reos/bsp/modules.lock.json").read_text())
@@ -123,6 +124,84 @@ def wlan_inventory(mods,profiles):
                        "requires_isolated_build":True,"compiled":False})
     return result
 
+def wlan_arguments(name,path):
+    require(name in ("qca6490","qca6750"),"invalid WLAN chipset")
+    return ["WLAN_ROOT="+str(path),"WLAN_PROFILE="+name,
+            "DYNAMIC_SINGLE_CHIP="+name,"MODNAME=qca_cld3_"+name,
+            "DEVNAME="+name,"WLAN_CTRL_NAME=wlan","CONFIG_QCA_CLD_WLAN=m"]
+
+def verify_wlan_checkout(root,profiles,settings):
+    require(settings["links"]=={"api":"../fw-api","cmn":"../qca-wifi-host-cmn"}
+            and settings["providers"]==["ipa"],"unexpected WLAN build settings")
+    inventory=wlan_inventory(root,profiles)
+    base=root/"qcom/opensource/wlan/qcacld-3.0"
+    for name,target in settings["links"].items():
+        p=base/name
+        require(p.is_symlink() and os.readlink(p)==target and p.resolve()==(base/target).resolve()
+                and p.resolve().is_relative_to(root.resolve()) and p.is_dir(),"WLAN sibling link mismatch")
+    config=base/"configs/default_defconfig"
+    require(config.is_file() and not config.is_symlink() and 0<config.stat().st_size<=1024*1024,"missing WLAN common config")
+    raw=config.read_bytes()
+    oid=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+    require(oid==settings["default_config_blob"],"WLAN common config identity mismatch")
+    return inventory
+
+def compile_wlan(mods,src,out,env,report,table,release,providers):
+    profiles=LOCK["wlan_profiles_research"]
+    settings=LOCK["wlan_build"]
+    inventory=verify_wlan_checkout(mods,profiles,settings)
+    for row in inventory:
+        row["passed"]=False
+        name=row["profile"]
+        try:
+            deps=settings["providers"]
+            require(all(d in providers for d in deps),"required WLAN provider has not passed")
+            for d in deps:
+                require(providers[d]["path"].read_bytes()==providers[d]["table"],"WLAN provider changed")
+            effective,added=combined_exports(table,[(providers[d]["table"],providers[d]["owner"]) for d in deps])
+            with tempfile.TemporaryDirectory(prefix="reos-wlan-"+name+"-",dir=mods.parent) as tmp:
+                checkout=Path(tmp)/"source"
+                # A fresh checkout of only the WLAN subtree; never copy generated objects.
+                with (report/("wlan-"+name+".log")).open("w") as log:
+                    def run(args,**kw):
+                        subprocess.run(args,stdout=log,stderr=subprocess.STDOUT,check=True,**kw)
+                    run(["git","clone","--shared","--no-checkout","--",str(mods),str(checkout)])
+                    run(["git","-C",str(checkout),"sparse-checkout","set","--cone","qcom/opensource/wlan"])
+                    run(["git","-C",str(checkout),"checkout","--detach",LOCK["source_commit"]])
+                    require(git(checkout,"rev-parse","HEAD")==LOCK["source_commit"]
+                            and not git(checkout,"status","--porcelain"),"wrong or dirty isolated WLAN source")
+                    verify_wlan_checkout(checkout,profiles,settings)
+                    path=checkout/"qcom/opensource/wlan/qcacld-3.0"
+                    require(not any((path.parent).rglob("*.ko")) and not (path/"Module.symvers").exists(),
+                            "prebuilt WLAN output in isolated checkout")
+                    args=wlan_arguments(name,path)
+                    args+=["KBUILD_EXTRA_SYMBOLS="+" ".join(str(providers[d]["path"]) for d in deps)]
+                    run(["make","-C",str(src),"O="+str(out),"-j3","LD="+str(ROOT/"tools/510-linker.sh"),
+                         "M="+str(path),*args,"modules"],env=env)
+                row["compiled"]=True
+                outputs=module_outputs(path,[row["output"]])
+                names=[audit.module_metadata(p.read_bytes())["name"] for p in outputs.values()]
+                require(len(set(names))==len(names),"duplicate WLAN module identity")
+                expected=audit.module_metadata(outputs[row["output"]].read_bytes())["name"]
+                require(expected.replace("-","_")=="qca_cld3_"+name,"WLAN module identity mismatch")
+                symvers=path/"Module.symvers"
+                require(symvers.is_file() and not symvers.is_symlink() and symvers.stat().st_size<=16*1024*1024,
+                        "missing WLAN symbol table")
+                own=symvers.read_bytes()
+                merged,n=combined_exports(effective,[(own,names)]) if own.strip() else (effective,0)
+                entries=[{"file":str(p.relative_to(path)),**screen(p.read_bytes(),merged,release)}
+                         for p in outputs.values()]
+                require(symvers.read_bytes()==own,"WLAN symbol table changed")
+                for d in deps:
+                    require(providers[d]["path"].read_bytes()==providers[d]["table"],"WLAN provider changed after build")
+                row.update({"modules":entries,"provider_exports_available":added,"own_exports":n,
+                            "symvers_sha256":hashlib.sha256(own).hexdigest(),
+                            "passed":all(x["passed"] for x in entries)})
+        except (OSError,ValueError,subprocess.CalledProcessError) as e:
+            row["error"]=str(e)
+        # Temporary checkout removed before the next profile starts.
+    return inventory
+
 def screen(raw,table,release):
     exports=audit.sym.parse(table)
     for row in exports.values(): row["crc"]=int(row["crc"],16)
@@ -157,7 +236,7 @@ def main():
     require(git(mods,"rev-parse","HEAD")==LOCK["source_commit"] and not git(mods,"status","--porcelain"),"wrong or dirty module source")
     require(mods==src.parent/"sm8450-modules","IPA Kbuild requires exact sibling sm8450-modules")
     specs=dependency_order(LOCK["modules"])
-    wlan=wlan_inventory(mods,LOCK["wlan_profiles_research"])
+    verify_wlan_checkout(mods,LOCK["wlan_profiles_research"],LOCK["wlan_build"])
     compiler=subprocess.check_output([str(clang/"clang"),"--version"],text=True).splitlines()[0]
     require(compiler==KLOCK["clang_version_text"],"wrong compiler")
     recovery.verify_config((out/".config").read_bytes())
@@ -236,11 +315,12 @@ def main():
             row["passed"]=False
             row["error"]=str(e)
         rows.append(row)
+    wlan=compile_wlan(mods,src,out,env,report,table,release,providers)
     recovery.verify_config((out/".config").read_bytes())
     require((out/"Module.symvers").read_bytes()==table,"kernel export table changed")
     result={"schema":1,"kernel_release":release,"kernel_source":LOCK["kernel_source_commit"],"module_source":LOCK["source_commit"],
             "symvers_sha256":hashlib.sha256(table).hexdigest(),"modules":rows,"wlan_profiles":wlan,
-            "all_screened":all(x["passed"] for x in rows),"release_ready":False,
+            "all_screened":all(x["passed"] for x in rows+wlan),"release_ready":False,
             "scope":LOCK["scope"]}
     (report/"modules.json").write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(result,indent=2))

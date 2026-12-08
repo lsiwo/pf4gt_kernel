@@ -80,4 +80,37 @@ class Tests(unittest.TestCase):
             self.assertEqual(len(m.wlan_inventory(root,profiles)),2)
             (base/profiles[0]["config"]).write_bytes(b"bad")
             with self.assertRaisesRegex(ValueError,"identity"): m.wlan_inventory(root,profiles)
+    def test_wlan_arguments(self):
+        for name in ("qca6490","qca6750"):
+            args=m.wlan_arguments(name,Path("/isolated/wlan"))
+            self.assertIn("WLAN_PROFILE="+name,args)
+            self.assertIn("DYNAMIC_SINGLE_CHIP="+name,args)
+            self.assertIn("MODNAME=qca_cld3_"+name,args)
+            self.assertIn("WLAN_ROOT=/isolated/wlan",args)
+        with self.assertRaisesRegex(ValueError,"chipset"): m.wlan_arguments("unknown",Path("/wlan"))
+    def test_wlan_checkout(self):
+        import copy
+        import hashlib
+        def oid(raw): return hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            base=root/"qcom/opensource/wlan/qcacld-3.0"
+            (base/"configs").mkdir(parents=True)
+            profiles=copy.deepcopy(m.LOCK["wlan_profiles_research"])
+            settings=copy.deepcopy(m.LOCK["wlan_build"])
+            for p in profiles:
+                raw=("CONFIG_CNSS_"+p["profile"].upper()+" := y\n").encode()
+                (base/p["config"]).write_bytes(raw)
+                (base/p["alias"]).symlink_to(".")
+                p["config_blob"]=oid(raw)
+            for name,target in settings["links"].items():
+                (base/target).mkdir()
+                (base/name).symlink_to(target)
+            raw=b"# synthetic common config\n"
+            (base/"configs/default_defconfig").write_bytes(raw)
+            settings["default_config_blob"]=oid(raw)
+            self.assertEqual(len(m.verify_wlan_checkout(root,profiles,settings)),2)
+            (base/"cmn").unlink()
+            (base/"cmn").symlink_to(".")
+            with self.assertRaisesRegex(ValueError,"sibling link"): m.verify_wlan_checkout(root,profiles,settings)
 if __name__=="__main__": unittest.main()

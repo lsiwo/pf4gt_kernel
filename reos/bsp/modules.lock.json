@@ -241,5 +241,16 @@
       "config_blob": "1c023351faa2c0e25fa8b4bd7ff23088bdf8a4be",
       "output": "qca_cld3_qca6750.ko"
     }
-  ]
+  ],
+  "wlan_build": {
+    "default_config_blob": "ab3833a762ed5f1d60f23b3d5940ad7d8153f682",
+    "providers": [
+      "ipa"
+    ],
+    "links": {
+      "api": "../fw-api",
+      "cmn": "../qca-wifi-host-cmn"
+    },
+    "scope": "Separate sparse checkouts; same kernel and verified IPA exports, no runtime or firmware qualification."
+  }
 }
