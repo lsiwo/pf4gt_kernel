@@ -6,8 +6,12 @@ import json
 from pathlib import Path
 import shutil
 import sys
+import importlib.util
 
 LOCK = Path(__file__).with_name("sources.lock.json")
+_safety_spec = importlib.util.spec_from_file_location("release_safety", LOCK.with_name("release_safety.py"))
+release_safety = importlib.util.module_from_spec(_safety_spec)
+_safety_spec.loader.exec_module(release_safety)
 MIN_DISK = 400_000_000_000
 RECOMMENDED_RAM = 64_000_000_000
 
@@ -26,7 +30,10 @@ def report(root, disk_free, ram_bytes, lock):
                      "Lineage-specific BSP and kernel build rules not ported",
                      "ReKernel external module and DT/DTBO integration not verified",
                      "Vendor provenance, VINTF, SELinux, AVB and hardware qualification pending"])
-    return {"schema":1,"target":lock["target"],"disk_free_bytes":disk_free,"ram_bytes":ram_bytes,
+    safety = release_safety.inspect(root)
+    if safety["findings"]:
+        blockers.append("Board source safety findings: review AVB, vendor identity and configuration before release")
+    return {"schema":1,"safety":safety,"target":lock["target"],"disk_free_bytes":disk_free,"ram_bytes":ram_bytes,
             "missing_paths":missing,"blockers":blockers,"build_ready":False,"release_ready":False}
 
 def main():
