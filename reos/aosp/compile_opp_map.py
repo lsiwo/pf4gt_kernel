@@ -13,6 +13,7 @@ spec=importlib.util.spec_from_file_location("audit_power",ROOT/"audit_power_doma
 audit=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(audit)
 GROUPS={(0,1,2,3):"little",(4,5,6):"mid",(7,):"prime"}
+DDR_LOCK=json.loads((ROOT/"ddr-reference.json").read_text())
 def require(ok,msg):
     if not ok: raise ValueError(msg)
 def digest(value):
@@ -31,6 +32,29 @@ def domain(values,lower,upper,maximum):
     allowed=[i for i,f in enumerate(freq) if lo<=f<=hi]
     require(bool(allowed),"no reported OPP within observed limits")
     return freq,allowed
+def ddr_map(samples):
+    observed=[s["observations"].get("ddr") for s in samples]
+    if all(not x or all(v is None for v in x.values()) for x in observed):
+        return {"status":"unobserved","reason":"DDR provider inaccessible or absent"}
+    stable=None
+    common=None
+    for v in observed:
+        require(isinstance(v,dict) and set(v)=={"available_frequencies","hw_min_freq","hw_max_freq","cur_freq"},"incomplete DDR provider observation")
+        require(all(x is not None for x in v.values()),"unavailable DDR provider value")
+        f,a=domain(v["available_frequencies"],v["hw_min_freq"],v["hw_max_freq"],10_000_000)
+        require(set(f).issubset(DDR_LOCK["donor_ddr_table"]),"DDR vote table differs from pinned donor")
+        # Zero is possible when there is no active vote. The maximum vote need not be an OPP.
+        cur=v["cur_freq"]
+        require(isinstance(cur,list) and len(cur)==1 and type(cur[0]) is int and 0<=cur[0]<=10_000_000,"invalid DDR current vote")
+        if stable is None: stable=f; common=set(a)
+        else:
+            require(stable==f,"DDR vote table changed")
+            common.intersection_update(a)
+    require(bool(common),"no common DDR hardware bounds")
+    return {"status":"observed_donor_subset","provider":DDR_LOCK["provider"],"unit":DDR_LOCK["unit"],
+            "vote_levels":stable,"common_hardware_indices":sorted(common),
+            "dynamic_thermal_bounds_verified":False,"physical_dram_clock_verified":False}
+
 def compile_map(report,reference):
     require(report.get("schema")==1 and report.get("device")=="ingres","wrong report/device")
     payload=report["evidence"]
@@ -72,13 +96,15 @@ def compile_map(report,reference):
             for key in common: common[key]&=allowed[key]
     require(all(common.values()),"no common observed frequency bounds")
     # Use full SHA-256 identity. No mapping to voltage, and no write authority.
-    revision=digest({"identity":identity,"frequency_hz":stable})
+    ddr=ddr_map(samples)
+    revision=digest({"identity":identity,"frequency_hz":stable,"ddr_provider":ddr.get("provider"),"ddr_vote_levels":ddr.get("vote_levels")})
     return {"schema":1,"device":"ingres","opp_map_revision":revision,"identity":identity,
             "source_evidence_sha256":report["evidence_sha256"],"frequency_hz":stable,
             "common_observed_indices":{k:sorted(v) for k,v in common.items()},
-            "ddr":{"status":"unobserved","reason":"DDR bandwidth/frequency mapping requires its own live provider evidence"},
+            "ddr":ddr,
+            "five_domain_map_observed":ddr["status"]=="observed_donor_subset",
             "five_domain_ready":False,"hardware_write_allowed":False,"release_ready":False,
-            "scope":"Offline CPU/GPU mapping only; common indices reflect past observed limits, not safe present constraints or qualified OPP voltages."}
+            "scope":"Offline CPU/GPU and optional DDR vote mapping; past bounds are not safe current constraints or qualified voltages. DDR hardware bounds do not establish thermal limits."}
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("report",type=Path)

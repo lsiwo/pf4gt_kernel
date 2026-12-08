@@ -20,6 +20,13 @@ class Tests(unittest.TestCase):
     def test_exact(self):
         r=m.parse(fixture())
         self.assertEqual(m.comparison(r,REF)["comparison"]["gpu_status"],"exact_base_set")
+    def test_ddr_provider(self):
+        prefix="DDR\t/sys/devices/system/cpu/bus_dcvs/DDR/"
+        extra="\n".join(prefix+k+"\t"+v for k,v in [("available_frequencies","547000 768000"),("hw_min_freq","547000"),("hw_max_freq","768000"),("cur_freq","0")])
+        r=m.parse(fixture()+"\n"+extra)
+        self.assertEqual(r["ddr"]["cur_freq"],[0])
+    def test_ddr_partial(self):
+        with self.assertRaisesRegex(ValueError,"incomplete DDR"): m.parse(fixture()+"\nDDR\t/sys/devices/system/cpu/bus_dcvs/DDR/cur_freq\t0")
     def test_raw_thermal(self):
         self.assertEqual(m.parse(fixture())["thermal"][0]["temp"],42500)
     def test_unavailable(self):

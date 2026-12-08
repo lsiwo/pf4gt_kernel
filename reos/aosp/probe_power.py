@@ -35,6 +35,10 @@ g=/sys/class/kgsl/kgsl-3d0
 for f in gpu_available_frequencies gpuclk min_gpuclk max_gpuclk gpubusy; do
     emit GPU "$g/$f"
 done
+d=/sys/devices/system/cpu/bus_dcvs/DDR
+for f in available_frequencies hw_min_freq hw_max_freq cur_freq; do
+    emit DDR "$d/$f"
+done
 for p in /sys/class/thermal/thermal_zone*; do
     [ -d "$p" ] || continue
     emit THERMAL "$p/type"
@@ -43,6 +47,7 @@ done
 """
 CPU=re.compile(r"/sys/devices/system/cpu/cpufreq/policy([0-7])/(related_cpus|scaling_available_frequencies|scaling_cur_freq|scaling_min_freq|scaling_max_freq)")
 GPU=re.compile(r"/sys/class/kgsl/kgsl-3d0/(gpu_available_frequencies|gpuclk|min_gpuclk|max_gpuclk|gpubusy)")
+DDR=re.compile(r"/sys/devices/system/cpu/bus_dcvs/DDR/(available_frequencies|hw_min_freq|hw_max_freq|cur_freq)")
 THERMAL=re.compile(r"/sys/class/thermal/thermal_zone([0-9]{1,3})/(type|temp)")
 
 def require(ok,msg):
@@ -58,6 +63,7 @@ def parse(raw):
     cpus={}
     gpu={}
     thermal={}
+    ddr={}
     seen=set()
     for line in raw.splitlines():
         p=line.split("\t")
@@ -65,7 +71,7 @@ def parse(raw):
         kind,path,value=p
         require(path not in seen,"duplicate observation")
         seen.add(path)
-        regex={"CPU":CPU,"GPU":GPU,"THERMAL":THERMAL}.get(kind)
+        regex={"CPU":CPU,"GPU":GPU,"DDR":DDR,"THERMAL":THERMAL}.get(kind)
         match=regex.fullmatch(path) if regex else None
         require(match is not None,"unexpected sysfs path")
         if kind=="CPU":
@@ -75,6 +81,9 @@ def parse(raw):
         elif kind=="GPU":
             key=match.group(1)
             gpu[key]=None if value=="unavailable" else nums(value,128 if key=="gpu_available_frequencies" else 2 if key=="gpubusy" else 1,10**15 if key=="gpubusy" else 2_000_000_000)
+        elif kind=="DDR":
+            key=match.group(1)
+            ddr[key]=None if value=="unavailable" else nums(value,128 if key=="available_frequencies" else 1,10_000_000)
         else:
             ident,key=match.groups()
             target=thermal.setdefault(int(ident),{})
@@ -90,7 +99,8 @@ def parse(raw):
     require(set(gpu)=={"gpu_available_frequencies","gpuclk","min_gpuclk","max_gpuclk","gpubusy"},"incomplete GPU records")
     require(all(set(v)=={"related_cpus","scaling_available_frequencies","scaling_cur_freq","scaling_min_freq","scaling_max_freq"} for v in cpus.values()),"incomplete CPU records")
     require(all(set(v)=={"type","temp"} for v in thermal.values()),"incomplete thermal records")
-    return {"cpu":cpus,"gpu":gpu,"thermal":thermal}
+    require(not ddr or set(ddr)=={"available_frequencies","hw_min_freq","hw_max_freq","cur_freq"},"incomplete DDR records")
+    return {"cpu":cpus,"gpu":gpu,"thermal":thermal,"ddr":ddr or None}
 
 def comparison(sample,reference):
     snapshot={"device":"ingres","cpu_policies":[{"related_cpus":v["related_cpus"],"available_khz":v["scaling_available_frequencies"]} for v in sample["cpu"].values()],"gpu_available_hz":sample["gpu"]["gpu_available_frequencies"]}

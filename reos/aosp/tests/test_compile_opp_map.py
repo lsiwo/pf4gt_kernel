@@ -50,6 +50,33 @@ class Tests(unittest.TestCase):
         self.sample(0)["cpu"]["0"]["scaling_max_freq"]=[300000]
         self.sample(1)["cpu"]["0"]["scaling_min_freq"]=[1000000]
         with self.assertRaisesRegex(ValueError,"common"): self.compile()
+    def with_ddr(self):
+        for i in range(3):
+            self.sample(i)["ddr"]={"available_frequencies":[547000,768000,1555000],
+                "hw_min_freq":[547000],"hw_max_freq":[1555000],"cur_freq":[768000]}
+    def test_ddr_map(self):
+        self.with_ddr()
+        r=self.compile()
+        self.assertTrue(r["five_domain_map_observed"])
+        self.assertFalse(r["five_domain_ready"])
+        self.assertEqual(r["ddr"]["vote_levels"],[547000,768000,1555000])
+        self.assertFalse(r["ddr"]["dynamic_thermal_bounds_verified"])
+    def test_ddr_wrong_table(self):
+        self.with_ddr()
+        self.sample(1)["ddr"]["available_frequencies"]=[547000,999000]
+        with self.assertRaisesRegex(ValueError,"differs"): self.compile()
+    def test_ddr_missing(self):
+        self.with_ddr()
+        self.sample(1)["ddr"]=None
+        with self.assertRaisesRegex(ValueError,"incomplete DDR"): self.compile()
+    def test_ddr_changed(self):
+        self.with_ddr()
+        self.sample(1)["ddr"]["available_frequencies"]=[547000,768000]
+        with self.assertRaisesRegex(ValueError,"changed"): self.compile()
+    def test_ddr_zero_vote(self):
+        self.with_ddr()
+        self.sample(1)["ddr"]["cur_freq"]=[0]
+        self.assertTrue(self.compile()["five_domain_map_observed"])
     def test_identity_changes_revision(self):
         a=self.compile()["opp_map_revision"]
         self.r["evidence"]["identity"]["kernel_release"]="different"
