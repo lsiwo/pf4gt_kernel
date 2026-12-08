@@ -127,4 +127,14 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"preimage"): m.transform_donor(b"bad\n",edit)
         edit["replacements"]=[["absent","new"]]
         with self.assertRaisesRegex(ValueError,"anchor"): m.transform_donor(raw,edit)
+    def test_rmnet_private_flag_contract(self):
+        import json
+        lock=json.loads((m.ROOT/"reos/bsp/driver-fixes.json").read_text())
+        e=next(e for e in lock["edits"] if e["path"].endswith("/rmnet_private.h"))
+        new="".join(pair[1] for pair in e["replacements"])
+        self.assertIn("#include <linux/if_link.h>",new)
+        self.assertIn("#undef RMNET_FLAGS_INGRESS_MAP_CKSUMV5",new)
+        self.assertIn("RMNET_FLAGS_INGRESS_MAP_CKSUMV5         BIT(5)",new)
+        self.assertIn("RMNET_FLAGS_INGRESS_COALESCE            BIT(4)",new)
+        self.assertIn("!= (1U << 4)",new)
 if __name__=="__main__": unittest.main()

@@ -39,9 +39,12 @@ def transform_donor(raw,edit):
         raw=raw.replace(a,b,1)
     return raw
 
-def apply_driver_fixes(mods):
+def apply_driver_fixes(mods,src):
     lock=json.loads((ROOT/"reos/bsp/driver-fixes.json").read_text())
     require(lock["schema"]==1 and lock["source_commit"]==LOCK["source_commit"],"driver fix revision mismatch")
+    uapi=src/"include/uapi/linux/if_link.h"
+    require(git(src,"rev-parse","HEAD:include/uapi/linux/if_link.h")=="c0190ac8a37093d57474f8a7ac6fb09dc8d7d69d"
+            and not git(src,"diff","HEAD","--","include/uapi/linux/if_link.h"),"RMNET public UAPI identity mismatch")
     prepared=[]
     for edit in lock["edits"]:
         path=mods/edit["path"]
@@ -306,7 +309,7 @@ def main():
              KCFLAGS="-D__ANDROID_COMMON_KERNEL__",KBUILD_BUILD_USER="rekernel",KBUILD_BUILD_HOST="recovery",
              REKERNEL_REAL_LD=str(clang/"ld.lld"),REKERNEL_LINK_JOBS="1")
     report.mkdir(parents=True,exist_ok=True)
-    driver_fixes=apply_driver_fixes(mods)
+    driver_fixes=apply_driver_fixes(mods,src)
     in_tree=verify_in_tree(src,out,table,release,LOCK["in_tree_modules"])
     rows=[]
     providers={}
@@ -381,6 +384,18 @@ def main():
             "symvers_sha256":hashlib.sha256(table).hexdigest(),"driver_fixes":driver_fixes,"modules":rows,"wlan_profiles":wlan,"in_tree_modules":in_tree,
             "all_screened":all(x["passed"] for x in rows+wlan+in_tree),"release_ready":False,
             "scope":LOCK["scope"]}
+    # Keep a bounded, actionable diagnostic excerpt in CI logs as well as the full artifact.
+    for row in rows+wlan:
+        if row["passed"]: continue
+        name=row.get("id","wlan-"+row.get("profile","unknown"))
+        log=report/(name+".log")
+        if log.is_file():
+            with log.open("rb") as f:
+                f.seek(max(0,log.stat().st_size-65536))
+                tail=f.read().decode("utf-8",errors="replace").splitlines()
+            hits=[l for l in tail if re.search(r"error:|undefined!|fatal error|modpost:",l,re.I)]
+            print("FAILED "+name+" (bounded log excerpt):")
+            print("\n".join((hits or tail[-12:])[-20:]))
     (report/"modules.json").write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(result,indent=2))
     return 0 if result["all_screened"] else 1
