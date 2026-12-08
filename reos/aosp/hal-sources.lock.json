@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "reference_manifest": {
+    "repository": "LineageOS/android",
+    "revision": "a2588e74e8b9ccff8f84b4eba5da407e2f7c93a5",
+    "path": "snippets/lineage.xml"
+  },
+  "projects": [
+    {
+      "path": "hardware/lineage/interfaces",
+      "repository": "LineageOS/android_hardware_lineage_interfaces",
+      "branch": "lineage-24.0",
+      "revision": "35a8a23815eb3fdca81714208211ed6bd133c1ea"
+    },
+    {
+      "path": "hardware/qcom-caf/common",
+      "repository": "LineageOS/android_hardware_qcom-caf_common",
+      "branch": "lineage-24.0",
+      "revision": "4c13a7e651086fc4332a609cff64d2af3d4e60fd"
+    },
+    {
+      "path": "hardware/qcom-caf/sm8450/audio/agm",
+      "repository": "LineageOS/android_vendor_qcom_opensource_agm",
+      "branch": "lineage-24.0-caf-sm8450",
+      "revision": "35c3491ff5566de4f60a64ad47e74fb39cd192e0"
+    },
+    {
+      "path": "hardware/qcom-caf/sm8450/audio/graphservices",
+      "repository": "LineageOS/android_vendor_qcom_opensource_audioreach-graphservices",
+      "branch": "lineage-24.0-caf-sm8450",
+      "revision": "75d5e460413cad62a53f4621f9d9bd04ab664afd"
+    },
+    {
+      "path": "hardware/qcom-caf/sm8450/audio/pal",
+      "repository": "LineageOS/android_vendor_qcom_opensource_arpal-lx",
+      "branch": "lineage-24.0-caf-sm8450",
+      "revision": "2b80768e69510139ecd3cbb69b61c7414e3cc0ff"
+    },
+    {
+      "path": "hardware/qcom-caf/sm8450/audio/primary-hal",
+      "repository": "LineageOS/android_hardware_qcom_audio-ar",
+      "branch": "lineage-24.0-caf-sm8450",
+      "revision": "25c64ed45218ef124659047b441167051cb0cf5c"
+    },
+    {
+      "path": "hardware/qcom-caf/sm8450/data-ipa-cfg-mgr",
+      "repository": "LineageOS/android_vendor_qcom_opensource_data-ipa-cfg-mgr",
+      "branch": "lineage-24.0-caf-sm8450",
+      "revision": "a17b3e29dcbef0ebf49cbd8e9e5f5eda1e2bc72c"
+    },
+    {
+      "path": "hardware/qcom-caf/sm8450/display",
+      "repository": "LineageOS/android_hardware_qcom_display",
+      "branch": "lineage-24.0-caf-sm8450",
+      "revision": "7739fa5002a4d8abc6a56f127a997e557a71b17e"
+    },
+    {
+      "path": "hardware/qcom-caf/wlan",
+      "repository": "LineageOS/android_hardware_qcom_wlan",
+      "branch": "lineage-24.0-caf",
+      "revision": "fdffc7b6c9bf385f529182f61be3fa46c5304731"
+    },
+    {
+      "path": "vendor/qcom/opensource/commonsys-intf/audio",
+      "repository": "LineageOS/android_vendor_qcom_opensource_audio-commonsys-intf",
+      "branch": "lineage-24.0",
+      "revision": "50598b206c44cf5366dc6b00cb7173c616f233ec"
+    },
+    {
+      "path": "vendor/qcom/opensource/commonsys-intf/display",
+      "repository": "LineageOS/android_vendor_qcom_opensource_display-commonsys-intf",
+      "branch": "lineage-24.0",
+      "revision": "d5c4ba6c949d63981f898f76dc17eb9390a036f9"
+    },
+    {
+      "path": "vendor/qcom/opensource/commonsys/audio",
+      "repository": "LineageOS/android_vendor_qcom_opensource_audio",
+      "branch": "lineage-24.0",
+      "revision": "d73c0cdc4877aea38e4f159fde9991022c8740d9"
+    },
+    {
+      "path": "vendor/qcom/opensource/commonsys/display",
+      "repository": "LineageOS/android_vendor_qcom_opensource_display-commonsys",
+      "branch": "lineage-24.0",
+      "revision": "ced0605297b1320ea3877388132f5857fcf3a069"
+    },
+    {
+      "path": "vendor/qcom/opensource/dataservices",
+      "repository": "LineageOS/android_vendor_qcom_opensource_dataservices",
+      "branch": "lineage-24.0",
+      "revision": "86a07cbb22386860173943ab55720461981f47b2"
+    },
+    {
+      "path": "vendor/qcom/opensource/interfaces",
+      "repository": "LineageOS/android_vendor_qcom_opensource_interfaces",
+      "branch": "lineage-24.0",
+      "revision": "9deaa7bfcd39af9cc2300ea11a5307bd6e375d0e"
+    },
+    {
+      "path": "vendor/qcom/opensource/power",
+      "repository": "LineageOS/android_vendor_qcom_opensource_power",
+      "branch": "lineage-24.0",
+      "revision": "a6984e1ec7774cbd1956346b1f74d8b578138729"
+    },
+    {
+      "path": "vendor/qcom/opensource/usb",
+      "repository": "LineageOS/android_vendor_qcom_opensource_usb",
+      "branch": "lineage-24.0",
+      "revision": "12c947d8b27d1f4d0f93a05727917e280994d93d"
+    },
+    {
+      "path": "vendor/qcom/opensource/vibrator",
+      "repository": "LineageOS/android_vendor_qcom_opensource_vibrator",
+      "branch": "lineage-24.0",
+      "revision": "353294439bf669b057c08c5fec22f743ba80678a"
+    },
+    {
+      "path": "hardware/xiaomi",
+      "repository": "LineageOS/android_hardware_xiaomi",
+      "branch": "lineage-24.0",
+      "revision": "b520cc285748b0205ec8202f503fc9d6128b3496"
+    }
+  ],
+  "link": {
+    "project": "hardware/qcom-caf/common",
+    "src": "os_pickup_qssi.bp",
+    "dest": "hardware/qcom-caf/sm8450/Android.bp"
+  },
+  "verified_files": [
+    [
+      "hardware/qcom-caf/common",
+      "os_pickup_qssi.bp",
+      "3223ff5fcdf58a79f131480ffaf588f56e4b59df"
+    ],
+    [
+      "hardware/qcom-caf/sm8450/audio/primary-hal",
+      "configs/taro/card-defs.xml",
+      "fe285eb575f3a62eea009bd650bf47d83e55e9d4"
+    ],
+    [
+      "hardware/qcom-caf/sm8450/display",
+      "config/snapdragon_color_libs_config.xml",
+      "4dd0095b1f9d36c22b3e0568662c6415e247c720"
+    ],
+    [
+      "vendor/qcom/opensource/power",
+      "config/taro/powerhint.xml",
+      "57a4068a0499bd43fd087eb10e4d6f7ccfb5ad1b"
+    ],
+    [
+      "vendor/qcom/opensource/vibrator",
+      "excluded-input-devices.xml",
+      "3fa6108aa53d2f1ef7852f70157601a6f8cf9f78"
+    ]
+  ],
+  "scope": "Optional source research manifest; not an approved AOSP merge, no claim of complete dependency closure, no driver version or runtime qualification."
+}
