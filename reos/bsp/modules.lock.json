@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "source_repo": "https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-modules.git",
+  "source_commit": "820d73e3aa15c89edda22e36fd1f0166bde1fc93",
+  "source_branch": "lineage-22.2",
+  "kernel_source_commit": "ee20622327b849e6c915746daf54d88617331e50",
+  "modules": [
+    {
+      "id": "mmrm",
+      "path": "qcom/opensource/mmrm-driver",
+      "output": "driver/msm-mmrm.ko",
+      "root_variable": "MMRM_ROOT"
+    },
+    {
+      "id": "gamekeys",
+      "path": "gamekeys",
+      "output": "xm_gamekeys.ko",
+      "root_variable": "KP_MODULE_ROOT"
+    }
+  ],
+  "scope": "Older donor revision; module compile and CRC screen against exact ReKernel build only. Not vendor runtime or DTB compatibility."
+}

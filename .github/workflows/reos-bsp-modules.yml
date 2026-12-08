@@ -1,0 +1,83 @@
+name: ReOS SM8450 external module bring-up
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/bsp/modules.lock.json'
+      - 'reos/bsp/build-modules.py'
+      - '.github/workflows/reos-bsp-modules.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  module-bringup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/test-269-recovery.py
+      - run: python3 -m py_compile reos/bsp/build-modules.py
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev dwarves libncurses-dev cpio rsync device-tree-compiler gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi time
+      - name: Prepare bounded FullLTO host resources
+        run: |
+          set -eu
+          free -h
+          df -h .
+          swapon --show
+          # Runner-only swap; no target kernel or device setting is changed.
+          available=$(df --output=avail -B1 . | tail -1 | tr -d ' ')
+          if [ "$available" -ge 34359738368 ]; then
+            sudo fallocate -l 12G /mnt/rekernel-lto.swap
+            sudo chmod 600 /mnt/rekernel-lto.swap
+            sudo mkswap /mnt/rekernel-lto.swap
+            sudo swapon /mnt/rekernel-lto.swap
+          else
+            echo "Insufficient workspace reserve for extra swap; keeping existing runner swap."
+          fi
+          free -h
+          swapon --show
+      - name: Fetch exact source and candidate matching Clang
+        run: |
+          set -eu
+          git init kernel-src
+          git -C kernel-src remote add origin https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450.git
+          git -C kernel-src fetch --depth=1 origin ee20622327b849e6c915746daf54d88617331e50
+          git -C kernel-src checkout --detach FETCH_HEAD
+          git init toolchain-src
+          git -C toolchain-src remote add origin https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
+          git -C toolchain-src sparse-checkout init --cone
+          git -C toolchain-src sparse-checkout set clang-r596125
+          git -C toolchain-src fetch --depth=1 --filter=blob:none origin 9b144befdfd93b90e02c663504fb9f4b95f9faf8
+          git -C toolchain-src checkout --detach FETCH_HEAD
+          test "$(git -C toolchain-src rev-parse HEAD)" = 9b144befdfd93b90e02c663504fb9f4b95f9faf8
+          toolchain-src/clang-r596125/bin/clang --version
+      - name: Strict configuration and FullLTO compilation
+        run: |
+          set -o pipefail
+          vmstat 30 > recovery-memory.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true' EXIT
+          python3 tools/build-269-recovery.py --source kernel-src --out out-269 --clang-bin toolchain-src/clang-r596125/bin --variant candidate 2>&1 | tee recovery.log
+      - name: Fetch pinned external module donor
+        run: |
+          set -eu
+          git init modules-src
+          git -C modules-src fetch --depth=1 https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-modules.git 820d73e3aa15c89edda22e36fd1f0166bde1fc93
+          git -C modules-src checkout --detach FETCH_HEAD
+      - name: Compile MMRM and gamekeys with same-build ABI screen
+        run: python3 reos/bsp/build-modules.py --source kernel-src --out out-269 --clang-bin toolchain-src/clang-r596125/bin --modules modules-src --report module-report
+      - name: Retain diagnostic logs
+        if: always()
+        run: |
+          mkdir -p module-report
+          cp recovery.log recovery-memory.log module-report/ 2>/dev/null || true
+          printf '%s\n' 'Research module compile and static ABI screen only. No device writes, boot image or release package.' > module-report/STATUS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reos-sm8450-module-bringup-report
+          path: module-report/
+          retention-days: 30

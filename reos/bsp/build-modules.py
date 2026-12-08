@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Compile selected external SM8450 modules against a freshly built ReKernel tree."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT=Path(__file__).resolve().parents[2]
+LOCK=json.loads((ROOT/"reos/bsp/modules.lock.json").read_text())
+KLOCK=json.loads((ROOT/"sources/ingres-boot-recovery.lock.json").read_text())
+
+def load(name):
+    spec=importlib.util.spec_from_file_location(name,ROOT/"tools"/(name+".py"))
+    mod=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+audit=load("audit-rom-modules")
+recovery=load("build-269-recovery")
+
+def require(ok,msg):
+    if not ok: raise ValueError(msg)
+
+def git(path,*args):
+    return subprocess.check_output(["git","-C",str(path),*args],text=True).strip()
+
+def screen(raw,table,release):
+    exports=audit.sym.parse(table)
+    for row in exports.values(): row["crc"]=int(row["crc"],16)
+    parts=audit.crc.sections(raw)
+    require("__versions" in parts and not {"__version_ext_crcs","__version_ext_names"}&parts.keys(),"missing basic MODVERSIONS")
+    records=audit.crc.version_records(parts)
+    imports=audit.crc.undefined_symbols(raw)
+    require(bool(records),"empty module version records")
+    errors,warnings=audit.crc.compare_imports(imports,records,exports)
+    errors=audit.crc.compare(records,exports)+errors
+    meta=audit.module_metadata(raw)
+    me,mw=audit.check_metadata(meta,imports,exports)
+    errors+=me
+    warnings+=mw
+    require(meta["vermagic"].split(" ",1)[0]==release,"module release mismatch")
+    require(meta["declared_gpl_compatible"],"missing GPL-compatible declaration")
+    return {"sha256":hashlib.sha256(raw).hexdigest(),"recorded_symbols":len(records),
+            "undefined_symbols":len(imports),"metadata":meta,"errors":errors,"warnings":warnings,
+            "passed":not errors,"release_ready":False}
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ("source","out","clang-bin","modules","report"):
+        p.add_argument("--"+name,type=Path,required=True)
+    a=p.parse_args()
+    src,out,clang,mods,report=(getattr(a,x).resolve() for x in ("source","out","clang_bin","modules","report"))
+    require(git(src,"rev-parse","HEAD")==LOCK["kernel_source_commit"],"wrong kernel revision")
+    require(git(src,"diff","--name-only")=="kernel/sched/cpufreq_schedutil.c","unexpected kernel changes")
+    actual=(src/"kernel/sched/cpufreq_schedutil.c").read_text()
+    original=subprocess.check_output(["git","-C",str(src),"show","HEAD:kernel/sched/cpufreq_schedutil.c"],text=True)
+    require(actual==recovery.modify(original),"kernel patch differs")
+    require(git(mods,"rev-parse","HEAD")==LOCK["source_commit"] and not git(mods,"status","--porcelain"),"wrong or dirty module source")
+    compiler=subprocess.check_output([str(clang/"clang"),"--version"],text=True).splitlines()[0]
+    require(compiler==KLOCK["clang_version_text"],"wrong compiler")
+    recovery.verify_config((out/".config").read_bytes())
+    table=(out/"Module.symvers").read_bytes()
+    release=(out/"include/config/kernel.release").read_text().strip()
+    require(bool(table) and release.startswith("5.10.269"),"missing kernel output")
+    require((out/"arch/arm64/boot/Image").is_file(),"kernel image missing")
+    env=dict(os.environ,PATH=str(clang)+os.pathsep+os.environ["PATH"],ARCH="arm64",LLVM="1",LLVM_IAS="1",
+             CROSS_COMPILE="aarch64-linux-gnu-",CROSS_COMPILE_COMPAT="arm-linux-gnueabi-",
+             KCFLAGS="-D__ANDROID_COMMON_KERNEL__",KBUILD_BUILD_USER="rekernel",KBUILD_BUILD_HOST="recovery",
+             REKERNEL_REAL_LD=str(clang/"ld.lld"),REKERNEL_LINK_JOBS="1")
+    report.mkdir(parents=True,exist_ok=True)
+    rows=[]
+    for spec in LOCK["modules"]:
+        path=mods/spec["path"]
+        row={"id":spec["id"],"passed":False}
+        try:
+            require(path.is_dir() and not path.is_symlink() and (path/"Kbuild").is_file(),"missing module source")
+            ko=path/spec["output"]
+            require(not ko.exists(),"unexpected prebuilt module")
+            with (report/(spec["id"]+".log")).open("w") as log:
+                subprocess.run(["make","-C",str(src),"O="+str(out),"-j3","LD="+str(ROOT/"tools/510-linker.sh"),
+                                "M="+str(path),spec["root_variable"]+"="+str(path),"modules"],
+                               env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+            require(ko.is_file() and not ko.is_symlink() and 0<ko.stat().st_size<=audit.MAX_MODULE,"module output missing")
+            row.update(screen(ko.read_bytes(),table,release))
+        except (OSError,ValueError,subprocess.CalledProcessError) as e:
+            row["error"]=str(e)
+        rows.append(row)
+    recovery.verify_config((out/".config").read_bytes())
+    require((out/"Module.symvers").read_bytes()==table,"kernel export table changed")
+    result={"schema":1,"kernel_release":release,"kernel_source":LOCK["kernel_source_commit"],"module_source":LOCK["source_commit"],
+            "symvers_sha256":hashlib.sha256(table).hexdigest(),"modules":rows,
+            "all_screened":all(x["passed"] for x in rows),"release_ready":False,
+            "scope":LOCK["scope"]}
+    (report/"modules.json").write_text(json.dumps(result,indent=2)+"\n")
+    print(json.dumps(result,indent=2))
+    return 0 if result["all_screened"] else 1
+
+if __name__=="__main__":
+    try: sys.exit(main())
+    except (OSError,ValueError,subprocess.CalledProcessError) as e: sys.exit(str(e))
