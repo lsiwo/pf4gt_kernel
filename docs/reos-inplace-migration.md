@@ -21,3 +21,13 @@ This is build and paired-check evidence only; inspect the actual report locally.
 Component archives are build inputs, not separately flashable ZIPs. If a single transport file is split, concatenate only the exact ordered chunks of that file, verify each chunk and the complete SHA-256 against a trusted manifest; never concatenate distinct partition images or independent ZIPs. Sign the final installer through the verified authorized signing path.
 
 No completed ROM, production OTA, boot-tested candidate or guaranteed data-preserving upgrade is established by this document.
+
+## Re:Boot local preparation for 5.10.269
+
+Download and extract the baseline and candidate ZIPs from run 47924290482 into separate directories containing their SHA256SUMS and Image files. Obtain the exact original boot.img from the owner backup. From a current checkout of this repository, with Python 3.11+ and recent adb available in PATH, connect one authorized ingres device with USB debugging enabled. On Windows:
+
+```powershell
+py -3 tools/preflight-269-update.py --baseline baseline --candidate candidate --boot boot.img --work reboot-local
+```
+
+The work directory must be new. The tool rejects mismatched reference boot bytes, independently rechecks both artifact manifests and paired exports, obtains the read-only ROM/module observations and local mirror, and compares actual observed module hashes and imports to candidate exports. It reports exact release string mismatch rather than spoofing the dirty release. The report is reboot-local/reboot-preflight.json. Exit 0 is only a conservative offline screen, 1 indicates an observed check failed, 2 means invalid/unavailable inputs or collection failure. For reviewed existing evidence, --reuse-evidence avoids collecting again; it is marked as reused and can be stale. Review the report and share only necessary evidence, not the module mirror or proprietary images. This script has not been run on the owner's phone or end-to-end with these actual artifacts. It does not construct an image or sign/flash anything. No gate closes.
