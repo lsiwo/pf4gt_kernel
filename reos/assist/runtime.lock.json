@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "runtime": {
+    "repository": "https://github.com/ggml-org/llama.cpp.git",
+    "tag": "v1.1.1",
+    "revision": "1579b02545274244eb159d204218d8dfab37baf0",
+    "license": "MIT"
+  },
+  "fixture": {
+    "url": "https://huggingface.co/ggml-org/models-moved/resolve/7ae2acaf51ef0706af00804d8fdd6ae9e70829ae/tinyllamas/stories260K.gguf",
+    "sha256": "047bf46455a544931cff6fef14d7910154c56afbc23ab1c5e56a72e69912c04b",
+    "scope": "Internal smoke-test only; not a production assistant model, not redistributed; model license not established."
+  },
+  "status": "research_pending_ci"
+}
