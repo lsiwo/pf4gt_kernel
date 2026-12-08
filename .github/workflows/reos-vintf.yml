@@ -1,0 +1,52 @@
+name: ReOS pinned VINTF inventory
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/aosp/*vintf*'
+      - 'reos/aosp/tests/test_audit_vintf.py'
+      - 'reos/aosp/sources.lock.json'
+      - 'reos/aosp/hal-sources.lock.json'
+      - '.github/workflows/reos-vintf.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 reos/aosp/tests/test_audit_vintf.py
+      - name: Fetch exact source contracts
+        run: |
+          set -eu
+          fetch() {
+            local path="$1" repo="$2" rev="$3"
+            shift 3
+            git init "$path"
+            git -C "$path" remote add origin "https://github.com/$repo.git"
+            git -C "$path" sparse-checkout init --no-cone
+            git -C "$path" sparse-checkout set --no-cone "$@"
+            git -C "$path" fetch --depth=1 --filter=blob:none origin "$rev"
+            git -C "$path" checkout --detach FETCH_HEAD
+            test "$(git -C "$path" rev-parse HEAD)" = "$rev"
+          }
+          mkdir -p vintf-src
+          cd vintf-src
+          fetch device/xiaomi/ingres Ingres-Centre/android_device_xiaomi_ingres 1f60d1cdf5a9ca66d3339cdb4d3bcbcd8a102b57 '/vintf/' '/gamekeys/service/*.xml' '/leds/service/*.xml' '/touchinjector/service/*.xml'
+          fetch device/xiaomi/sm8450-common Ingres-Centre/android_device_xiaomi_sm8450-common c3af9520a3b974df611d53698977208f0308f8ac '/vintf/'
+          fetch hardware/qcom-caf/common LineageOS/android_hardware_qcom-caf_common 4c13a7e651086fc4332a609cff64d2af3d4e60fd '/compatibility_matrix.xml' '/vendor_framework_compatibility_matrix.xml'
+          fetch hardware/xiaomi LineageOS/android_hardware_xiaomi b520cc285748b0205ec8202f503fc9d6128b3496 '/vintf/'
+          fetch vendor/qcom/opensource/power LineageOS/android_vendor_qcom_opensource_power a6984e1ec7774cbd1956346b1f74d8b578138729 '/power.xml'
+      - name: Audit pinned declarations
+        run: |
+          mkdir -p vintf-report
+          python3 reos/aosp/audit_vintf.py vintf-src > vintf-report/inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reos-ingres-vintf-inventory
+          path: vintf-report/
+          retention-days: 30
