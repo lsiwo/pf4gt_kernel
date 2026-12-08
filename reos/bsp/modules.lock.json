@@ -13,12 +13,6 @@
       "root_variable": "MMRM_ROOT"
     },
     {
-      "id": "gamekeys",
-      "path": "gamekeys",
-      "output": "xm_gamekeys.ko",
-      "root_variable": "KP_MODULE_ROOT"
-    },
-    {
       "id": "video",
       "path": "qcom/opensource/video-driver",
       "output": "msm_video.ko",
@@ -252,5 +246,35 @@
       "cmn": "../qca-wifi-host-cmn"
     },
     "scope": "Separate sparse checkouts; same kernel and verified IPA exports, no runtime or firmware qualification."
+  },
+  "in_tree_modules": [
+    {
+      "id": "gamekeys",
+      "output": "drivers/input/misc/xm_gamekey.ko",
+      "source": "drivers/input/misc/xm_gamekey.c",
+      "source_blob": "833e909d5edf291abaea640803e460b5f81eee8c",
+      "config": "CONFIG_INPUT_XM_GAMEKEY",
+      "module_name": "xm_gamekey",
+      "original_sha256": "b736823cf6c51ff4f473b83d54de6a4cf04a728ca3b00d9b718d97620b9fef9a",
+      "original_crc_count": 29,
+      "original_crc_digest": "5ebd7309aec13bbda26231ad8a001b9522f9386fb78660f29129442d22585663"
+    },
+    {
+      "id": "leds",
+      "output": "drivers/leds/leds-aw22xxx.ko",
+      "source": "drivers/leds/leds-aw22xxx.c",
+      "source_blob": "bcd0c95d3c8fd4866a74e6c010dd1ced41851753",
+      "config": "CONFIG_LEDS_AW_22XXX",
+      "module_name": "leds_aw22xxx",
+      "original_sha256": "428468a8f0b40b655d5fc7673e993b5623189f717cb39bcde494916c412fa486",
+      "original_crc_count": 41,
+      "original_crc_digest": "4b7f48dbbddb8c558d77fd08d60f1de5edda9584fc860d7e4941e4906c63bda2"
+    }
+  ],
+  "original_in_tree_reference": {
+    "vendor_dlkm_sha256": "b2df83c01e20ed66938840f067e74046866318d1a6d7cda7bd1a689a546b3404",
+    "boot_sha256": "821273cb137c82d878a50722d4460a2b591f0a216f20b409fa340a924c51ad35",
+    "config_sha256": "17c1849650dfa3eeb58b76ca42b48186d723c2b9477d125c8103b9381f012e54",
+    "scope": "Read-only extraction from user-supplied original images. CRC digest is SHA256 of sorted compact JSON symbol-to-integer-CRC map. No original binaries distributed."
   }
 }

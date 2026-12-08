@@ -48,4 +48,11 @@ class Tests(unittest.TestCase):
     def test_overlap(self):
         self.files["second"]=b"a.ko\n"
         self.assertEqual(self.audit()["cross_stage_overlap"],{"first:second":["a.ko"]})
+    def test_in_tree_plan(self):
+        self.plan["modules"]=[dict(id="driver",output="sub/d.ko")]
+        self.plan["in_tree_modules"]=[dict(id="gamekeys",output="drivers/input/misc/xm_gamekey.ko")]
+        r=self.audit()
+        self.assertEqual(r["planned_exact_matches"],2)
+        self.assertEqual(r["planned_in_tree_outputs"],1)
+        self.assertFalse(r["gamekeys_name_conflict"])
 if __name__=="__main__": unittest.main()

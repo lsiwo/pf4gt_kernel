@@ -113,4 +113,10 @@ class Tests(unittest.TestCase):
             (base/"cmn").unlink()
             (base/"cmn").symlink_to(".")
             with self.assertRaisesRegex(ValueError,"sibling link"): m.verify_wlan_checkout(root,profiles,settings)
+    def test_crc_fingerprint(self):
+        self.assertEqual(m.crc_fingerprint({"b":2,"a":1}),m.crc_fingerprint({"a":1,"b":2}))
+        self.assertNotEqual(m.crc_fingerprint({"a":1}),m.crc_fingerprint({"a":2}))
+    def test_in_tree_lock(self):
+        self.assertEqual({x["module_name"] for x in m.LOCK["in_tree_modules"]},{"xm_gamekey","leds_aw22xxx"})
+        self.assertNotIn("gamekeys",{x["id"] for x in m.LOCK["modules"]})
 if __name__=="__main__": unittest.main()

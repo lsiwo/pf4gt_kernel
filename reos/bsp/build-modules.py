@@ -222,6 +222,39 @@ def screen(raw,table,release):
             "undefined_symbols":len(imports),"metadata":meta,"errors":errors,"warnings":warnings,
             "passed":not errors,"release_ready":False}
 
+def crc_fingerprint(records):
+    return hashlib.sha256(json.dumps(records,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+def verify_in_tree(src,out,table,release,specs):
+    rows=[]
+    cfg=(out/".config").read_text().splitlines()
+    for s in specs:
+        row={"id":s["id"],"passed":False,"source_kind":"in_tree"}
+        try:
+            require(s["config"]+"=m" in cfg,"original module configuration missing")
+            require(git(src,"rev-parse","HEAD:"+s["source"])==s["source_blob"],"in-tree source identity mismatch")
+            require(not git(src,"diff","HEAD","--",s["source"]),"in-tree source changed")
+            ko=out/s["output"]
+            require(ko.is_file() and not ko.is_symlink() and ko.resolve().is_relative_to(out)
+                    and 0<ko.stat().st_size<=audit.MAX_MODULE,"in-tree module output missing")
+            raw=ko.read_bytes()
+            row.update(screen(raw,table,release))
+            require(row["metadata"]["name"]==s["module_name"],"in-tree module name mismatch")
+            records=audit.crc.version_records(audit.crc.sections(raw))
+            digest=crc_fingerprint(records)
+            row.update({"output":s["output"],"original_module_sha256":s["original_sha256"],
+                        "original_crc_count":s["original_crc_count"],"crc_digest":digest,
+                        "original_crc_inventory_exact":len(records)==s["original_crc_count"] and digest==s["original_crc_digest"],
+                        "original_binary_equal":hashlib.sha256(raw).hexdigest()==s["original_sha256"]})
+            # Require exact original import-version inventory for these two
+            # device-specific modules; a difference warrants review, not a bypass.
+            require(row["original_crc_inventory_exact"],"original in-tree CRC inventory differs")
+        except (OSError,ValueError,subprocess.CalledProcessError) as e:
+            row["passed"]=False
+            row["error"]=str(e)
+        rows.append(row)
+    return rows
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("source","out","clang-bin","modules","report"):
@@ -249,6 +282,7 @@ def main():
              KCFLAGS="-D__ANDROID_COMMON_KERNEL__",KBUILD_BUILD_USER="rekernel",KBUILD_BUILD_HOST="recovery",
              REKERNEL_REAL_LD=str(clang/"ld.lld"),REKERNEL_LINK_JOBS="1")
     report.mkdir(parents=True,exist_ok=True)
+    in_tree=verify_in_tree(src,out,table,release,LOCK["in_tree_modules"])
     rows=[]
     providers={}
     for spec in specs:
@@ -319,8 +353,8 @@ def main():
     recovery.verify_config((out/".config").read_bytes())
     require((out/"Module.symvers").read_bytes()==table,"kernel export table changed")
     result={"schema":1,"kernel_release":release,"kernel_source":LOCK["kernel_source_commit"],"module_source":LOCK["source_commit"],
-            "symvers_sha256":hashlib.sha256(table).hexdigest(),"modules":rows,"wlan_profiles":wlan,
-            "all_screened":all(x["passed"] for x in rows+wlan),"release_ready":False,
+            "symvers_sha256":hashlib.sha256(table).hexdigest(),"modules":rows,"wlan_profiles":wlan,"in_tree_modules":in_tree,
+            "all_screened":all(x["passed"] for x in rows+wlan+in_tree),"release_ready":False,
             "scope":LOCK["scope"]}
     (report/"modules.json").write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(result,indent=2))

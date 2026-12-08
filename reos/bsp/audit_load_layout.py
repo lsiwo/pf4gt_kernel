@@ -74,7 +74,13 @@ def audit(files,lock,plan):
     require({**{s:len(a) for s,a in stages.items()},"blocklist":len(blocked)}==lock["expected_counts"],"pinned list count drift")
     declared=stages["first"]+stages["second"]+stages["common_dlkm"]+stages["device_dlkm"]
     requested=set(declared)
-    planned=plan_names(plan)
+    external=plan_names(plan)
+    in_tree={}
+    for s in plan.get("in_tree_modules",[]):
+        name=PurePosixPath(s["output"]).name
+        require(MODULE.fullmatch(name) and name not in external and name not in in_tree,"duplicate or invalid in-tree output")
+        in_tree[name]=s["id"]
+    planned={**external,**in_tree}
     by_stage={s:{"entries":len(a),"unique":len(set(a)),"duplicates":duplicates(a),
                  "planned_exact_matches":sorted(set(a)&planned.keys())} for s,a in stages.items()}
     norm_block={normalize(x) for x in blocked}
@@ -91,8 +97,9 @@ def audit(files,lock,plan):
                 for n in {normalize(x) for x in requested} if sum(normalize(x)==n for x in requested)>1},
             "cross_stage_overlap":{a+":"+b:sorted(set(stages[a])&set(stages[b]))
                 for i,a in enumerate(STAGES) for b in STAGES[i+1:] if set(stages[a])&set(stages[b])},
-            "planned_external_outputs":len(planned),"planned_exact_matches":len(requested&planned.keys()),
-            "planned_outputs_not_declared":extra,"declared_not_in_external_plan":not_planned,
+            "planned_external_outputs":len(external),"planned_in_tree_outputs":len(in_tree),
+            "planned_total_outputs":len(planned),"planned_exact_matches":len(requested&planned.keys()),
+            "planned_outputs_not_declared":extra,"declared_not_in_selected_plan":not_planned,
             "gamekeys_name_conflict":"xm_gamekey.ko" in requested and "xm_gamekeys.ko" in planned,
             "module_dependency_graph_verified":False,"build_ready":False,"release_ready":False,
             "scope":lock["scope"]}
