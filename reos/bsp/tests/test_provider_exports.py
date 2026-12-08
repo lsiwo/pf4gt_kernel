@@ -137,4 +137,14 @@ class Tests(unittest.TestCase):
         self.assertIn("RMNET_FLAGS_INGRESS_MAP_CKSUMV5         BIT(5)",new)
         self.assertIn("RMNET_FLAGS_INGRESS_COALESCE            BIT(4)",new)
         self.assertIn("!= (1U << 4)",new)
+    def test_wlan_ce_error_contract(self):
+        import json
+        lock=json.loads((m.ROOT/"reos/bsp/driver-fixes.json").read_text())
+        e=lock["wlan_edits"][0]
+        self.assertEqual(e["blob"],"8e5f3d15680cfd213dd9fe64daa5ed35059976f9")
+        a,b=e["replacements"][0]
+        self.assertIn("return QDF_STATUS_E_FAILURE;",b)
+        self.assertLess(b.index("if (qdf_unlikely(!ce_hdl))"),b.index("qdf_spin_lock_bh"))
+        self.assertIn("return A_ERROR;",e["replacements"][1][0])
+        self.assertEqual(e["replacements"][1][1],"")
 if __name__=="__main__": unittest.main()

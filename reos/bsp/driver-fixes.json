@@ -48,5 +48,21 @@
         ]
       ]
     }
+  ],
+  "wlan_edits": [
+    {
+      "path": "qcom/opensource/wlan/qca-wifi-host-cmn/hif/src/ce/ce_main.c",
+      "blob": "8e5f3d15680cfd213dd9fe64daa5ed35059976f9",
+      "replacements": [
+        [
+          "\t/* Make sure we have resources to handle this request */\n\tqdf_spin_lock_bh(&pipe_info->completion_freeq_lock);",
+          "\tif (qdf_unlikely(!ce_hdl)) {\n\t\thif_err(\"CE handle is null\");\n\t\treturn QDF_STATUS_E_FAILURE;\n\t}\n\n\t/* Make sure we have resources to handle this request */\n\tqdf_spin_lock_bh(&pipe_info->completion_freeq_lock);"
+        ],
+        [
+          "\tif (qdf_unlikely(!ce_hdl)) {\n\t\thif_err(\"CE handle is null\");\n\t\treturn A_ERROR;\n\t}\n\n",
+          ""
+        ]
+      ]
+    }
   ]
 }

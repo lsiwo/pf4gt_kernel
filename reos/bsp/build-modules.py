@@ -39,6 +39,21 @@ def transform_donor(raw,edit):
         raw=raw.replace(a,b,1)
     return raw
 
+def apply_wlan_fixes(checkout):
+    lock=json.loads((ROOT/"reos/bsp/driver-fixes.json").read_text())
+    require(lock["schema"]==1 and lock["source_commit"]==LOCK["source_commit"],"WLAN fix revision mismatch")
+    edits=lock["wlan_edits"]
+    require(len(edits)==1 and edits[0]["path"]=="qcom/opensource/wlan/qca-wifi-host-cmn/hif/src/ce/ce_main.c","unexpected WLAN fix path")
+    edit=edits[0]
+    p=checkout/edit["path"]
+    require(p.is_file() and not p.is_symlink() and p.resolve().is_relative_to(checkout)
+            and 0<p.stat().st_size<=2*1024*1024,"invalid WLAN fix source")
+    require(git(checkout,"rev-parse","HEAD:"+edit["path"])==edit["blob"],"WLAN Git object mismatch")
+    raw=transform_donor(p.read_bytes(),edit)
+    p.write_bytes(raw)
+    require(git(checkout,"diff","--name-only")==edit["path"],"unexpected WLAN source changes")
+    return {"path":edit["path"],"sha256":hashlib.sha256(raw).hexdigest()}
+
 def apply_driver_fixes(mods,src):
     lock=json.loads((ROOT/"reos/bsp/driver-fixes.json").read_text())
     require(lock["schema"]==1 and lock["source_commit"]==LOCK["source_commit"],"driver fix revision mismatch")
@@ -198,6 +213,7 @@ def compile_wlan(mods,src,out,env,report,table,release,providers):
                     require(git(checkout,"rev-parse","HEAD")==LOCK["source_commit"]
                             and not git(checkout,"status","--porcelain"),"wrong or dirty isolated WLAN source")
                     verify_wlan_checkout(checkout,profiles,settings)
+                    row["source_fix"]=apply_wlan_fixes(checkout)
                     path=checkout/"qcom/opensource/wlan/qcacld-3.0"
                     require(not any((path.parent).rglob("*.ko")) and not (path/"Module.symvers").exists(),
                             "prebuilt WLAN output in isolated checkout")
