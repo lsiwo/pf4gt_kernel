@@ -271,6 +271,62 @@
       "original_crc_digest": "4b7f48dbbddb8c558d77fd08d60f1de5edda9584fc860d7e4941e4906c63bda2"
     },
     {
+      "id": "panel_event",
+      "output": "drivers/soc/qcom/panel_event_notifier.ko",
+      "source": "drivers/soc/qcom/panel_event_notifier.c",
+      "source_blob": "f0feefa36dede25556a2af542a58e153c34ecfdf",
+      "config": "CONFIG_QCOM_PANEL_EVENT_NOTIFIER",
+      "module_name": "panel_event_notifier",
+      "original_sha256": "f8acd2c9b032b6d57e0c07827b8314d165ad6b1dadb7e487d17cb10bb3221404",
+      "original_crc_count": 5,
+      "original_crc_digest": "c6a7fc73f66ad4b36c5290cc6ed589c30e3d4dd258c5e150d06d4236135a3fec",
+      "extra_source_blobs": [
+        {
+          "path": "drivers/soc/qcom/Makefile",
+          "blob": "0395d8c3301b7dfff349ad5ab091c2ed86387470"
+        },
+        {
+          "path": "drivers/soc/qcom/Kconfig",
+          "blob": "809b1fb209a69aea956355c2d8afb5d898ab8e0c"
+        }
+      ],
+      "original_modinfo_depends": [],
+      "original_partition": "vendor_dlkm",
+      "original_metadata_partitions": [
+        "vendor_boot",
+        "vendor_dlkm"
+      ]
+    },
+    {
+      "id": "xiaomi_touch",
+      "output": "drivers/input/touchscreen/xiaomi/xiaomi_touch.ko",
+      "source": "drivers/input/touchscreen/xiaomi/xiaomi_touch.c",
+      "source_blob": "7cd862aba78ee1991a75c3cd10f0411b8bcfc512",
+      "config": "CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE",
+      "module_name": "xiaomi_touch",
+      "original_sha256": "cc8f8f4cf11baccd23e4aa18c2e013db785d420af6cdb0fc02434b54574fd6fb",
+      "original_crc_count": 31,
+      "original_crc_digest": "6939cc746cb8e58bd4ac57ebfe96881d1220d516e028dd486afc5fcba9863c68",
+      "extra_source_blobs": [
+        {
+          "path": "drivers/input/touchscreen/xiaomi/Makefile",
+          "blob": "9ed31b6c4a73b8163dfb33b4990a13733a21fb1d"
+        },
+        {
+          "path": "drivers/input/touchscreen/xiaomi/Kconfig",
+          "blob": "6863cd18862ee65bc7c04b96778e391dc23f0bd1"
+        }
+      ],
+      "original_modinfo_depends": [
+        "panel_event_notifier"
+      ],
+      "original_partition": "vendor_dlkm",
+      "original_metadata_partitions": [
+        "vendor_boot",
+        "vendor_dlkm"
+      ]
+    },
+    {
       "id": "touch_spi",
       "output": "drivers/input/touchscreen/synaptics_s3907/synaptics_tcm_spi.ko",
       "source": "drivers/input/touchscreen/synaptics_s3907/synaptics_tcm_spi.c",

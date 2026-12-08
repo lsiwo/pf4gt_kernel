@@ -117,7 +117,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(m.crc_fingerprint({"b":2,"a":1}),m.crc_fingerprint({"a":1,"b":2}))
         self.assertNotEqual(m.crc_fingerprint({"a":1}),m.crc_fingerprint({"a":2}))
     def test_in_tree_lock(self):
-        self.assertEqual({x["module_name"] for x in m.LOCK["in_tree_modules"]},{"xm_gamekey","leds_aw22xxx","synaptics_tcm_core_module","synaptics_tcm_spi","synaptics_tcm_reflash"})
+        self.assertEqual({x["module_name"] for x in m.LOCK["in_tree_modules"]},{"xm_gamekey","leds_aw22xxx","synaptics_tcm_core_module","synaptics_tcm_spi","synaptics_tcm_reflash","xiaomi_touch","panel_event_notifier"})
         self.assertNotIn("gamekeys",{x["id"] for x in m.LOCK["modules"]})
     def test_driver_transform(self):
         import hashlib
@@ -192,4 +192,13 @@ class Tests(unittest.TestCase):
         core=next(x for x in rows if x["id"]=="touch_core")
         self.assertEqual(set(core["original_modinfo_depends"]),{"xiaomi_touch","synaptics_tcm_spi","panel_event_notifier"})
         self.assertTrue(any(f["path"].endswith("synaptics_tcm_touch.c") for f in core["extra_source_blobs"]))
+    def test_touch_provider_chain(self):
+        rows={x["module_name"]:x for x in m.LOCK["in_tree_modules"]}
+        self.assertEqual(rows["xiaomi_touch"]["original_modinfo_depends"],["panel_event_notifier"])
+        self.assertEqual(rows["panel_event_notifier"]["original_modinfo_depends"],[])
+        self.assertTrue(set(rows["synaptics_tcm_core_module"]["original_modinfo_depends"])<=rows.keys())
+        self.assertEqual(sum(rows[n]["original_crc_count"] for n in ("xiaomi_touch","panel_event_notifier")),36)
+        for n in ("xiaomi_touch","panel_event_notifier"):
+            self.assertEqual(rows[n]["original_metadata_partitions"],["vendor_boot","vendor_dlkm"])
+            self.assertEqual(rows[n]["original_partition"],"vendor_dlkm")
 if __name__=="__main__": unittest.main()
