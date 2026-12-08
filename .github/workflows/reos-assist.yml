@@ -62,7 +62,7 @@ jobs:
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
           cmdline-tools-version: '12266719'
-          packages: 'ndk;28.2.13676358'
+          packages: 'ndk;28.2.13676358 platforms;android-36 build-tools;36.0.0'
       - name: Fetch exact runtime source
         run: |
           set -eu
@@ -78,4 +78,14 @@ jobs:
         with:
           name: ReAssist-Android-arm64-research
           path: assist-android/
+          retention-days: 30
+      - name: Compile JNI and package ReAssist test APK
+        run: |
+          bash -n reos/assist/build-app.sh
+          cmake --build assist-android-build --target reassist_jni -j 3
+          bash reos/assist/build-app.sh "$PWD/assist-android-build/libreassist_jni.so" "$PWD/assist-app" "$PWD/llama-src/LICENSE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReAssist-0.1-preview-test-apk
+          path: assist-app/
           retention-days: 30
