@@ -1,0 +1,70 @@
+name: ReCompute Vulkan smoke
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/compute/**'
+      - '.github/workflows/reos-compute.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libvulkan-dev glslang-tools spirv-tools mesa-vulkan-drivers
+      - name: Compile and validate shader
+        run: |
+          mkdir -p compute-report
+          glslangValidator -V --target-env vulkan1.0 -S comp reos/compute/affine.comp -o compute-report/affine.spv
+          spirv-val --target-env vulkan1.0 compute-report/affine.spv
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror reos/compute/vulkan_smoke.cpp -lvulkan -o /tmp/recompute-vulkan
+      - name: Execute against software Vulkan
+        run: |
+          set -euo pipefail
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' | head -n1)"
+          test -n "$icd"
+          VK_ICD_FILENAMES="$icd" timeout 20 /tmp/recompute-vulkan compute-report/affine.spv | tee compute-report/host.txt
+          grep -Fx 'device_type=4' compute-report/host.txt
+          grep -Fx 'reference_match=1024/1024' compute-report/host.txt
+          if /tmp/recompute-vulkan /nonexistent; then exit 1; fi
+          sha256sum compute-report/affine.spv > compute-report/shader.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recompute-host-vulkan-report
+          path: compute-report/
+          retention-days: 30
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'ndk;28.2.13676358'
+      - run: sudo apt-get update && sudo apt-get install -y glslang-tools spirv-tools
+      - name: Cross compile ARM64 test
+        run: |
+          set -euo pipefail
+          mkdir compute-android
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          "$bin/aarch64-linux-android34-clang++" -std=c++17 -O2 -Wall -Wextra -Werror -static-libstdc++ -Wl,-z,max-page-size=16384 reos/compute/vulkan_smoke.cpp -lvulkan -o compute-android/recompute-vulkan
+          glslangValidator -V --target-env vulkan1.0 -S comp reos/compute/affine.comp -o compute-android/affine.spv
+          spirv-val --target-env vulkan1.0 compute-android/affine.spv
+          "$bin/llvm-readelf" -h -l -d compute-android/recompute-vulkan > compute-android/elf.txt
+          grep -E 'Machine:.*AArch64' compute-android/elf.txt
+          grep -F 'libvulkan.so' compute-android/elf.txt
+          (cd compute-android && sha256sum recompute-vulkan affine.spv > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recompute-android-arm64-research
+          path: compute-android/
+          retention-days: 30
