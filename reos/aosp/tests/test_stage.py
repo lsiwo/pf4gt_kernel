@@ -25,7 +25,8 @@ class Tests(unittest.TestCase):
 
     def test_pinned_donors(self):
         projects=ET.fromstring(m.manifest(self.lock)).findall("project")
-        self.assertEqual(len(projects),3)
+        self.assertEqual(len(projects),5)
+        self.assertEqual({p.attrib["path"] for p in projects},m.DONOR_PATHS)
         self.assertTrue(all(len(p.attrib["revision"])==40 for p in projects))
         self.assertEqual(projects[-1].attrib["path"],"kernel/xiaomi/sm8450")
 
@@ -36,6 +37,30 @@ class Tests(unittest.TestCase):
     def test_duplicate_path(self):
         self.lock["donors"].append(copy.deepcopy(self.lock["donors"][0]))
         with self.assertRaisesRegex(ValueError,"duplicate"): m.manifest(self.lock)
+
+    def test_bsp_locks(self):
+        modules=json.loads((m.BSP/"modules.lock.json").read_text())
+        dt=json.loads((m.BSP/"devicetrees.lock.json").read_text())
+        m.validate_bsp_locks(self.lock,modules,dt)
+        modules["source_commit"]="0"*40
+        with self.assertRaisesRegex(ValueError,"lock drift"): m.validate_bsp_locks(self.lock,modules,dt)
+
+    def test_missing_donor(self):
+        self.lock["donors"].pop()
+        with self.assertRaisesRegex(ValueError,"incomplete"): m.manifest(self.lock)
+
+    def test_dt_link(self):
+        dt=json.loads((m.BSP/"devicetrees.lock.json").read_text())
+        p=self.root/"kernel/xiaomi/sm8450-devicetrees"/dt["source"]
+        p.parent.mkdir(parents=True)
+        p.touch()
+        link=self.root/"kernel/xiaomi/sm8450/arch/arm64/boot/dts/vendor"
+        link.parent.mkdir(parents=True)
+        link.symlink_to(dt["relative_symlink"])
+        m.verify_dts_link(self.root,dt)
+        link.unlink()
+        link.symlink_to(p.parent)
+        with self.assertRaisesRegex(ValueError,"unexpected DTS"): m.verify_dts_link(self.root,dt)
 
     def test_patch_hash(self):
         self.assertEqual(m.sha(m.PATCH.read_bytes()),self.lock["kernel"]["patch_sha256"])
