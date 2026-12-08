@@ -1,0 +1,21 @@
+name: ReOS original module graph parser
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/bsp/audit_original_graph.py'
+      - 'reos/bsp/original-load-graph.lock.json'
+      - 'reos/bsp/tests/test_original_graph.py'
+      - '.github/workflows/reos-original-graph.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 reos/bsp/tests/test_original_graph.py
