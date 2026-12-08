@@ -8,4 +8,5 @@ PRODUCT_BRAND := POCO
 PRODUCT_MODEL := POCO F4 GT
 PRODUCT_MANUFACTURER := Xiaomi
 
-PRODUCT_PACKAGES += ReShell
+PRODUCT_PACKAGES += ReShell ReAssistPreview
+# ReAssistPreview requires the pinned research APK staged explicitly by stage_assist.py.

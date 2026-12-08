@@ -74,6 +74,19 @@ public final class HomeActivity extends Activity {
         settings.setPadding(dp(18),dp(16),dp(18),dp(16));
         settings.setOnClickListener(v -> startSafely(new Intent(Settings.ACTION_SETTINGS)));
         root.addView(settings, new LinearLayout.LayoutParams(-1,-2));
+        Intent assistIntent = new Intent(Intent.ACTION_MAIN)
+                .setComponent(new ComponentName("org.lsiwo.reos.assist",
+                        "org.lsiwo.reos.assist.AssistActivity"));
+        boolean assistAvailable = assistIntent.resolveActivity(getPackageManager()) != null;
+        TextView assist = text(assistAvailable ? "Re:Assist  •  Local AI preview"
+                : "Re:Assist  •  Not installed", 18);
+        assist.setBackground(panel(0x33FFFFFF));
+        assist.setPadding(dp(18),dp(16),dp(18),dp(16));
+        assist.setEnabled(assistAvailable);
+        if (assistAvailable) assist.setOnClickListener(v -> startSafely(assistIntent));
+        LinearLayout.LayoutParams assistLayout = new LinearLayout.LayoutParams(-1,-2);
+        assistLayout.topMargin = dp(12);
+        root.addView(assist, assistLayout);
         TextView heading = text("Applications", 20);
         heading.setPadding(0,dp(24),0,dp(12));
         root.addView(heading);
