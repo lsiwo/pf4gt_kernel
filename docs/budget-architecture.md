@@ -29,3 +29,6 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic research/budget/budget.c researc
 /tmp/rk-budget-test
 ```
 Only synthetic policy tests. CI also runs address/undefined behavior sanitizers. No hardware writes or firmware replacement. SukiSU 40900 remains mandatory for any flashable release.
+
+## Temporal shadow supervisor (Re:Power)
+New tools/supervise_budget.py replays recorded, context-bound observations through the existing C selector. Exact bundle digest and ordered times required. Three consistent candidate observations, 2 s dwell, 3 s recovery, maximum 2 s sample gap; prototype constants, not measured optimum. Independently revalidate prior recommendation before holding it; immediate stock fallback on stale telemetry, vendor thermal rejection, invalid current profile or gap. No estimated deadline-feasible profile means fallback. Observed p99 miss removes switching margin and permits bypass of dwell but does not bypass confirmation or validation. Observed p99 is not evidence that any recommended state was applied. No actuators, no HAL replacement, no live scheduling. Nine synthetic tests against the compiled C library; previous Power HAL source audit CI 48097738962 and AOSP source CI 48097738912 passed. Physical calibration and full ROM build remain blocked.
