@@ -218,4 +218,12 @@ class Tests(unittest.TestCase):
             (root/name).write_bytes(b"fixture")
             with (root/"extra.ko").open("wb") as f: f.truncate(m.audit.MAX_MODULE+1)
             with self.assertRaisesRegex(ValueError,"extra.ko bytes="): m.module_outputs(root,[name],large_wlan=name)
+    def test_hfi_strict_range_contract(self):
+        import json
+        lock=json.loads((m.ROOT/"reos/bsp/driver-fixes.json").read_text())
+        e=next(e for e in lock["edits"] if e["path"].endswith("/venus_hfi_response.c"))
+        self.assertEqual(len(e["replacements"]),3)
+        for before,after in e["replacements"]:
+            self.assertEqual(before.replace("in_range","hfi_strict_range"),after)
+        self.assertIn("(((range.begin) < (val)) && ((range.end) > (val)))",e["replacements"][0][1])
 if __name__=="__main__": unittest.main()

@@ -73,6 +73,24 @@
           "\t\t\t!vidc_inclusive_range(height, min_height, max_height)) {\n"
         ]
       ]
+    },
+    {
+      "path": "qcom/opensource/video-driver/driver/vidc/src/venus_hfi_response.c",
+      "blob": "2dbd7a9011fda028298aaf109435173c653ccf52",
+      "replacements": [
+        [
+          "#define in_range(range, val) (((range.begin) < (val)) && ((range.end) > (val)))\n",
+          "#define hfi_strict_range(range, val) (((range.begin) < (val)) && ((range.end) > (val)))\n"
+        ],
+        [
+          "\t\t\t}\n\t\t\tif (in_range(be[i], packet->type)) {\n\t\t\t\trc = be[i].handle(core, packet);\n",
+          "\t\t\t}\n\t\t\tif (hfi_strict_range(be[i], packet->type)) {\n\t\t\t\trc = be[i].handle(core, packet);\n"
+        ],
+        [
+          "\t\t\t}\n\t\t\tif (in_range(be[i], packet->type)) {\n\t\t\t\tdequeue |= (packet->type == HFI_CMD_BUFFER);\n",
+          "\t\t\t}\n\t\t\tif (hfi_strict_range(be[i], packet->type)) {\n\t\t\t\tdequeue |= (packet->type == HFI_CMD_BUFFER);\n"
+        ]
+      ]
     }
   ],
   "wlan_edits": [
