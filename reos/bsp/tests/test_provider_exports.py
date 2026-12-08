@@ -226,4 +226,33 @@ class Tests(unittest.TestCase):
         for before,after in e["replacements"]:
             self.assertEqual(before.replace("in_range","hfi_strict_range"),after)
         self.assertIn("(((range.begin) < (val)) && ((range.end) > (val)))",e["replacements"][0][1])
+    def test_kernel_module_index(self):
+        self.assertEqual(m.kernel_module_index(b"kernel/drivers/a-b.ko\nnet/c.ko\n"),
+                         {"a_b":["drivers/a-b.ko"],"c":["net/c.ko"]})
+        for bad in (b"../a.ko\n",b"/a.ko\n",b"drivers/a.o\n",b""):
+            with self.assertRaises(ValueError): m.kernel_module_index(bad)
+    def test_provider_closure_recursive(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/"drivers").mkdir()
+            (root/"modules.order").write_bytes(b"drivers/b.ko\ndrivers/c.ko\n")
+            for n in ("b","c"): (root/("drivers/"+n+".ko")).write_bytes(n.encode())
+            table=BASE+b"0x00000001\tb_symbol\tdrivers/b\tEXPORT_SYMBOL\t\n0x00000002\tc_symbol\tdrivers/c\tEXPORT_SYMBOL\t\n"
+            a=self.graph_row("a",["b"])
+            g=m.selected_graph([a],[],[{"profile":"qca6490","passed":False}])
+            with patch.object(m,"screen",side_effect=lambda raw,*args: self.graph_row(raw.decode(),["c"] if raw==b"b" else [])):
+                r=m.expand_provider_graph(g,root,table,"fixture")
+            self.assertTrue(r["scenarios"][0]["strong_provider_closure_complete"])
+            self.assertEqual(r["scenarios"][0]["partial_order"],["c","b","a"])
+            self.assertEqual(r["scenarios"][0]["additional_providers_passed"],2)
+            self.assertFalse(r["full_partition_graph_verified"])
+    def test_provider_closure_ambiguous(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/"modules.order").write_bytes(b"drivers/b.ko\nnet/b.ko\n")
+            g=m.selected_graph([self.graph_row("a",["b"])],[],[{"profile":"qca6490","passed":False}])
+            r=m.expand_provider_graph(g,root,BASE+b"0x00000001\tb_symbol\tdrivers/b\tEXPORT_SYMBOL\t\n","fixture")
+            self.assertEqual(r["scenarios"][0]["failed_providers"],["b"])
+            self.assertFalse(r["scenarios"][0]["strong_provider_closure_complete"])
 if __name__=="__main__": unittest.main()

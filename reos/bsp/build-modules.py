@@ -328,6 +328,88 @@ def selected_graph(rows,in_tree,wlan):
     return {"scenarios":scenarios,"full_partition_graph_verified":False,"release_ready":False,
             "scope":"Strong versioned ELF imports to same-build symbol owners, selected subset only. WLAN alternatives separated; no depmod, softdep or runtime proof."}
 
+def kernel_module_index(order):
+    require(0<len(order)<=2*1024*1024,"invalid modules.order size")
+    paths={}
+    for line in order.decode("utf-8").splitlines():
+        # Kbuild may prefix relative output paths with kernel/.
+        p=line.removeprefix("kernel/")
+        require(re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\.ko",p)
+                and not any(x in (".","..") for x in p.split("/")),"invalid modules.order path")
+        n=owner_name(p)
+        paths.setdefault(n,[]).append(p)
+        require(len(paths)<=4096,"too many kernel module identities")
+    require(bool(paths),"empty modules.order")
+    return paths
+
+def expand_provider_graph(graph,out,table,release):
+    index=kernel_module_index((out/"modules.order").read_bytes())
+    # Resolve exact owner paths from the kernel's own export table, not a
+    # basename-only guess. No external binaries or original images are mixed in.
+    owners={}
+    for e in audit.sym.parse(table).values():
+        n=owner_name(e["owner"])
+        if n is not None:
+            owners.setdefault(n,set()).add(e["owner"].removeprefix("kernel/").removesuffix(".ko")+".ko")
+    cache={}
+    def inspect(n):
+        if n in cache: return cache[n]
+        r={"name":n,"passed":False}
+        try:
+            candidates=set(index.get(n,[]))
+            require(len(candidates)==1 and candidates==owners.get(n,set()),"missing or ambiguous same-build provider path")
+            rel=next(iter(candidates))
+            p=out/rel
+            require(p.is_file() and not p.is_symlink() and p.resolve().is_relative_to(out)
+                    and 0<p.stat().st_size<=audit.MAX_MODULE,"invalid provider module file")
+            raw=p.read_bytes()
+            r.update(screen(raw,table,release))
+            r["output"]=rel
+            require(owner_name(r["metadata"]["name"])==n,"provider metadata identity mismatch")
+        except (OSError,ValueError) as e:
+            r["passed"]=False
+            r["error"]=str(e)
+        cache[n]=r
+        return r
+    scenarios=[]
+    for s in graph["scenarios"]:
+        selected=set(s["module_sha256"])
+        edges={n:set(s["direct_selected_edges"][n]+s["providers_outside_screened_set"][n]) for n in selected}
+        pending=set().union(*edges.values())-selected if edges else set()
+        visited=set()
+        failed=[]
+        while pending:
+            require(len(visited)<512,"provider closure exceeds diagnostic bound")
+            n=min(pending)
+            pending.remove(n)
+            if n in selected or n in visited: continue
+            visited.add(n)
+            r=inspect(n)
+            if not r["passed"]:
+                failed.append(n)
+                continue
+            edges[n]=set(r["symbol_dependencies"]["strong"])
+            pending.update(edges[n]-selected-visited)
+        missing=sorted({d for ds in edges.values() for d in ds if d not in edges})
+        remaining={n:ds&edges.keys() for n,ds in edges.items()}
+        order=[]
+        while remaining:
+            ready=sorted(n for n,ds in remaining.items() if not ds)
+            if not ready: break
+            order.extend(ready)
+            for n in ready: del remaining[n]
+            for ds in remaining.values(): ds.difference_update(ready)
+        scenarios.append({"profile":s["profile"],"profile_passed":s["profile_passed"],
+                          "selected_nodes":len(selected),"additional_providers_checked":len(visited),
+                          "additional_providers_passed":len(visited)-len(failed),
+                          "failed_providers":sorted(failed),"unresolved_providers":missing,
+                          "strong_edges":{n:sorted(ds) for n,ds in sorted(edges.items())},
+                          "partial_order":order,"cycle_or_cycle_dependent_nodes":sorted(remaining),
+                          "strong_provider_closure_complete":bool(selected) and not missing and not failed and not remaining})
+    return {"schema":1,"scenarios":scenarios,"providers":cache,
+            "full_partition_graph_verified":False,"release_ready":False,
+            "scope":"Recursive same-build strong import closure only; no original CRC identity, softdeps, depmod or runtime approval."}
+
 def screen(raw,table,release):
     exports=audit.sym.parse(table)
     for row in exports.values(): row["crc"]=int(row["crc"],16)
@@ -495,11 +577,17 @@ def main():
     require((out/"Module.symvers").read_bytes()==table,"kernel export table changed")
     graph=selected_graph(rows,in_tree,wlan)
     (report/"selected-dependencies.json").write_text(json.dumps(graph,indent=2)+"\n")
+    try:
+        closure=expand_provider_graph(graph,out,table,release)
+    except (OSError,ValueError) as e:
+        closure={"schema":1,"error":str(e),"release_ready":False,"full_partition_graph_verified":False}
+    (report/"provider-closure.json").write_text(json.dumps(closure,indent=2)+"\n")
     result={"schema":1,"kernel_release":release,"kernel_source":LOCK["kernel_source_commit"],"module_source":LOCK["source_commit"],
             "symvers_sha256":hashlib.sha256(table).hexdigest(),"driver_fixes":driver_fixes,"modules":rows,"wlan_profiles":wlan,"in_tree_modules":in_tree,
             "all_screened":all(x["passed"] for x in rows+wlan+in_tree),"release_ready":False,
             "selected_graph_acyclic":all(s["acyclic_selected_subgraph"] for s in graph["scenarios"]),
             "full_partition_graph_verified":False,
+            "provider_closure_complete":bool(closure.get("scenarios")) and all(s["strong_provider_closure_complete"] for s in closure["scenarios"]),
             "scope":LOCK["scope"]}
     # Keep a bounded, actionable diagnostic excerpt in CI logs as well as the full artifact.
     for row in rows+wlan:
