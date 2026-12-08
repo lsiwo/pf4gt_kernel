@@ -30,6 +30,30 @@ def require(ok,msg):
 def git(path,*args):
     return subprocess.check_output(["git","-C",str(path),*args],text=True).strip()
 
+def transform_donor(raw,edit):
+    oid=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+    require(oid==edit["blob"],"driver source preimage mismatch")
+    for before,after in edit["replacements"]:
+        a,b=before.encode(),after.encode()
+        require(raw.count(a)==1,"driver edit anchor mismatch")
+        raw=raw.replace(a,b,1)
+    return raw
+
+def apply_driver_fixes(mods):
+    lock=json.loads((ROOT/"reos/bsp/driver-fixes.json").read_text())
+    require(lock["schema"]==1 and lock["source_commit"]==LOCK["source_commit"],"driver fix revision mismatch")
+    prepared=[]
+    for edit in lock["edits"]:
+        path=mods/edit["path"]
+        require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(mods)
+                and 0<path.stat().st_size<=2*1024*1024,"invalid driver source")
+        require(git(mods,"rev-parse","HEAD:"+edit["path"])==edit["blob"],"driver Git object mismatch")
+        new=transform_donor(path.read_bytes(),edit)
+        prepared.append((path,new))
+    for path,new in prepared: path.write_bytes(new)
+    require(set(git(mods,"diff","--name-only").splitlines())=={e["path"] for e in lock["edits"]},"unexpected driver changes")
+    return [{"path":str(p.relative_to(mods)),"sha256":hashlib.sha256(raw).hexdigest()} for p,raw in prepared]
+
 def combined_exports(kernel, providers):
     """Combine only explicit passed providers. Reject every duplicate export."""
     base=audit.sym.parse(kernel)
@@ -282,6 +306,7 @@ def main():
              KCFLAGS="-D__ANDROID_COMMON_KERNEL__",KBUILD_BUILD_USER="rekernel",KBUILD_BUILD_HOST="recovery",
              REKERNEL_REAL_LD=str(clang/"ld.lld"),REKERNEL_LINK_JOBS="1")
     report.mkdir(parents=True,exist_ok=True)
+    driver_fixes=apply_driver_fixes(mods)
     in_tree=verify_in_tree(src,out,table,release,LOCK["in_tree_modules"])
     rows=[]
     providers={}
@@ -353,7 +378,7 @@ def main():
     recovery.verify_config((out/".config").read_bytes())
     require((out/"Module.symvers").read_bytes()==table,"kernel export table changed")
     result={"schema":1,"kernel_release":release,"kernel_source":LOCK["kernel_source_commit"],"module_source":LOCK["source_commit"],
-            "symvers_sha256":hashlib.sha256(table).hexdigest(),"modules":rows,"wlan_profiles":wlan,"in_tree_modules":in_tree,
+            "symvers_sha256":hashlib.sha256(table).hexdigest(),"driver_fixes":driver_fixes,"modules":rows,"wlan_profiles":wlan,"in_tree_modules":in_tree,
             "all_screened":all(x["passed"] for x in rows+wlan+in_tree),"release_ready":False,
             "scope":LOCK["scope"]}
     (report/"modules.json").write_text(json.dumps(result,indent=2)+"\n")

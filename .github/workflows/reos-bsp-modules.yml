@@ -5,6 +5,7 @@ on:
     paths:
       - 'reos/bsp/modules.lock.json'
       - 'reos/bsp/build-modules.py'
+      - 'reos/bsp/driver-fixes.json'
       - 'reos/bsp/tests/test_provider_exports.py'
       - '.github/workflows/reos-bsp-modules.yml'
   workflow_dispatch:

@@ -119,4 +119,12 @@ class Tests(unittest.TestCase):
     def test_in_tree_lock(self):
         self.assertEqual({x["module_name"] for x in m.LOCK["in_tree_modules"]},{"xm_gamekey","leds_aw22xxx"})
         self.assertNotIn("gamekeys",{x["id"] for x in m.LOCK["modules"]})
+    def test_driver_transform(self):
+        import hashlib
+        raw=b"old\n"
+        edit={"blob":hashlib.sha1(b"blob 4\0"+raw).hexdigest(),"replacements":[["old","new"]]}
+        self.assertEqual(m.transform_donor(raw,edit),b"new\n")
+        with self.assertRaisesRegex(ValueError,"preimage"): m.transform_donor(b"bad\n",edit)
+        edit["replacements"]=[["absent","new"]]
+        with self.assertRaisesRegex(ValueError,"anchor"): m.transform_donor(raw,edit)
 if __name__=="__main__": unittest.main()
