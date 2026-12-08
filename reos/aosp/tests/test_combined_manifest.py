@@ -11,12 +11,13 @@ def base(path="frameworks/base",extra="",revision=REV):
 class Tests(unittest.TestCase):
     def test_default(self):
         raw,r=m.combine(base())
-        self.assertEqual(len(ET.fromstring(raw).findall("project")),24)
+        self.assertEqual(len(ET.fromstring(raw).findall("project")),27)
+        self.assertEqual(len(ET.fromstring(raw).findall("project/linkfile")),2)
         self.assertFalse(r["vendor_donors_included"])
         self.assertFalse(r["build_ready"])
     def test_optional_vendor(self):
         raw,r=m.combine(base(),True)
-        self.assertEqual(len(ET.fromstring(raw).findall("project")),26)
+        self.assertEqual(len(ET.fromstring(raw).findall("project")),29)
         self.assertTrue(r["vendor_donors_included"])
         self.assertFalse(r["release_ready"])
     def test_exact_collision(self):
@@ -33,6 +34,14 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"collision"): m.combine(base("hardware/qcom-caf/sm8450/Android.bp"))
     def test_remote_collision(self):
         with self.assertRaisesRegex(ValueError,"remote name conflict"): m.combine(base(extra='<remote name="reos-hal-research" fetch="https://example.invalid/"/>'))
+    def test_policy_project_collision(self):
+        with self.assertRaisesRegex(ValueError,"collision"): m.combine(base("device/qcom/sepolicy"))
+    def test_policy_link_collision(self):
+        with self.assertRaisesRegex(ValueError,"collision"): m.combine(base("device/qcom/sepolicy_vndr/SEPolicy.mk"))
+    def test_policy_link_lock(self):
+        p=m.read_json(m.policy_sources.LOCK)
+        p["board_include"]["dest"]="device/qcom/other.mk"
+        with self.assertRaisesRegex(ValueError,"policy link"): m.combine(base(),policy_lock=p)
     def test_vendor_lock_drift(self):
         v=m.read_json(m.vendor.LOCK)
         v["donors"][0]["device_revision"]="0"*40

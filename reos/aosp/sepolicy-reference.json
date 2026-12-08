@@ -43,5 +43,11 @@
     "leds/service/vendor.lineage.leds-service.default.rc": "3a83d43e0d534de02a2d6cc808c38c5f437db915",
     "touchinjector/service/vendor.lineage.touchinjector-service.default.rc": "a2c4da9f2beda0e1c66e21a1bbf30f7eff6f9f82"
   },
-  "scope": "Pinned source-only inspection; no policy compilation, permission changes, or device testing."
+  "scope": "Pinned source-only inspection; no policy compilation, permission changes, or device testing. Source manifest link added for the exact vendor policy include; no evaluation of Make conditionals or policy compilation.",
+  "board_include": {
+    "project": "device/qcom/sepolicy_vndr/sm8450",
+    "src": "SEPolicy.mk",
+    "dest": "device/qcom/sepolicy_vndr/SEPolicy.mk",
+    "blob": "3b8daea8d97816377ea5bee3b4269428803f7443"
+  }
 }

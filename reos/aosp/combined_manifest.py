@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 import stage
 import hal_sources
 import vendor_reconstruction as vendor
+import policy_sources
 
 ROOT=Path(__file__).resolve().parent
 def require(ok,msg):
@@ -46,7 +47,7 @@ def parse_base(raw):
             dests.add(dest)
     require(bool(paths),"empty base project list")
     return paths,dests,remotes
-def combine(base_raw,include_vendor=False,source_lock=None,hal_lock=None,vendor_lock=None):
+def combine(base_raw,include_vendor=False,source_lock=None,hal_lock=None,vendor_lock=None,policy_lock=None):
     sl=source_lock if source_lock is not None else read_json(stage.LOCK)
     hl=hal_lock if hal_lock is not None else read_json(hal_sources.LOCK)
     vl=vendor_lock if vendor_lock is not None else read_json(vendor.LOCK)
@@ -54,7 +55,8 @@ def combine(base_raw,include_vendor=False,source_lock=None,hal_lock=None,vendor_
     require(sl["platform"]==hl["device"]==vl["device"]=="ingres","target mismatch")
     device={r["path"]:r["revision"] for r in stage.donor_records(sl)}
     require(all(device.get(d["device_path"])==d["device_revision"] for d in vl["donors"]),"vendor/device lock drift")
-    inputs=[stage.manifest(sl),hal_sources.manifest(hl)]
+    pl=policy_lock if policy_lock is not None else read_json(policy_sources.LOCK)
+    inputs=[stage.manifest(sl),hal_sources.manifest(hl),policy_sources.manifest(pl)]
     if include_vendor: inputs.append(vendor.manifest(vl))
     paths,dests,remotes=parse_base(base_raw)
     root=ET.Element("manifest")
@@ -78,7 +80,7 @@ def combine(base_raw,include_vendor=False,source_lock=None,hal_lock=None,vendor_
             dest=f.get("dest")
             require(valid_path(dest) and not any(overlap(dest,x) for x in paths|added|dests|added_dests),"file destination collision: "+str(dest))
             added_dests.add(dest)
-    require(len(added)==(26 if include_vendor else 24),"unexpected project count")
+    require(len(added)==(29 if include_vendor else 27),"unexpected project count")
     ET.indent(root,space="  ")
     xml=b'<?xml version="1.0" encoding="utf-8"?>\n'+ET.tostring(root,encoding="utf-8")+b"\n"
     return xml,{"schema":1,"device":"ingres","base_manifest_sha256":hashlib.sha256(base_raw).hexdigest(),
