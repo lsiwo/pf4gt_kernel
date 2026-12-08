@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -27,10 +28,23 @@ public final class AssistActivity extends Activity {
     private File model;
     private boolean busy;
     private volatile boolean destroyed;
-    private static native byte[] nativeGenerate(byte[] path, byte[] prompt) throws IOException;
+    private volatile boolean foreground;
+    private volatile boolean stopRequested;
+    private PowerManager power;
+    private static native byte[] nativeGenerate(byte[] path, byte[] prompt, int threads, int tokens, AssistActivity activity) throws IOException;
+    private int thermalStatus() {
+        if(power==null) return -1;
+        try { return power.getCurrentThermalStatus(); } catch(RuntimeException e) { return -1; }
+    }
+    public boolean shouldStopInference() {
+        return destroyed || !foreground || stopRequested || WorkloadBudget.forStatus(thermalStatus()).blocked;
+    }
+    @Override protected void onResume() { super.onResume(); foreground=true; }
+    @Override protected void onPause() { foreground=false; stopRequested=true; super.onPause(); }
     private int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        power=getSystemService(PowerManager.class);
         model=new File(getFilesDir(),"fixture.gguf");
         ScrollView scroll=new ScrollView(this);
         LinearLayout root=new LinearLayout(this);
@@ -132,21 +146,25 @@ public final class AssistActivity extends Activity {
     }
     private void runInference() {
         if(busy) return;
+        final WorkloadBudget budget=WorkloadBudget.forStatus(thermalStatus());
+        if(budget.blocked || !foreground) { status.setText("Inference deferred: thermal state unavailable or too high."); return; }
+        stopRequested=false;
         byte[] input=prompt.getText().toString().getBytes(StandardCharsets.UTF_8);
         if(input.length==0 || input.length>4096) {
             status.setText("Enter 1–4096 UTF-8 bytes.");
             return;
         }
-        update(true,"Local inference running...");
+        update(true,"Local inference running ("+budget.threads+" thread(s), up to "+budget.tokens+" tokens)...");
         result.setText("");
         worker.execute(() -> {
             try {
                 verify(model);
                 System.loadLibrary("reassist_jni");
-                byte[] output=nativeGenerate(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),input);
+                if(shouldStopInference()) throw new IOException("thermal or lifecycle stop");
+                byte[] output=nativeGenerate(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),input,budget.threads,budget.tokens,this);
                 if(output==null) throw new IOException("no output");
                 complete("Local continuation complete.",new String(output,StandardCharsets.UTF_8));
-            } catch(Exception | LinkageError e) { complete("Inference failed. Verify the fixture and device compatibility.",null); }
+            } catch(Exception | LinkageError e) { complete(shouldStopInference()?"Inference stopped to limit heat or background work.":"Inference failed. Verify the fixture and device compatibility.",null); }
         });
     }
     @Override protected void onDestroy() {

@@ -13,8 +13,8 @@
 
 namespace {
 constexpr int kContext = 512;
-constexpr int kGenerate = 32;
-constexpr int kThreads = 2;
+constexpr int kMaxGenerate = 32;
+constexpr int kMaxThreads = 2;
 constexpr std::uintmax_t kMaxModel = 2ULL * 1024 * 1024 * 1024;
 struct Backend {
     Backend() { llama_backend_init(); }
@@ -27,12 +27,16 @@ void batch_token(llama_batch_ext *batch, llama_token token, llama_pos pos) {
 }
 
 int reassist_generate(const std::string &model_path, const std::string &prompt,
-                      std::ostream &output, std::ostream &diagnostics) {
+                      std::ostream &output, std::ostream &diagnostics,
+                      int threads, int max_tokens, const std::function<bool()> &cancelled) {
     auto fail = [&](const char *msg) {
         diagnostics << "ReAssist: " << msg << '\n';
         return 2;
     };
     try {
+        if (threads<1 || threads>kMaxThreads || max_tokens<1 || max_tokens>kMaxGenerate)
+            return fail("invalid workload budget");
+        if (cancelled && cancelled()) return fail("cancelled before model load");
         const std::filesystem::path path(model_path);
         if (!path.is_absolute() || std::filesystem::is_symlink(path)
             || !std::filesystem::is_regular_file(path)
@@ -57,7 +61,7 @@ int reassist_generate(const std::string &model_path, const std::string &prompt,
             return fail("unsupported or failed model");
         const auto *vocab = llama_model_get_vocab(model.get());
         const int n = -llama_tokenize(vocab,prompt.data(),prompt.size(),nullptr,0,true,false);
-        if (n <= 0 || n + kGenerate > kContext) return fail("prompt token budget exceeded");
+        if (n <= 0 || n + max_tokens > kContext) return fail("prompt token budget exceeded");
         std::vector<llama_token> tokens(n);
         if (llama_tokenize(vocab,prompt.data(),prompt.size(),tokens.data(),n,true,false)!=n)
             return fail("tokenization failed");
@@ -65,8 +69,8 @@ int reassist_generate(const std::string &model_path, const std::string &prompt,
         cp.n_ctx = kContext;
         cp.n_batch = kContext;
         cp.n_ubatch = 128;
-        cp.n_threads = kThreads;
-        cp.n_threads_batch = kThreads;
+        cp.n_threads = threads;
+        cp.n_threads_batch = threads;
         cp.offload_kqv = false;
         cp.op_offload = false;
         std::unique_ptr<llama_context, decltype(&llama_free)> ctx(
@@ -81,9 +85,11 @@ int reassist_generate(const std::string &model_path, const std::string &prompt,
         for (int i=0;i<n;++i) batch_token(batch.get(),tokens[i],i);
         llama_batch_ext_set_output_logits(batch.get(),n-1,true);
         int emitted=0;
-        for (int i=0;i<kGenerate;++i) {
+        for (int i=0;i<max_tokens;++i) {
+            if (cancelled && cancelled()) return fail("cancelled before decode");
             if (llama_process(ctx.get(),LLAMA_PROCESS_TYPE_DECODE,batch.get()) != 0)
                 return fail("decode failed");
+            if (cancelled && cancelled()) return fail("cancelled after decode");
             const llama_token token=llama_sampler_sample(sampler.get(),ctx.get(),-1);
             if (llama_vocab_is_eog(vocab,token)) break;
             char piece[4096];

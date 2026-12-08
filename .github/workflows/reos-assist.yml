@@ -9,6 +9,16 @@ on:
 permissions:
   contents: read
 jobs:
+  thermal-budget:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          javac -d /tmp/reassist-budget reos/assist/android-app/src/org/lsiwo/reos/assist/WorkloadBudget.java reos/assist/tests/WorkloadBudgetTest.java
+          java -cp /tmp/reassist-budget org.lsiwo.reos.assist.WorkloadBudgetTest
   host:
     runs-on: ubuntu-24.04
     timeout-minutes: 40

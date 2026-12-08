@@ -20,16 +20,27 @@ bool read(JNIEnv *env,jbyteArray bytes,std::string &s) {
 }
 }
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_org_lsiwo_reos_assist_AssistActivity_nativeGenerate(JNIEnv *env,jclass,jbyteArray path,jbyteArray prompt) {
+Java_org_lsiwo_reos_assist_AssistActivity_nativeGenerate(JNIEnv *env,jclass,jbyteArray path,jbyteArray prompt,jint threads,jint tokens,jobject activity) {
     try {
         std::string p,q;
         if (!read(env,path,p) || !read(env,prompt,q)) {
             if (!env->ExceptionCheck()) error(env);
             return nullptr;
         }
+        if (!activity || threads<1 || threads>2 || tokens<1 || tokens>32) { error(env); return nullptr; }
+        jclass cls=env->GetObjectClass(activity);
+        if (!cls) return nullptr;
+        jmethodID stop=env->GetMethodID(cls,"shouldStopInference","()Z");
+        env->DeleteLocalRef(cls);
+        if (!stop || env->ExceptionCheck()) return nullptr;
+        auto cancelled=[&]() {
+            if (env->ExceptionCheck()) return true;
+            const auto v=env->CallBooleanMethod(activity,stop);
+            return env->ExceptionCheck() || v==JNI_TRUE;
+        };
         std::lock_guard<std::mutex> guard(inference_mutex);
         std::ostringstream out,diag;
-        if (reassist_generate(p,q,out,diag)!=0) { error(env); return nullptr; }
+        if (reassist_generate(p,q,out,diag,threads,tokens,cancelled)!=0) { if (!env->ExceptionCheck()) error(env); return nullptr; }
         auto result=out.str();
         if (result.empty() || result.size()>131073) { error(env); return nullptr; }
         auto bytes=env->NewByteArray(static_cast<jsize>(result.size()));
