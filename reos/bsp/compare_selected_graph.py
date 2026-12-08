@@ -27,6 +27,33 @@ def validate_scenario(s):
     original.topological(direct,direct)
     return nodes,{n:direct[n]+outside[n] for n in nodes}
 
+def reconcile_report(candidate,report):
+    """Check graph claims against successful ELF-screen rows in the same artifact."""
+    require(report["schema"]==1 and isinstance(report["modules"],list)
+            and isinstance(report["in_tree_modules"],list),"invalid build report")
+    profiles={p["profile"]:p for p in report["wlan_profiles"]}
+    require(len(profiles)==len(report["wlan_profiles"])==2 and set(profiles)=={"qca6490","qca6750"},"invalid report profiles")
+    require(len(candidate["scenarios"])==2 and {s["profile"] for s in candidate["scenarios"]}==set(profiles),"invalid graph profiles")
+    for s in candidate["scenarios"]:
+        nodes,deps=validate_scenario(s)
+        profile=profiles[s["profile"]]
+        require(s["profile_passed"] is profile["passed"],"profile result mismatch")
+        actual={}
+        for group in report["modules"]+report["in_tree_modules"]+[profile]:
+            if group["passed"] is not True: continue
+            for row in group.get("group_modules",group.get("modules",[group])):
+                require(row["passed"] is True and not row["errors"],"failed ELF screen")
+                n=original.norm(row["metadata"]["name"])
+                require(n not in actual,"duplicate report identity")
+                actual[n]=row
+        require(nodes=={n:r["sha256"] for n,r in actual.items()},"report module identities or hashes differ")
+        require(s["screened_nodes"]==len(actual),"selected count mismatch")
+        for n,r in actual.items():
+            declared=r["symbol_dependencies"]
+            require(set(deps[n])==set(declared["strong"]),"strong dependency mismatch: "+n)
+            require(set(s["weak_provider_references"][n])==set(declared["weak"]),"weak dependency mismatch: "+n)
+    return True
+
 def compare_partition(graph,nodes,deps,requests):
     membership=set(graph)
     closure=set(original.topological(graph,requests))
@@ -72,6 +99,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("original_metadata",type=Path)
     p.add_argument("selected_graph",type=Path)
+    p.add_argument("--build-report",type=Path,required=True,help="modules.json from same workflow artifact")
     a=p.parse_args()
     try:
         lock=json.loads(original.LOCK.read_text())
@@ -79,7 +107,13 @@ def main():
         require(original.audit(files)["observed"]==lock["observed"],"original reference counts differ")
         require(a.selected_graph.is_file() and not a.selected_graph.is_symlink() and 0<a.selected_graph.stat().st_size<=16*1024*1024,"invalid selected graph file")
         raw=a.selected_graph.read_bytes()
-        result=compare(files,json.loads(raw))
+        require(a.build_report.is_file() and not a.build_report.is_symlink() and 0<a.build_report.stat().st_size<=32*1024*1024,"invalid build report file")
+        report_raw=a.build_report.read_bytes()
+        candidate=json.loads(raw)
+        reconcile_report(candidate,json.loads(report_raw))
+        result=compare(files,candidate)
+        result["build_report_sha256"]=hashlib.sha256(report_raw).hexdigest()
+        result["graph_report_consistent"]=True
         result["selected_graph_sha256"]=hashlib.sha256(raw).hexdigest()
         result["original_metadata_sha256"]=lock["files"]
         print(json.dumps(result,indent=2))

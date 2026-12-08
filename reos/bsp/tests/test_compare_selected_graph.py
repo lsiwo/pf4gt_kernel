@@ -44,4 +44,32 @@ class Tests(unittest.TestCase):
         import json,re
         lock=json.loads(m.original.LOCK.read_text())
         self.assertTrue(all(re.fullmatch(r"[a-f0-9]{64}",v) for v in lock["files"].values()))
+    def report_fixture(self):
+        import copy
+        s=self.scenario()
+        s["screened_nodes"]=2
+        s["weak_provider_references"]={"a":[],"b":[]}
+        t=copy.deepcopy(s)
+        t["profile"]="qca6750"
+        t["profile_passed"]=False
+        def row(n,d):
+            return {"passed":True,"errors":[],"metadata":{"name":n},"sha256":s["module_sha256"][n],
+                    "symbol_dependencies":{"strong":{x:["fixture"] for x in d},"weak":{}}}
+        return {"scenarios":[s,t]},{"schema":1,"modules":[row("a",["b","c"]),row("b",[])],
+                "in_tree_modules":[],"wlan_profiles":[{"profile":"qca6490","passed":True,"modules":[]},{"profile":"qca6750","passed":False}]}
+    def test_report_reconcile(self):
+        graph,report=self.report_fixture()
+        self.assertTrue(m.reconcile_report(graph,report))
+    def test_report_hash_drift(self):
+        graph,report=self.report_fixture()
+        report["modules"][0]["sha256"]="f"*64
+        with self.assertRaisesRegex(ValueError,"hashes differ"): m.reconcile_report(graph,report)
+    def test_report_dependency_drift(self):
+        graph,report=self.report_fixture()
+        report["modules"][0]["symbol_dependencies"]["strong"].pop("c")
+        with self.assertRaisesRegex(ValueError,"strong dependency mismatch"): m.reconcile_report(graph,report)
+    def test_report_failed_profile(self):
+        graph,report=self.report_fixture()
+        graph["scenarios"][0]["profile_passed"]=False
+        with self.assertRaisesRegex(ValueError,"profile result mismatch"): m.reconcile_report(graph,report)
 if __name__=="__main__": unittest.main()
