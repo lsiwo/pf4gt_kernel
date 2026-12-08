@@ -245,6 +245,70 @@ def compile_wlan(mods,src,out,env,report,table,release,providers):
         # Temporary checkout removed before the next profile starts.
     return inventory
 
+def owner_name(owner):
+    if owner=="vmlinux": return None
+    name=owner.rsplit("/",1)[-1].removesuffix(".ko").replace("-","_")
+    require(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.]*",name),"invalid symbol provider identity")
+    return name
+
+def import_dependencies(imports,records,exports):
+    # Only matched, versioned strong imports are definite edges. Weak
+    # references remain separate: they are not an unconditional load request.
+    strong={}
+    weak={}
+    for symbol,binding in imports.items():
+        e=exports.get(symbol)
+        if e is None or symbol not in records or records[symbol]!=e["crc"]: continue
+        owner=owner_name(e["owner"])
+        if owner is None: continue
+        target=strong if binding=="strong" else weak
+        target.setdefault(owner,[]).append(symbol)
+    return {"strong":{k:sorted(v) for k,v in sorted(strong.items())},
+            "weak":{k:sorted(v) for k,v in sorted(weak.items())}}
+
+def selected_graph(rows,in_tree,wlan):
+    # A WLAN profile is an alternative, not a simultaneous load set.
+    def gather(groups):
+        nodes={}
+        for g in groups:
+            if not g.get("passed"): continue
+            for row in g.get("group_modules",g.get("modules",[g])):
+                require(row.get("passed") is True,"failed child in passed build group")
+                n=owner_name(row["metadata"]["name"])
+                require(n not in nodes,"duplicate selected module identity")
+                nodes[n]=row
+        return nodes
+    scenarios=[]
+    for profile in wlan:
+        nodes=gather(rows+in_tree+[profile])
+        direct={}
+        external={}
+        weak={}
+        for n,row in nodes.items():
+            deps=row["symbol_dependencies"]
+            require(n not in deps["strong"],"self dependency")
+            direct[n]=sorted(set(deps["strong"])&nodes.keys())
+            external[n]=sorted(set(deps["strong"])-nodes.keys())
+            weak[n]=sorted(deps["weak"])
+        # Iterative Kahn traversal, no recursive stack or inferred missing nodes.
+        remaining={n:set(ds) for n,ds in direct.items()}
+        order=[]
+        while remaining:
+            ready=sorted(n for n,ds in remaining.items() if not ds)
+            if not ready: break
+            order.extend(ready)
+            for n in ready: del remaining[n]
+            for ds in remaining.values(): ds.difference_update(ready)
+        scenarios.append({"profile":profile["profile"],"profile_passed":profile["passed"],
+                          "screened_nodes":len(nodes),"direct_selected_edges":direct,
+                          "providers_outside_screened_set":external,"weak_provider_references":weak,
+                          "partial_order":order,"cycle_or_cycle_dependent_nodes":sorted(remaining),
+                          "acyclic_selected_subgraph":not remaining,
+                          "all_strong_providers_in_selected_set":not any(external.values()),
+                          "module_sha256":{n:r["sha256"] for n,r in sorted(nodes.items())}})
+    return {"scenarios":scenarios,"full_partition_graph_verified":False,"release_ready":False,
+            "scope":"Strong versioned ELF imports to same-build symbol owners, selected subset only. WLAN alternatives separated; no depmod, softdep or runtime proof."}
+
 def screen(raw,table,release):
     exports=audit.sym.parse(table)
     for row in exports.values(): row["crc"]=int(row["crc"],16)
@@ -263,6 +327,7 @@ def screen(raw,table,release):
     require(meta["declared_gpl_compatible"],"missing GPL-compatible declaration")
     return {"sha256":hashlib.sha256(raw).hexdigest(),"recorded_symbols":len(records),
             "undefined_symbols":len(imports),"metadata":meta,"errors":errors,"warnings":warnings,
+            "symbol_dependencies":import_dependencies(imports,records,exports),
             "passed":not errors,"release_ready":False}
 
 def crc_fingerprint(records):
@@ -396,9 +461,13 @@ def main():
     wlan=compile_wlan(mods,src,out,env,report,table,release,providers)
     recovery.verify_config((out/".config").read_bytes())
     require((out/"Module.symvers").read_bytes()==table,"kernel export table changed")
+    graph=selected_graph(rows,in_tree,wlan)
+    (report/"selected-dependencies.json").write_text(json.dumps(graph,indent=2)+"\n")
     result={"schema":1,"kernel_release":release,"kernel_source":LOCK["kernel_source_commit"],"module_source":LOCK["source_commit"],
             "symvers_sha256":hashlib.sha256(table).hexdigest(),"driver_fixes":driver_fixes,"modules":rows,"wlan_profiles":wlan,"in_tree_modules":in_tree,
             "all_screened":all(x["passed"] for x in rows+wlan+in_tree),"release_ready":False,
+            "selected_graph_acyclic":all(s["acyclic_selected_subgraph"] for s in graph["scenarios"]),
+            "full_partition_graph_verified":False,
             "scope":LOCK["scope"]}
     # Keep a bounded, actionable diagnostic excerpt in CI logs as well as the full artifact.
     for row in rows+wlan:
@@ -414,7 +483,7 @@ def main():
             print("\n".join((hits or tail[-12:])[-20:]))
     (report/"modules.json").write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(result,indent=2))
-    return 0 if result["all_screened"] else 1
+    return 0 if result["all_screened"] and result["selected_graph_acyclic"] else 1
 
 if __name__=="__main__":
     try: sys.exit(main())

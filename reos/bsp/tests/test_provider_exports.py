@@ -155,4 +155,33 @@ class Tests(unittest.TestCase):
         for before,after in e["replacements"]:
             self.assertEqual(before.replace("in_range","vidc_inclusive_range"),after)
         self.assertIn("(((min) <= (val)) && ((val) <= (max)))",e["replacements"][0][1])
+    def test_import_dependencies(self):
+        imports={"s":"strong","w":"weak","k":"strong","bad":"strong"}
+        records={"s":1,"w":2,"k":3,"bad":9}
+        exports={"s":{"owner":"drivers/x-y","crc":1},"w":{"owner":"other","crc":2},
+                 "k":{"owner":"vmlinux","crc":3},"bad":{"owner":"wrong","crc":4}}
+        self.assertEqual(m.import_dependencies(imports,records,exports),{"strong":{"x_y":["s"]},"weak":{"other":["w"]}})
+    def graph_row(self,name,deps=(),passed=True):
+        return {"metadata":{"name":name},"passed":passed,"sha256":"0"*64,
+                "symbol_dependencies":{"strong":{d:["fixture"] for d in deps},"weak":{}}}
+    def test_selected_graph(self):
+        a,b=self.graph_row("a",["b","outside"]),self.graph_row("b")
+        profiles=[{"profile":"qca6490","passed":True,"modules":[self.graph_row("wifi",["a"])]},
+                  {"profile":"qca6750","passed":True,"modules":[self.graph_row("wifi",["b"])]}]
+        r=m.selected_graph([a,b],[],profiles)
+        self.assertEqual(r["scenarios"][0]["partial_order"],["b","a","wifi"])
+        self.assertEqual(r["scenarios"][0]["providers_outside_screened_set"]["a"],["outside"])
+        self.assertEqual(r["scenarios"][1]["direct_selected_edges"]["wifi"],["b"])
+        self.assertFalse(r["full_partition_graph_verified"])
+    def test_selected_cycle(self):
+        r=m.selected_graph([self.graph_row("a",["b"]),self.graph_row("b",["a"])],[],[{"profile":"qca6490","passed":False}])
+        self.assertFalse(r["scenarios"][0]["acyclic_selected_subgraph"])
+        self.assertEqual(r["scenarios"][0]["cycle_or_cycle_dependent_nodes"],["a","b"])
+    def test_selected_duplicate(self):
+        with self.assertRaisesRegex(ValueError,"duplicate selected"):
+            m.selected_graph([self.graph_row("a-b"),self.graph_row("a_b")],[],[{"profile":"qca6490","passed":False}])
+    def test_failed_group_not_selected(self):
+        r=m.selected_graph([self.graph_row("a",["b"]),self.graph_row("b",passed=False)],[],[{"profile":"qca6490","passed":False}])
+        self.assertEqual(r["scenarios"][0]["screened_nodes"],1)
+        self.assertEqual(r["scenarios"][0]["providers_outside_screened_set"]["a"],["b"])
 if __name__=="__main__": unittest.main()
