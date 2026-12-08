@@ -1,0 +1,42 @@
+name: ReOS pinned SELinux source audit
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/aosp/*sepolicy*'
+      - 'reos/aosp/tests/test_audit_sepolicy.py'
+      - '.github/workflows/reos-sepolicy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 reos/aosp/tests/test_audit_sepolicy.py
+      - name: Fetch pinned public policy sources
+        run: |
+          set -eu
+          mkdir -p policy-src
+          cd policy-src
+          fetch() {
+            git init "$1"
+            git -C "$1" remote add origin "https://github.com/$2.git"
+            git -C "$1" fetch --depth=1 origin "$3"
+            git -C "$1" checkout --detach FETCH_HEAD
+            test "$(git -C "$1" rev-parse HEAD)" = "$3"
+          }
+          fetch device/xiaomi/ingres Ingres-Centre/android_device_xiaomi_ingres 1f60d1cdf5a9ca66d3339cdb4d3bcbcd8a102b57
+          fetch device/lineage/sepolicy LineageOS/android_device_lineage_sepolicy b99c7d1910f55e7a83336b6da80eb159dcec89a2
+      - run: |
+          mkdir -p policy-report
+          python3 reos/aosp/audit_sepolicy.py policy-src > policy-report/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reos-ingres-sepolicy-inventory
+          path: policy-report/
+          retention-days: 30

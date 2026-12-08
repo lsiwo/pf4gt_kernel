@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "policy_sources": [
+    {
+      "path": "device/lineage/sepolicy",
+      "repository": "LineageOS/android_device_lineage_sepolicy",
+      "revision": "b99c7d1910f55e7a83336b6da80eb159dcec89a2"
+    },
+    {
+      "path": "device/qcom/sepolicy",
+      "repository": "LineageOS/android_device_qcom_sepolicy",
+      "revision": "a8385f33b31aac5ba7f001413f4d67c7c9bf632e"
+    },
+    {
+      "path": "device/qcom/sepolicy_vndr/sm8450",
+      "repository": "LineageOS/android_device_qcom_sepolicy_vndr",
+      "revision": "5bf4b52b1c28db151f9550eaf17eb9876c5ba063"
+    }
+  ],
+  "macro": {
+    "file": "common/public/te_macros",
+    "blob": "a43cd49a6ac9d417764d15037163ecd59aa75073"
+  },
+  "ingres_files": {
+    "sepolicy/public/attributes": "7da7a020d4f42a4ce03eac0a5a647b7f4342ec35",
+    "sepolicy/vendor/service.te": "dd1e30c776bac36059366b8e77b44859106629de",
+    "sepolicy/vendor/service_contexts": "3ecfb35ead2b7ba7cb63f10647da1be7ffa7206a",
+    "sepolicy/vendor/file_contexts": "06ff12c4073e03fc83cb973fe006dcd84bb9e9be",
+    "sepolicy/vendor/genfs_contexts": "1469b36d47c5fe7890d34807de1141cc5275db78",
+    "sepolicy/private/platform_app.te": "9fc75ae06b9ebf86d41b9b21c6960baca1c15367",
+    "sepolicy/private/system_app.te": "49717469fccb03cd45d7999f645013d3ca7b6d3e",
+    "sepolicy/vendor/hal_lineage_gamekeys.te": "284a7beae5c59418a46cd8b8c1b04477dd643edb",
+    "sepolicy/vendor/hal_lineage_leds.te": "89784f3ba0131511547e7af836427e48ab749d2d",
+    "sepolicy/vendor/hal_lineage_touchinjector.te": "9ea34b3a673299e4450999994b9e174b7677bfa4",
+    "sepolicy/vendor/hal_lineage_gamekeys_default.te": "3cc9a8c402c5b3c69bb231711c198cfedab32b26",
+    "sepolicy/vendor/hal_lineage_leds_default.te": "38d4f7f67b8ffd89a7bb40957b64820efde083c7",
+    "sepolicy/vendor/hal_lineage_touchinjector_default.te": "456e50f21e1694b0e0232c970e9e9f6a78679379",
+    "gamekeys/service/Android.bp": "85abeac0514fc49bcb16fa3f9444726bed6f8f31",
+    "leds/service/Android.bp": "13f4e502588c2826b4fce6c5dea7d420da0bd89b",
+    "touchinjector/service/Android.bp": "fa36e7c88b12d47321da347507958ee9b9925612",
+    "gamekeys/service/vendor.lineage.gamekeys-service.default.rc": "018abe14af51f463eed5b73b25493c98ce8b7998",
+    "leds/service/vendor.lineage.leds-service.default.rc": "3a83d43e0d534de02a2d6cc808c38c5f437db915",
+    "touchinjector/service/vendor.lineage.touchinjector-service.default.rc": "a2c4da9f2beda0e1c66e21a1bbf30f7eff6f9f82"
+  },
+  "scope": "Pinned source-only inspection; no policy compilation, permission changes, or device testing."
+}
