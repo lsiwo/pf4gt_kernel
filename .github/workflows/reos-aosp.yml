@@ -1,0 +1,20 @@
+name: ReOS AOSP port source checks
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/aosp/**'
+      - '.github/workflows/reos-aosp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s reos/aosp/tests -v
+      - run: python3 -m unittest discover -s reos/tests -v
