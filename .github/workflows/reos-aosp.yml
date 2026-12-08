@@ -18,3 +18,19 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s reos/aosp/tests -v
       - run: python3 -m unittest discover -s reos/tests -v
+  shell-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install public SDK smoke-build prerequisites
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Compile and verify test-signed ReShell APK
+        run: bash reos/aosp/build-shell-apk.sh shell-apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReShell-0.1-preview-test-apk
+          path: shell-apk/
+          retention-days: 30

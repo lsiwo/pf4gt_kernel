@@ -21,3 +21,6 @@ ReKernel: actual successful FullLTO 5.10.269 artifact 16109749878, run 479242904
 7. OTA/recovery, signed release, SBOM, privacy, permissions, encryption, verified boot, CTS/VTS and real hardware tests, crash and battery testing. No GMS/Play certification claim. Maintain previous Android ROM until successful validated migration.
 
 No new flashable artifact; source tests only; full port blocked by dependencies and build host.
+
+## Staging and APK smoke build
+`stage.py manifest FILE` generates a three-project pinned research manifest, not the complete AOSP/BSP dependency graph. `stage.py overlay AOSP_ROOT` copies product files into vendor/lsiwo/reos without overwriting an existing product. `stage.py kernel AOSP_ROOT` checks clean exact donor revision and SHA256 of the actual patch preserved in CI artifact 16109749878 before applying it. The original source.patch digest was checked locally. Device modules, board rules and HALs remain unported; no build approval. Seven staging tests added. `build-shell-apk.sh OUT` builds a separately installable test-signed launcher against public Android API 36; this is a compatibility smoke build, not the Android 17 ROM build. CI will verify its APK signature and metadata. No runtime or UI test yet. Retain original home; do not make test APK default until tested. No new ROM or boot image.

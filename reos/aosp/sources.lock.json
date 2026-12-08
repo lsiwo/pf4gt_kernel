@@ -32,7 +32,8 @@
     "artifact_id": 16109749878,
     "image_sha256": "c92726a6994f666c6de471fd4e26989f6ca4250dd3c00ccb102f34c971b3d2b9",
     "matching_exports": 16572,
-    "status": "built_vendor_kmi_unverified"
+    "status": "built_vendor_kmi_unverified",
+    "patch_sha256": "daa48b99e1396b0f285efd2e2f24c7a9960ba0c9b724f7a355da2f83e5a865e6"
   },
   "required_paths": [
     "device/xiaomi/ingres/BoardConfig.mk",
