@@ -107,7 +107,139 @@
       ],
       "root_variable": "AUDIO_ROOT",
       "build_options": "audio"
+    },
+    {
+      "id": "ipa",
+      "path": "qcom/opensource/dataipa/drivers/platform/msm",
+      "required_outputs": [
+        "gsim.ko",
+        "ipam.ko",
+        "ipanetm.ko",
+        "rndisipam.ko",
+        "ipa_clientsm.ko"
+      ],
+      "root_variable": "KP_MODULE_ROOT",
+      "build_options": "ipa",
+      "exports_provider": true
+    },
+    {
+      "id": "rmnet_core",
+      "path": "qcom/opensource/datarmnet/core",
+      "required_outputs": [
+        "rmnet_core.ko",
+        "rmnet_ctl.ko"
+      ],
+      "root_variable": "RMNET_CORE_ROOT",
+      "build_options": "rmnet_core",
+      "providers": [
+        "ipa"
+      ],
+      "exports_provider": true
+    },
+    {
+      "id": "rmnet_aps",
+      "path": "qcom/opensource/datarmnet-ext/aps",
+      "output": "rmnet_aps.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "aps",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ]
+    },
+    {
+      "id": "rmnet_offload",
+      "path": "qcom/opensource/datarmnet-ext/offload",
+      "output": "rmnet_offload.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "offload",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ]
+    },
+    {
+      "id": "rmnet_shs",
+      "path": "qcom/opensource/datarmnet-ext/shs",
+      "output": "rmnet_shs.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "shs",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ],
+      "exports_provider": true
+    },
+    {
+      "id": "rmnet_perf",
+      "path": "qcom/opensource/datarmnet-ext/perf",
+      "output": "rmnet_perf.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "perf",
+      "providers": [
+        "ipa",
+        "rmnet_core",
+        "rmnet_shs"
+      ]
+    },
+    {
+      "id": "rmnet_perf_tether",
+      "path": "qcom/opensource/datarmnet-ext/perf_tether",
+      "output": "rmnet_perf_tether.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "perf_tether",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ]
+    },
+    {
+      "id": "rmnet_sch",
+      "path": "qcom/opensource/datarmnet-ext/sch",
+      "output": "rmnet_sch.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "sch",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ]
+    },
+    {
+      "id": "rmnet_wlan",
+      "path": "qcom/opensource/datarmnet-ext/wlan",
+      "output": "rmnet_wlan.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "wlan",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ]
     }
   ],
-  "scope": "Pinned older donor; individual builds plus audio group against same exact ReKernel build, explicit MMRM provider and audio intra-group export screening. No combined loadability, original vendor KMI or runtime proof."
+  "scope": "Pinned older donor; individual builds plus audio, IPA and RMNET groups against exact ReKernel build with explicit transitive same-build providers. No combined loadability, original vendor KMI or runtime proof.",
+  "wlan_profiles_research": [
+    {
+      "profile": "qca6490",
+      "alias": ".qca6490",
+      "alias_target": ".",
+      "config": "configs/qca6490_defconfig",
+      "config_blob": "4074b79f245f10682281490637272de3a2816cb8",
+      "output": "qca_cld3_qca6490.ko"
+    },
+    {
+      "profile": "qca6750",
+      "alias": ".qca6750",
+      "alias_target": ".",
+      "config": "configs/qca6750_defconfig",
+      "config_blob": "1c023351faa2c0e25fa8b4bd7ff23088bdf8a4be",
+      "output": "qca_cld3_qca6750.ko"
+    }
+  ]
 }

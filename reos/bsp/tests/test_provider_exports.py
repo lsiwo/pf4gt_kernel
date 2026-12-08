@@ -50,4 +50,34 @@ class Tests(unittest.TestCase):
         args=m.build_arguments({"root_variable":"AUDIO_ROOT","build_options":"audio"},Path("/audio"),Path("/kernel"))
         self.assertIn("MODNAME=audio_dlkm",args)
         self.assertIn("TARGET_PRODUCT=ingres",args)
+    def test_dependency_order(self):
+        specs=[{"id":"a","exports_provider":True},{"id":"b","exports_provider":True,"providers":["a"]},
+               {"id":"c","providers":["a","b"]}]
+        self.assertEqual(m.dependency_order(specs),specs)
+        with self.assertRaisesRegex(ValueError,"precede"): m.dependency_order(specs[::-1])
+        with self.assertRaisesRegex(ValueError,"transitive"): m.dependency_order(specs[:2]+[{"id":"c","providers":["b"]}])
+    def test_actual_lock_graph(self):
+        self.assertEqual(m.dependency_order(m.LOCK["modules"]),m.LOCK["modules"])
+    def test_rmnet_perf(self):
+        spec={"root_variable":"RMNET_CORE_PATH","build_options":"rmnet_ext","extension":"perf"}
+        args=m.build_arguments(spec,Path("/modules/qcom/opensource/datarmnet-ext/perf"),Path("/kernel"))
+        self.assertIn("RMNET_CORE_INC_DIR=/modules/qcom/opensource/datarmnet/core",args)
+        self.assertIn("RMNET_SHS_INC_DIR=/modules/qcom/opensource/datarmnet-ext/shs",args)
+        self.assertIn("CONFIG_RMNET_PERF=m",args)
+    def test_wlan_profiles(self):
+        import hashlib
+        import copy
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            base=root/"qcom/opensource/wlan/qcacld-3.0"
+            (base/"configs").mkdir(parents=True)
+            profiles=copy.deepcopy(m.LOCK["wlan_profiles_research"])
+            for p in profiles:
+                raw=("CONFIG_CNSS_"+p["profile"].upper()+" := y\n").encode()
+                (base/p["config"]).write_bytes(raw)
+                (base/p["alias"]).symlink_to(".")
+                p["config_blob"]=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+            self.assertEqual(len(m.wlan_inventory(root,profiles)),2)
+            (base/profiles[0]["config"]).write_bytes(b"bad")
+            with self.assertRaisesRegex(ValueError,"identity"): m.wlan_inventory(root,profiles)
 if __name__=="__main__": unittest.main()

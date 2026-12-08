@@ -70,8 +70,58 @@ def build_arguments(spec,path,src):
         args += ["KERNEL_ROOT="+str(src),"KERNEL_SRC="+str(src),"TARGET_PRODUCT=ingres"]
     elif option=="audio":
         args += ["MODNAME=audio_dlkm","TARGET_PRODUCT=ingres"]
+    elif option=="ipa":
+        args += ["KBUILD_DTC_INCLUDE="+str(path),"TARGET_PRODUCT=ingres"]
+    elif option=="rmnet_core":
+        args += ["MODNAME=rmnet_core","TARGET_PRODUCT=ingres"]
+    elif option=="rmnet_ext":
+        ext=spec["extension"]
+        require(ext in {"aps","offload","shs","perf","perf_tether","sch","wlan"} and path.name==ext,"unknown RMNET extension")
+        core=path.parent.parent/"datarmnet/core"
+        args=["RMNET_CORE_PATH="+str(core),"RMNET_CORE_INC_DIR="+str(core),
+              "DATARMNET_CORE_PATH=datarmnet/core","TARGET_PRODUCT=ingres"]
+        if ext=="shs":
+            args += ["RMNET_SHS_ROOT="+str(path),"MODNAME=rmnet_shs"]
+        else:
+            args += ["CONFIG_RMNET_"+ext.upper()+"=m"]
+        if ext=="perf":
+            shs=path.parent/"shs"
+            args += ["RMNET_SHS_PATH="+str(shs),"RMNET_SHS_INC_DIR="+str(shs),"DATARMNET_SHS_PATH=datarmnet-ext/shs"]
     else: require(option is None,"unknown module build options")
     return args
+
+def dependency_order(specs):
+    seen={}
+    for s in specs:
+        ident=s["id"]
+        require(ident not in seen and re.fullmatch(r"[a-z0-9_]+",ident),"duplicate or invalid build group")
+        deps=s.get("providers",[])
+        require(len(set(deps))==len(deps),"duplicate provider")
+        for d in deps:
+            require(d in seen and (seen[d].get("exports_provider") is True or d=="mmrm"),"provider must precede consumer")
+            require(set(seen[d].get("providers",[]))<=set(deps),"missing transitive provider")
+        seen[ident]=s
+    return specs
+
+def wlan_inventory(mods,profiles):
+    base=mods/"qcom/opensource/wlan/qcacld-3.0"
+    require([x["profile"] for x in profiles]==["qca6490","qca6750"],"invalid WLAN profile list")
+    result=[]
+    for s in profiles:
+        name=s["profile"]
+        require(s["alias"]=="."+name and s["alias_target"]=="." and s["config"]=="configs/"+name+"_defconfig"
+                and s["output"]=="qca_cld3_"+name+".ko","invalid WLAN profile lock")
+        alias=base/s["alias"]
+        require(alias.is_symlink() and os.readlink(alias)=="." and alias.resolve()==base.resolve(),"wrong WLAN alias")
+        config=base/s["config"]
+        require(config.is_file() and not config.is_symlink() and 0<config.stat().st_size<=1024*1024,"missing WLAN config")
+        raw=config.read_bytes()
+        oid=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+        require(oid==s["config_blob"],"WLAN config identity mismatch")
+        require(re.search(rb"(?m)^CONFIG_CNSS_"+name.upper().encode()+rb"\s*:=\s*y\s*$",raw),"missing chipset selection")
+        result.append({"profile":name,"config_blob":oid,"alias_target":".","output":s["output"],
+                       "requires_isolated_build":True,"compiled":False})
+    return result
 
 def screen(raw,table,release):
     exports=audit.sym.parse(table)
@@ -105,6 +155,9 @@ def main():
     original=subprocess.check_output(["git","-C",str(src),"show","HEAD:kernel/sched/cpufreq_schedutil.c"],text=True)
     require(actual==recovery.modify(original),"kernel patch differs")
     require(git(mods,"rev-parse","HEAD")==LOCK["source_commit"] and not git(mods,"status","--porcelain"),"wrong or dirty module source")
+    require(mods==src.parent/"sm8450-modules","IPA Kbuild requires exact sibling sm8450-modules")
+    specs=dependency_order(LOCK["modules"])
+    wlan=wlan_inventory(mods,LOCK["wlan_profiles_research"])
     compiler=subprocess.check_output([str(clang/"clang"),"--version"],text=True).splitlines()[0]
     require(compiler==KLOCK["clang_version_text"],"wrong compiler")
     recovery.verify_config((out/".config").read_bytes())
@@ -119,7 +172,7 @@ def main():
     report.mkdir(parents=True,exist_ok=True)
     rows=[]
     providers={}
-    for spec in LOCK["modules"]:
+    for spec in specs:
         path=mods/spec["path"]
         row={"id":spec["id"],"passed":False}
         try:
@@ -164,25 +217,29 @@ def main():
             else:
                 require(ko.is_file() and not ko.is_symlink() and 0<ko.stat().st_size<=audit.MAX_MODULE,"module output missing")
                 row.update(screen(ko.read_bytes(),effective,release))
-            if row["passed"] and spec["id"]=="mmrm":
+            if row["passed"] and (spec["id"]=="mmrm" or spec.get("exports_provider") is True):
                 require(own_table.is_file() and not own_table.is_symlink() and 0<own_table.stat().st_size<=16*1024*1024,"missing MMRM symbol table")
                 own=own_table.read_bytes()
-                owner=row["metadata"]["name"]
-                _,export_count=combined_exports(table,[(own,owner)])
-                require(export_count>0,"empty MMRM exports")
+                owner=names if grouped else row["metadata"]["name"]
+                _,export_count=combined_exports(effective,[(own,owner)])
+                require(export_count>0,"empty provider exports")
+                # Publish only after every dependency remains unchanged.
+                for d in deps:
+                    require(providers[d]["path"].read_bytes()==providers[d]["table"],"provider symbol table changed after build")
                 providers[spec["id"]]={"path":own_table,"table":own,"owner":owner}
                 row["provided_exports"]=export_count
                 row["provided_symvers_sha256"]=hashlib.sha256(own).hexdigest()
             for d in deps:
                 require(providers[d]["path"].read_bytes()==providers[d]["table"],"provider symbol table changed after build")
         except (OSError,ValueError,subprocess.CalledProcessError) as e:
+            providers.pop(spec["id"],None)
             row["passed"]=False
             row["error"]=str(e)
         rows.append(row)
     recovery.verify_config((out/".config").read_bytes())
     require((out/"Module.symvers").read_bytes()==table,"kernel export table changed")
     result={"schema":1,"kernel_release":release,"kernel_source":LOCK["kernel_source_commit"],"module_source":LOCK["source_commit"],
-            "symvers_sha256":hashlib.sha256(table).hexdigest(),"modules":rows,
+            "symvers_sha256":hashlib.sha256(table).hexdigest(),"modules":rows,"wlan_profiles":wlan,
             "all_screened":all(x["passed"] for x in rows),"release_ready":False,
             "scope":LOCK["scope"]}
     (report/"modules.json").write_text(json.dumps(result,indent=2)+"\n")
