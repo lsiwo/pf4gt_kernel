@@ -60,7 +60,7 @@ def parse_nodes(raw):
     out = {}
     for line in raw.splitlines():
         p, sep, value = line.partition("\t")
-        if not sep or not NODE.fullmatch(p) or p in out or len(value) > 4096 or not value.isprintable():
+        if not sep or not NODE.fullmatch(p) or p in out or len(value) > 4096 or (value and not value.isprintable()):
             raise ValueError("invalid or duplicate node")
         out[p] = value
         if len(out) > 8192:
@@ -135,6 +135,7 @@ def self_test():
     assert parse_nodes(n + "\t45000") == {n: "45000"}
     assert parse_nodes(None) is None
     assert parse_nodes("") == {}
+    assert parse_nodes("/sys/devices/system/cpu/cpufreq/policy0/affected_cpus\t") == {"/sys/devices/system/cpu/cpufreq/policy0/affected_cpus": ""}
     for fn, raw in [(parse_nodes, n + "\t1\n" + n + "\t2"),
                     (parse_nodes, "/data/local/tmp/foo\t1"),
                     (parse_inventory, p + "\tbad"),
@@ -144,7 +145,7 @@ def self_test():
         except ValueError:
             continue
         raise AssertionError("invalid input accepted")
-    print("10 parser checks passed")
+    print("11 parser checks passed")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
