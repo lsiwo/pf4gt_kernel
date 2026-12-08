@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// Bounded Vulkan affine/ReLU smoke test, not a neural model or benchmark.
+// Bounded Vulkan affine/ReLU and matrix multiplication smoke tests.
+#include "tensor_fixture.h"
+#include <string>
 #include <vulkan/vulkan.h>
 #include <algorithm>
 #include <array>
@@ -10,7 +12,7 @@
 #include <vector>
 
 constexpr uint32_t N=1024;
-constexpr VkDeviceSize BYTES=N*sizeof(int32_t);
+static_assert(N==re_compute::N,"fixture dimensions must match");
 static void check(VkResult r,const char* where) {
     if(r!=VK_SUCCESS) throw std::runtime_error(std::string(where)+": "+std::to_string(r));
 }
@@ -60,9 +62,20 @@ static std::vector<uint32_t> read_shader(const char* path) {
 static int32_t input(uint32_t i) { return static_cast<int32_t>(i%257)-128; }
 
 int main(int argc,char** argv) {
-    if(argc!=2) { std::cerr<<"usage: recompute-vulkan trusted-built-shader.spv\n"; return 2; }
+    if(argc==2 && std::string(argv[1])=="--cpu-matmul") {
+        const auto result=re_compute::reference(re_compute::fixture());
+        int64_t checksum=0;
+        for(uint32_t i=2*N;i<3*N;++i) checksum+=result[i];
+        std::cout<<"backend=cpu_reference\noperation=matmul_relu\nchecksum="<<checksum<<"\nrelease_ready=false\n";
+        return 0;
+    }
+    if(argc!=2 && !(argc==3 && std::string(argv[1])=="--matmul")) {
+        std::cerr<<"usage: recompute-vulkan [--matmul] trusted-built-shader.spv | --cpu-matmul\n"; return 2;
+    }
+    const bool matrix=argc==3;
+    const VkDeviceSize BYTES=(matrix?re_compute::WORDS:N)*sizeof(int32_t);
     try {
-        auto code=read_shader(argv[1]);
+        auto code=read_shader(argv[argc-1]);
         Resources r;
         auto app=init<VkApplicationInfo>(VK_STRUCTURE_TYPE_APPLICATION_INFO);
         app.pApplicationName="ReCompute smoke";
@@ -125,7 +138,9 @@ int main(int argc,char** argv) {
         check(vkBindBufferMemory(r.device,r.buffer,r.memory,0),"bind");
         check(vkMapMemory(r.device,r.memory,0,BYTES,0,&r.mapped),"map");
         auto* values=static_cast<int32_t*>(r.mapped);
-        for(uint32_t i=0;i<N;++i) values[i]=input(i);
+        const auto initial=re_compute::fixture();
+        if(matrix) std::copy(initial.begin(),initial.end(),values);
+        else for(uint32_t i=0;i<N;++i) values[i]=input(i);
         VkDescriptorSetLayoutBinding binding{};
         binding.descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER; binding.descriptorCount=1;
         binding.stageFlags=VK_SHADER_STAGE_COMPUTE_BIT;
@@ -167,7 +182,8 @@ int main(int argc,char** argv) {
         check(vkBeginCommandBuffer(cmd,&begin),"begin");
         vkCmdBindPipeline(cmd,VK_PIPELINE_BIND_POINT_COMPUTE,r.pipeline);
         vkCmdBindDescriptorSets(cmd,VK_PIPELINE_BIND_POINT_COMPUTE,r.pipeline_layout,0,1,&set,0,nullptr);
-        vkCmdDispatch(cmd,N/64,1,1);
+        if(matrix) vkCmdDispatch(cmd,4,4,1);
+        else vkCmdDispatch(cmd,N/64,1,1);
         auto barrier=init<VkMemoryBarrier>(VK_STRUCTURE_TYPE_MEMORY_BARRIER);
         barrier.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT; barrier.dstAccessMask=VK_ACCESS_HOST_READ_BIT;
         vkCmdPipelineBarrier(cmd,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,1,&barrier,0,nullptr,0,nullptr);
@@ -180,8 +196,18 @@ int main(int argc,char** argv) {
         r.submitted=true;
         check(vkWaitForFences(r.device,1,&r.fence,VK_TRUE,5000000000ULL),"wait");
         r.submitted=false;
-        for(uint32_t i=0;i<N;++i) if(values[i]!=std::max(0,input(i)*3+7))
-            throw std::runtime_error("CPU reference mismatch at "+std::to_string(i));
+        if(matrix) {
+            const auto expected=re_compute::reference(initial);
+            for(uint32_t i=0;i<re_compute::WORDS;++i) if(values[i]!=expected[i])
+                throw std::runtime_error("matrix reference/input mismatch at "+std::to_string(i));
+            int64_t checksum=0;
+            for(uint32_t i=2*N;i<3*N;++i) checksum+=values[i];
+            std::cout<<"operation=matmul_relu\ninput_preserved=2048/2048\nchecksum="<<checksum<<"\n";
+        } else {
+            for(uint32_t i=0;i<N;++i) if(values[i]!=std::max(0,input(i)*3+7))
+                throw std::runtime_error("CPU reference mismatch at "+std::to_string(i));
+            std::cout<<"operation=affine_relu\n";
+        }
         std::cout<<"reference_match="<<N<<"/"<<N<<"\nrelease_ready=false\n";
         return 0;
     } catch(const std::exception& e) { std::cerr<<e.what()<<"\n"; return 2; }
