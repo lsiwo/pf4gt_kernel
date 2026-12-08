@@ -69,7 +69,7 @@ jobs:
           git init modules-src
           git -C modules-src fetch --depth=1 https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-modules.git 820d73e3aa15c89edda22e36fd1f0166bde1fc93
           git -C modules-src checkout --detach FETCH_HEAD
-      - name: Compile MMRM, gamekeys, video, CVP and EVA with same-build ABI screen
+      - name: Compile multimedia, display, camera and audio groups with same-build ABI screen
         run: python3 reos/bsp/build-modules.py --source kernel-src --out out-269 --clang-bin toolchain-src/clang-r596125/bin --modules modules-src --report module-report
       - name: Retain diagnostic logs
         if: always()

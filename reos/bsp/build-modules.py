@@ -35,14 +35,43 @@ def combined_exports(kernel, providers):
     joined=kernel.rstrip(b"\n")+b"\n"
     for table,owner in providers:
         require(0<len(table)<=16*1024*1024,"invalid provider symbol table size")
+        owners=[owner] if isinstance(owner,str) else owner
+        normalized={x.replace("-","_") for x in owners}
+        require(bool(normalized) and all(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*",x) for x in normalized),"invalid provider owners")
         lines=[l for l in table.decode("utf-8").splitlines() if l.strip()]
         require(bool(lines),"empty provider table")
         for line in lines:
             fields=line.split("\t")
-            require(len(fields)==5 and fields[2].rsplit("/",1)[-1].removesuffix(".ko").replace("-","_")==owner.replace("-","_"),"unexpected provider export owner")
+            require(len(fields)==5 and fields[2].rsplit("/",1)[-1].removesuffix(".ko").replace("-","_") in normalized,"unexpected provider export owner")
         joined+=table.rstrip(b"\n")+b"\n"
     merged=audit.sym.parse(joined)
     return joined, len(merged)-len(base)
+
+def module_outputs(path,required):
+    require(isinstance(required,list) and 0<len(required)<=128 and len(set(required))==len(required)
+            and all(re.fullmatch(r"[A-Za-z0-9_.-]+\.ko",x) for x in required),"invalid required output list")
+    files={}
+    for ko in sorted(path.rglob("*.ko")):
+        require(not ko.is_symlink() and ko.is_file() and ko.resolve().is_relative_to(path.resolve())
+                and 0<ko.stat().st_size<=audit.MAX_MODULE,"invalid group module output")
+        require(ko.name not in files,"duplicate group output basename")
+        files[ko.name]=ko
+        require(len(files)<=128,"too many group outputs")
+    require(set(required)<=files.keys(),"missing group modules: "+", ".join(sorted(set(required)-files.keys())))
+    return files
+
+def build_arguments(spec,path,src):
+    option=spec.get("build_options")
+    root=path.parent if option=="display" else path
+    args=[spec["root_variable"]+"="+str(root)]
+    if option=="camera":
+        args += ["KERNEL_ROOT="+str(src),"MODNAME=camera","TARGET_PRODUCT=ingres"]
+    elif option=="display":
+        args += ["KERNEL_ROOT="+str(src),"KERNEL_SRC="+str(src),"TARGET_PRODUCT=ingres"]
+    elif option=="audio":
+        args += ["MODNAME=audio_dlkm","TARGET_PRODUCT=ingres"]
+    else: require(option is None,"unknown module build options")
+    return args
 
 def screen(raw,table,release):
     exports=audit.sym.parse(table)
@@ -95,8 +124,12 @@ def main():
         row={"id":spec["id"],"passed":False}
         try:
             require(path.is_dir() and not path.is_symlink() and (path/"Kbuild").is_file(),"missing module source")
-            ko=path/spec["output"]
-            require(not ko.exists(),"unexpected prebuilt module")
+            grouped="required_outputs" in spec
+            if grouped:
+                require(not any(path.rglob("*.ko")),"unexpected prebuilt group module")
+            else:
+                ko=path/spec["output"]
+                require(not ko.exists(),"unexpected prebuilt module")
             own_table=path/"Module.symvers"
             require(not own_table.exists(),"unexpected prebuilt provider table")
             deps=spec.get("providers",[])
@@ -104,16 +137,33 @@ def main():
             for d in deps:
                 require(providers[d]["path"].read_bytes()==providers[d]["table"],"provider symbol table changed")
             effective,added=combined_exports(table,[(providers[d]["table"],providers[d]["owner"]) for d in deps])
-            args=["KBUILD_EXTRA_SYMBOLS="+" ".join(str(providers[d]["path"]) for d in deps)] if deps else []
+            args=build_arguments(spec,path,src)
+            if deps: args+=["KBUILD_EXTRA_SYMBOLS="+" ".join(str(providers[d]["path"]) for d in deps)]
             row.update({"provider_ids":deps,"provider_exports_available":added,
                         "effective_symvers_sha256":hashlib.sha256(effective).hexdigest(),
                         "provider_symvers_sha256":{d:hashlib.sha256(providers[d]["table"]).hexdigest() for d in deps}})
             with (report/(spec["id"]+".log")).open("w") as log:
                 subprocess.run(["make","-C",str(src),"O="+str(out),"-j3","LD="+str(ROOT/"tools/510-linker.sh"),
-                                "M="+str(path),spec["root_variable"]+"="+str(path),*args,"modules"],
+                                "M="+str(path),*args,"modules"],
                                env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
-            require(ko.is_file() and not ko.is_symlink() and 0<ko.stat().st_size<=audit.MAX_MODULE,"module output missing")
-            row.update(screen(ko.read_bytes(),effective,release))
+            if grouped:
+                outputs=module_outputs(path,spec["required_outputs"])
+                require(own_table.is_file() and not own_table.is_symlink() and 0<own_table.stat().st_size<=16*1024*1024,"missing group symbol table")
+                own=own_table.read_bytes()
+                names=[audit.module_metadata(p.read_bytes())["name"] for p in outputs.values()]
+                require(len(set(names))==len(names),"duplicate group module identity")
+                group_table,n=combined_exports(effective,[(own,names)])
+                entries=[]
+                for name,p in outputs.items():
+                    entries.append({"file":str(p.relative_to(path)),**screen(p.read_bytes(),group_table,release)})
+                require(own_table.read_bytes()==own,"group symbol table changed")
+                row.update({"group_modules":entries,"required_outputs":len(spec["required_outputs"]),
+                            "extra_outputs":sorted(set(outputs)-set(spec["required_outputs"])),
+                            "group_exports":n,"group_symvers_sha256":hashlib.sha256(own).hexdigest(),
+                            "passed":all(x["passed"] for x in entries)})
+            else:
+                require(ko.is_file() and not ko.is_symlink() and 0<ko.stat().st_size<=audit.MAX_MODULE,"module output missing")
+                row.update(screen(ko.read_bytes(),effective,release))
             if row["passed"] and spec["id"]=="mmrm":
                 require(own_table.is_file() and not own_table.is_symlink() and 0<own_table.stat().st_size<=16*1024*1024,"missing MMRM symbol table")
                 own=own_table.read_bytes()
