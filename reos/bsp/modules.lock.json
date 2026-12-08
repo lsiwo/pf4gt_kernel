@@ -17,7 +17,34 @@
       "path": "gamekeys",
       "output": "xm_gamekeys.ko",
       "root_variable": "KP_MODULE_ROOT"
+    },
+    {
+      "id": "video",
+      "path": "qcom/opensource/video-driver",
+      "output": "msm_video.ko",
+      "root_variable": "VIDEO_ROOT",
+      "providers": [
+        "mmrm"
+      ]
+    },
+    {
+      "id": "cvp",
+      "path": "qcom/opensource/cvp-kernel",
+      "output": "msm/msm-cvp.ko",
+      "root_variable": "CVP_ROOT",
+      "providers": [
+        "mmrm"
+      ]
+    },
+    {
+      "id": "eva",
+      "path": "qcom/opensource/eva-kernel",
+      "output": "msm/msm-eva.ko",
+      "root_variable": "EVA_ROOT",
+      "providers": [
+        "mmrm"
+      ]
     }
   ],
-  "scope": "Older donor revision; module compile and CRC screen against exact ReKernel build only. Not vendor runtime or DTB compatibility."
+  "scope": "Pinned older donor; individual builds against exact ReKernel build with separately declared same-build MMRM provider. No combined loadability, original vendor KMI or runtime proof."
 }

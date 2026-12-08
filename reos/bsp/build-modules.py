@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -27,6 +28,21 @@ def require(ok,msg):
 
 def git(path,*args):
     return subprocess.check_output(["git","-C",str(path),*args],text=True).strip()
+
+def combined_exports(kernel, providers):
+    """Combine only explicit passed providers. Reject every duplicate export."""
+    base=audit.sym.parse(kernel)
+    joined=kernel.rstrip(b"\n")+b"\n"
+    for table,owner in providers:
+        require(0<len(table)<=16*1024*1024,"invalid provider symbol table size")
+        lines=[l for l in table.decode("utf-8").splitlines() if l.strip()]
+        require(bool(lines),"empty provider table")
+        for line in lines:
+            fields=line.split("\t")
+            require(len(fields)==5 and fields[2].rsplit("/",1)[-1].removesuffix(".ko").replace("-","_")==owner.replace("-","_"),"unexpected provider export owner")
+        joined+=table.rstrip(b"\n")+b"\n"
+    merged=audit.sym.parse(joined)
+    return joined, len(merged)-len(base)
 
 def screen(raw,table,release):
     exports=audit.sym.parse(table)
@@ -73,6 +89,7 @@ def main():
              REKERNEL_REAL_LD=str(clang/"ld.lld"),REKERNEL_LINK_JOBS="1")
     report.mkdir(parents=True,exist_ok=True)
     rows=[]
+    providers={}
     for spec in LOCK["modules"]:
         path=mods/spec["path"]
         row={"id":spec["id"],"passed":False}
@@ -80,13 +97,36 @@ def main():
             require(path.is_dir() and not path.is_symlink() and (path/"Kbuild").is_file(),"missing module source")
             ko=path/spec["output"]
             require(not ko.exists(),"unexpected prebuilt module")
+            own_table=path/"Module.symvers"
+            require(not own_table.exists(),"unexpected prebuilt provider table")
+            deps=spec.get("providers",[])
+            require(len(deps)==len(set(deps)) and all(d in providers for d in deps),"required provider has not passed")
+            for d in deps:
+                require(providers[d]["path"].read_bytes()==providers[d]["table"],"provider symbol table changed")
+            effective,added=combined_exports(table,[(providers[d]["table"],providers[d]["owner"]) for d in deps])
+            args=["KBUILD_EXTRA_SYMBOLS="+" ".join(str(providers[d]["path"]) for d in deps)] if deps else []
+            row.update({"provider_ids":deps,"provider_exports_available":added,
+                        "effective_symvers_sha256":hashlib.sha256(effective).hexdigest(),
+                        "provider_symvers_sha256":{d:hashlib.sha256(providers[d]["table"]).hexdigest() for d in deps}})
             with (report/(spec["id"]+".log")).open("w") as log:
                 subprocess.run(["make","-C",str(src),"O="+str(out),"-j3","LD="+str(ROOT/"tools/510-linker.sh"),
-                                "M="+str(path),spec["root_variable"]+"="+str(path),"modules"],
+                                "M="+str(path),spec["root_variable"]+"="+str(path),*args,"modules"],
                                env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
             require(ko.is_file() and not ko.is_symlink() and 0<ko.stat().st_size<=audit.MAX_MODULE,"module output missing")
-            row.update(screen(ko.read_bytes(),table,release))
+            row.update(screen(ko.read_bytes(),effective,release))
+            if row["passed"] and spec["id"]=="mmrm":
+                require(own_table.is_file() and not own_table.is_symlink() and 0<own_table.stat().st_size<=16*1024*1024,"missing MMRM symbol table")
+                own=own_table.read_bytes()
+                owner=row["metadata"]["name"]
+                _,export_count=combined_exports(table,[(own,owner)])
+                require(export_count>0,"empty MMRM exports")
+                providers[spec["id"]]={"path":own_table,"table":own,"owner":owner}
+                row["provided_exports"]=export_count
+                row["provided_symvers_sha256"]=hashlib.sha256(own).hexdigest()
+            for d in deps:
+                require(providers[d]["path"].read_bytes()==providers[d]["table"],"provider symbol table changed after build")
         except (OSError,ValueError,subprocess.CalledProcessError) as e:
+            row["passed"]=False
             row["error"]=str(e)
         rows.append(row)
     recovery.verify_config((out/".config").read_bytes())

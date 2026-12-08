@@ -5,6 +5,7 @@ on:
     paths:
       - 'reos/bsp/modules.lock.json'
       - 'reos/bsp/build-modules.py'
+      - 'reos/bsp/tests/test_provider_exports.py'
       - '.github/workflows/reos-bsp-modules.yml'
   workflow_dispatch:
 permissions:
@@ -19,6 +20,7 @@ jobs:
           persist-credentials: false
       - run: python3 tools/test-269-recovery.py
       - run: python3 -m py_compile reos/bsp/build-modules.py
+      - run: python3 reos/bsp/tests/test_provider_exports.py
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev dwarves libncurses-dev cpio rsync device-tree-compiler gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi time
       - name: Prepare bounded FullLTO host resources
@@ -67,7 +69,7 @@ jobs:
           git init modules-src
           git -C modules-src fetch --depth=1 https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-modules.git 820d73e3aa15c89edda22e36fd1f0166bde1fc93
           git -C modules-src checkout --detach FETCH_HEAD
-      - name: Compile MMRM and gamekeys with same-build ABI screen
+      - name: Compile MMRM, gamekeys, video, CVP and EVA with same-build ABI screen
         run: python3 reos/bsp/build-modules.py --source kernel-src --out out-269 --clang-bin toolchain-src/clang-r596125/bin --modules modules-src --report module-report
       - name: Retain diagnostic logs
         if: always()
