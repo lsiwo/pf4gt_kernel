@@ -4,6 +4,7 @@ on:
     branches: [research/reos-aosp17-ingres]
     paths:
       - 'reos/bsp/devicetrees.lock.json'
+      - 'reos/bsp/modules.lock.json'
       - 'reos/bsp/audit_dt_identity.py'
       - 'reos/bsp/tests/test_dt_identity.py'
       - '.github/workflows/reos-bsp-devicetrees.yml'
@@ -45,10 +46,25 @@ jobs:
           test "$(readlink kernel-src/arch/arm64/boot/dts/vendor)" = ../../../../../sm8450-devicetrees
           test "$(realpath kernel-src/arch/arm64/boot/dts/vendor)" = "$PWD/sm8450-devicetrees"
           test -f sm8450-devicetrees/qcom/ingres-sm8450-pm8008-overlay.dts
+      - name: Fetch pinned external audio and camera binding headers
+        run: |
+          set -eu
+          git init sm8450-modules
+          git -C sm8450-modules remote add origin https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-modules.git
+          git -C sm8450-modules sparse-checkout init --cone
+          git -C sm8450-modules sparse-checkout set qcom/opensource/audio-kernel/include qcom/opensource/camera-kernel/dt-bindings
+          git -C sm8450-modules fetch --depth=1 --filter=blob:none origin 820d73e3aa15c89edda22e36fd1f0166bde1fc93
+          git -C sm8450-modules checkout --detach FETCH_HEAD
+          test "$(git -C sm8450-modules rev-parse HEAD)" = "$(python3 -c 'import json; print(json.load(open("reos/bsp/modules.lock.json"))["source_commit"])')"
+          test -s sm8450-modules/qcom/opensource/audio-kernel/include/bindings/qcom,audio-ext-clk.h
+          test -s sm8450-modules/qcom/opensource/audio-kernel/include/bindings/qcom,gpr.h
+          test -s sm8450-modules/qcom/opensource/camera-kernel/dt-bindings/msm-camera.h
+          mkdir -p dt-report
+          sha256sum sm8450-modules/qcom/opensource/audio-kernel/include/bindings/qcom,audio-ext-clk.h sm8450-modules/qcom/opensource/audio-kernel/include/bindings/qcom,gpr.h sm8450-modules/qcom/opensource/camera-kernel/dt-bindings/msm-camera.h > dt-report/binding-headers.sha256
       - name: Exact kernel configuration and DT compilation
         run: |
           set -euo pipefail
-          mkdir dt-report
+          mkdir -p dt-report
           python3 tools/build-269-recovery.py --source kernel-src --out dt-out --clang-bin toolchain-src/clang-r596125/bin --variant baseline --config-only 2>&1 | tee dt-report/config.log
           export PATH="$PWD/toolchain-src/clang-r596125/bin:$PATH"
           make -C kernel-src O="$PWD/dt-out" ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- -j4 dtbs 2>&1 | tee dt-report/build.log
