@@ -27,3 +27,6 @@ No new flashable artifact; source tests only; full port blocked by dependencies 
 
 ## SDK provisioning fix
 Run 48068446612 passed both Python suites but shell-apk stopped before Java compilation: sdkmanager absent (exit 127). Pin Android-Actions setup-android v3 at 9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407, command-line tools 12266719, public SDK 36 and build-tools 36.0.0; verify actual installed executables before compilation. APK verification adds certificate output, ZIP integrity, alignment and DEX presence. Test certificate is ephemeral, not a release key. Actual kernel donor source inspected at ee20622327b849e6c915746daf54d88617331e50; the schedutil old condition occurs exactly once and patch context matches. No full kernel module or ROM build claim. Retry pending CI.
+
+## Java compiler correction
+Run 48069122977 installed and verified SDK 36 and build-tools 36.0.0. Compilation stopped at javac LambdaMetafactory because android.jar was used as bootclasspath. Use javac --release 8 with Android stubs on application classpath, retaining Java standard classes; D8 desugars lambdas. Also repaired malformed trailing shell quoting and added bash syntax checking before builds. APK is published only after signature, ZIP, DEX and alignment verification. Retry pending. Full AOSP build, runtime tests and device qualification still pending.
