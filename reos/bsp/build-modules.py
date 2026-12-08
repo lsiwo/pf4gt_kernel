@@ -342,6 +342,11 @@ def verify_in_tree(src,out,table,release,specs):
             require(s["config"]+"=m" in cfg,"original module configuration missing")
             require(git(src,"rev-parse","HEAD:"+s["source"])==s["source_blob"],"in-tree source identity mismatch")
             require(not git(src,"diff","HEAD","--",s["source"]),"in-tree source changed")
+            for setting in s.get("extra_required_config",[]):
+                require(setting in cfg,"required parent module configuration missing")
+            for f in s.get("extra_source_blobs",[]):
+                require(git(src,"rev-parse","HEAD:"+f["path"])==f["blob"]
+                        and not git(src,"diff","HEAD","--",f["path"]),"in-tree supporting source identity mismatch")
             ko=out/s["output"]
             require(ko.is_file() and not ko.is_symlink() and ko.resolve().is_relative_to(out)
                     and 0<ko.stat().st_size<=audit.MAX_MODULE,"in-tree module output missing")
@@ -357,6 +362,14 @@ def verify_in_tree(src,out,table,release,specs):
             # Require exact original import-version inventory for these two
             # device-specific modules; a difference warrants review, not a bypass.
             require(row["original_crc_inventory_exact"],"original in-tree CRC inventory differs")
+            if "original_modinfo_depends" in s:
+                row["original_modinfo_depends"]=s["original_modinfo_depends"]
+                row["original_partition"]=s["original_partition"]
+                row["candidate_strong_symbol_owners"]=sorted(row["symbol_dependencies"]["strong"])
+                row["original_depends_vs_candidate_strong_owners_equal"]=(
+                    set(s["original_modinfo_depends"])==set(row["symbol_dependencies"]["strong"]))
+                # Original .modinfo depends is not necessarily identical to
+                # strong versioned imports; report differences for review, not as proof.
         except (OSError,ValueError,subprocess.CalledProcessError) as e:
             row["passed"]=False
             row["error"]=str(e)

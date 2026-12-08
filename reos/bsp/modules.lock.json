@@ -269,6 +269,97 @@
       "original_sha256": "428468a8f0b40b655d5fc7673e993b5623189f717cb39bcde494916c412fa486",
       "original_crc_count": 41,
       "original_crc_digest": "4b7f48dbbddb8c558d77fd08d60f1de5edda9584fc860d7e4941e4906c63bda2"
+    },
+    {
+      "id": "touch_spi",
+      "output": "drivers/input/touchscreen/synaptics_s3907/synaptics_tcm_spi.ko",
+      "source": "drivers/input/touchscreen/synaptics_s3907/synaptics_tcm_spi.c",
+      "source_blob": "013f6188706d4230a550a5c3b2586a1727df548c",
+      "config": "CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_SPI",
+      "extra_required_config": [
+        "CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_S3907=m"
+      ],
+      "extra_source_blobs": [
+        {
+          "path": "drivers/input/touchscreen/synaptics_s3907/Makefile",
+          "blob": "ef3c2bc5817c1ead5eff4c50a4c2aabfa5b13560"
+        },
+        {
+          "path": "drivers/input/touchscreen/synaptics_s3907/Kconfig",
+          "blob": "a04844374bde80c989f58937692de3f93ecfa13a"
+        }
+      ],
+      "module_name": "synaptics_tcm_spi",
+      "original_sha256": "c481c70ecf91729a088bfefe755e2f32071a5acfbe2fbc5db38c56baca0c6878",
+      "original_crc_count": 32,
+      "original_crc_digest": "78bf6ab2b4117143f28deb0bedae8b75f245094b56eb1e41146973b812f894bd",
+      "original_modinfo_depends": [],
+      "original_partition": "vendor_dlkm",
+      "donor_load_list_status": "not_declared"
+    },
+    {
+      "id": "touch_core",
+      "output": "drivers/input/touchscreen/synaptics_s3907/synaptics_tcm_core_module.ko",
+      "source": "drivers/input/touchscreen/synaptics_s3907/synaptics_tcm_core.c",
+      "source_blob": "7fab7b17ef49fd072722e68968dae987c6d9ea51",
+      "config": "CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_CORE",
+      "extra_required_config": [
+        "CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_S3907=m"
+      ],
+      "extra_source_blobs": [
+        {
+          "path": "drivers/input/touchscreen/synaptics_s3907/Makefile",
+          "blob": "ef3c2bc5817c1ead5eff4c50a4c2aabfa5b13560"
+        },
+        {
+          "path": "drivers/input/touchscreen/synaptics_s3907/Kconfig",
+          "blob": "a04844374bde80c989f58937692de3f93ecfa13a"
+        },
+        {
+          "path": "drivers/input/touchscreen/synaptics_s3907/synaptics_tcm_touch.c",
+          "blob": "700ad505d37aa3cf0f2f94a28a4f7d0743b28ec0"
+        }
+      ],
+      "module_name": "synaptics_tcm_core_module",
+      "original_sha256": "e3f28e104b3be4ddcb21134799aca4abfc25c3f7ba954a50501286ba3084c4da",
+      "original_crc_count": 105,
+      "original_crc_digest": "973835022d2fdf3f36148df5cb65f7cd02bcc08cd15a2ec6bf104a387cf69d40",
+      "original_modinfo_depends": [
+        "xiaomi_touch",
+        "synaptics_tcm_spi",
+        "panel_event_notifier"
+      ],
+      "original_partition": "vendor_dlkm",
+      "donor_load_list_status": "not_declared"
+    },
+    {
+      "id": "touch_reflash",
+      "output": "drivers/input/touchscreen/synaptics_s3907/synaptics_tcm_reflash.ko",
+      "source": "drivers/input/touchscreen/synaptics_s3907/synaptics_tcm_reflash.c",
+      "source_blob": "42fdedfefee2a72316a75059215a3033dca673c4",
+      "config": "CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_REFLASH",
+      "extra_required_config": [
+        "CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_S3907=m"
+      ],
+      "extra_source_blobs": [
+        {
+          "path": "drivers/input/touchscreen/synaptics_s3907/Makefile",
+          "blob": "ef3c2bc5817c1ead5eff4c50a4c2aabfa5b13560"
+        },
+        {
+          "path": "drivers/input/touchscreen/synaptics_s3907/Kconfig",
+          "blob": "a04844374bde80c989f58937692de3f93ecfa13a"
+        }
+      ],
+      "module_name": "synaptics_tcm_reflash",
+      "original_sha256": "bfa4b7b5f5c838013d6a4ba160b911303fa8fdf54d1493cd71eab861978cd022",
+      "original_crc_count": 40,
+      "original_crc_digest": "37b480900a8bb9b1c37d182905f601bf0d098f7e40c11b74295aa41217d0bf89",
+      "original_modinfo_depends": [
+        "synaptics_tcm_core_module"
+      ],
+      "original_partition": "vendor_dlkm",
+      "donor_load_list_status": "not_declared"
     }
   ],
   "original_in_tree_reference": {

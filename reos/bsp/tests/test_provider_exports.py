@@ -117,7 +117,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(m.crc_fingerprint({"b":2,"a":1}),m.crc_fingerprint({"a":1,"b":2}))
         self.assertNotEqual(m.crc_fingerprint({"a":1}),m.crc_fingerprint({"a":2}))
     def test_in_tree_lock(self):
-        self.assertEqual({x["module_name"] for x in m.LOCK["in_tree_modules"]},{"xm_gamekey","leds_aw22xxx"})
+        self.assertEqual({x["module_name"] for x in m.LOCK["in_tree_modules"]},{"xm_gamekey","leds_aw22xxx","synaptics_tcm_core_module","synaptics_tcm_spi","synaptics_tcm_reflash"})
         self.assertNotIn("gamekeys",{x["id"] for x in m.LOCK["modules"]})
     def test_driver_transform(self):
         import hashlib
@@ -184,4 +184,12 @@ class Tests(unittest.TestCase):
         r=m.selected_graph([self.graph_row("a",["b"]),self.graph_row("b",passed=False)],[],[{"profile":"qca6490","passed":False}])
         self.assertEqual(r["scenarios"][0]["screened_nodes"],1)
         self.assertEqual(r["scenarios"][0]["providers_outside_screened_set"]["a"],["b"])
+    def test_touch_original_contract(self):
+        rows=[x for x in m.LOCK["in_tree_modules"] if x["id"].startswith("touch_")]
+        self.assertEqual(len(rows),3)
+        self.assertEqual(sum(x["original_crc_count"] for x in rows),177)
+        self.assertTrue(all(x["extra_required_config"]==["CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_S3907=m"] for x in rows))
+        core=next(x for x in rows if x["id"]=="touch_core")
+        self.assertEqual(set(core["original_modinfo_depends"]),{"xiaomi_touch","synaptics_tcm_spi","panel_event_notifier"})
+        self.assertTrue(any(f["path"].endswith("synaptics_tcm_touch.c") for f in core["extra_source_blobs"]))
 if __name__=="__main__": unittest.main()
