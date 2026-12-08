@@ -201,4 +201,21 @@ class Tests(unittest.TestCase):
         for n in ("xiaomi_touch","panel_event_notifier"):
             self.assertEqual(rows[n]["original_metadata_partitions"],["vendor_boot","vendor_dlkm"])
             self.assertEqual(rows[n]["original_partition"],"vendor_dlkm")
+    def test_wlan_bounded_large_output(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            name="qca_cld3_qca6490.ko"
+            with (root/name).open("wb") as f: f.truncate(m.audit.MAX_MODULE+1)
+            with self.assertRaisesRegex(ValueError,"output size"): m.module_outputs(root,[name])
+            self.assertEqual(set(m.module_outputs(root,[name],large_wlan=name)),{name})
+            with self.assertRaisesRegex(ValueError,"WLAN size exception"): m.module_outputs(root,[name],large_wlan="a.ko")
+            with (root/name).open("wb") as f: f.truncate(m.WLAN_BUILD_MAX+1)
+            with self.assertRaisesRegex(ValueError,"output size"): m.module_outputs(root,[name],large_wlan=name)
+    def test_wlan_extra_module_limit(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            name="qca_cld3_qca6750.ko"
+            (root/name).write_bytes(b"fixture")
+            with (root/"extra.ko").open("wb") as f: f.truncate(m.audit.MAX_MODULE+1)
+            with self.assertRaisesRegex(ValueError,"extra.ko bytes="): m.module_outputs(root,[name],large_wlan=name)
 if __name__=="__main__": unittest.main()

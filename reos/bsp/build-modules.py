@@ -90,13 +90,21 @@ def combined_exports(kernel, providers):
     merged=audit.sym.parse(joined)
     return joined, len(merged)-len(base)
 
-def module_outputs(path,required):
+# Only locally generated, unstripped WLAN ELF outputs can use this larger
+# bound. Keep the original ROM/ADB and other module limits unchanged.
+WLAN_BUILD_MAX=256*1024*1024
+def module_outputs(path,required,large_wlan=None):
+    require(large_wlan is None or (large_wlan in ("qca_cld3_qca6490.ko","qca_cld3_qca6750.ko")
+            and required==[large_wlan]),"invalid WLAN size exception")
     require(isinstance(required,list) and 0<len(required)<=128 and len(set(required))==len(required)
             and all(re.fullmatch(r"[A-Za-z0-9_.-]+\.ko",x) for x in required),"invalid required output list")
     files={}
     for ko in sorted(path.rglob("*.ko")):
-        require(not ko.is_symlink() and ko.is_file() and ko.resolve().is_relative_to(path.resolve())
-                and 0<ko.stat().st_size<=audit.MAX_MODULE,"invalid group module output")
+        require(not ko.is_symlink() and ko.is_file(),"invalid group module output type: "+ko.name)
+        require(ko.resolve().is_relative_to(path.resolve()),"invalid group module output containment: "+ko.name)
+        size=ko.stat().st_size
+        limit=WLAN_BUILD_MAX if ko.name==large_wlan else audit.MAX_MODULE
+        require(0<size<=limit,"invalid group module output size: "+ko.name+" bytes="+str(size)+" limit="+str(limit))
         require(ko.name not in files,"duplicate group output basename")
         files[ko.name]=ko
         require(len(files)<=128,"too many group outputs")
@@ -222,18 +230,29 @@ def compile_wlan(mods,src,out,env,report,table,release,providers):
                     run(["make","-C",str(src),"O="+str(out),"-j3","LD="+str(ROOT/"tools/510-linker.sh"),
                          "M="+str(path),*args,"modules"],env=env)
                 row["compiled"]=True
-                outputs=module_outputs(path,[row["output"]])
-                names=[audit.module_metadata(p.read_bytes())["name"] for p in outputs.values()]
+                outputs=module_outputs(path,[row["output"]],large_wlan=row["output"])
+                row["output_bytes"]={n:p.stat().st_size for n,p in outputs.items()}
+                metadata={}
+                for n,p in outputs.items():
+                    raw=p.read_bytes()
+                    require(len(raw)==row["output_bytes"][n],"WLAN module size changed")
+                    metadata[n]=audit.module_metadata(raw)
+                    del raw
+                names=[m["name"] for m in metadata.values()]
                 require(len(set(names))==len(names),"duplicate WLAN module identity")
-                expected=audit.module_metadata(outputs[row["output"]].read_bytes())["name"]
+                expected=metadata[row["output"]]["name"]
                 require(expected.replace("-","_")=="qca_cld3_"+name,"WLAN module identity mismatch")
                 symvers=path/"Module.symvers"
                 require(symvers.is_file() and not symvers.is_symlink() and symvers.stat().st_size<=16*1024*1024,
                         "missing WLAN symbol table")
                 own=symvers.read_bytes()
                 merged,n=combined_exports(effective,[(own,names)]) if own.strip() else (effective,0)
-                entries=[{"file":str(p.relative_to(path)),**screen(p.read_bytes(),merged,release)}
-                         for p in outputs.values()]
+                entries=[]
+                for filename,p in outputs.items():
+                    raw=p.read_bytes()
+                    require(len(raw)==row["output_bytes"][filename],"WLAN module size changed before ABI screen")
+                    entries.append({"file":str(p.relative_to(path)),"bytes":len(raw),**screen(raw,merged,release)})
+                    del raw
                 require(symvers.read_bytes()==own,"WLAN symbol table changed")
                 for d in deps:
                     require(providers[d]["path"].read_bytes()==providers[d]["table"],"WLAN provider changed after build")
