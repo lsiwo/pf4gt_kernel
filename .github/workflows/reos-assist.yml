@@ -51,3 +51,31 @@ jobs:
           name: reassist-host-inference-report
           path: assist-report/
           retention-days: 7
+  android-arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Provision pinned Android NDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'ndk;28.2.13676358'
+      - name: Fetch exact runtime source
+        run: |
+          set -eu
+          git init llama-src
+          git -C llama-src fetch --depth=1 https://github.com/ggml-org/llama.cpp.git 1579b02545274244eb159d204218d8dfab37baf0
+          git -C llama-src checkout --detach FETCH_HEAD
+          test "$(git -C llama-src rev-parse HEAD)" = 1579b02545274244eb159d204218d8dfab37baf0
+      - name: Validate ELF verifier
+        run: python3 -m unittest discover -s reos/assist/tests -v
+      - name: Build Android arm64-v8a native runner
+        run: bash reos/assist/build-android.sh "$PWD/llama-src" "$PWD/assist-android-build" "$PWD/assist-android"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReAssist-Android-arm64-research
+          path: assist-android/
+          retention-days: 30

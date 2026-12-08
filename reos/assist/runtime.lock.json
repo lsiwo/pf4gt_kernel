@@ -11,5 +11,12 @@
     "sha256": "047bf46455a544931cff6fef14d7910154c56afbc23ab1c5e56a72e69912c04b",
     "scope": "Internal smoke-test only; not a production assistant model, not redistributed; model license not established."
   },
-  "status": "research_pending_ci"
+  "status": "research_pending_ci",
+  "android": {
+    "abi": "arm64-v8a",
+    "api": 34,
+    "ndk": "28.2.13676358",
+    "stl": "c++_static",
+    "scope": "Experimental Android CLI; no on-device test or app integration yet"
+  }
 }
