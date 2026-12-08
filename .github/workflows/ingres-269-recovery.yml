@@ -1,7 +1,7 @@
 name: Ingres 5.10.269 strict recovery
 on:
   push:
-    branches: [main]
+    branches: [main, research/ingres-269-gaming-rebuild]
     paths:
       - '.github/workflows/ingres-269-recovery.yml'
       - 'sources/ingres-boot-recovery.lock.json'
@@ -63,6 +63,7 @@ jobs:
           vmstat 30 > recovery-memory.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true' EXIT
+          export KBUILD_BUILD_TIMESTAMP="$(git -C kernel-src show -s --format=%cD HEAD)"
           python3 tools/build-269-recovery.py --source kernel-src --out out-269 --clang-bin toolchain-src/clang-r596125/bin --variant ${{ matrix.variant }} 2>&1 | tee recovery.log
       - name: Collect diagnostic evidence only
         if: always()
