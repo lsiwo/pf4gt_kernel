@@ -1,0 +1,48 @@
+name: ReOS pinned module load layout
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/bsp/load-layout.lock.json'
+      - 'reos/bsp/audit_load_layout.py'
+      - 'reos/bsp/tests/test_load_layout.py'
+      - 'reos/bsp/modules.lock.json'
+      - '.github/workflows/reos-load-layout.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 reos/bsp/tests/test_load_layout.py
+      - name: Fetch pinned board and load declarations
+        run: |
+          set -eu
+          fetch() {
+            local dir="$1" repo="$2" rev="$3"
+            shift 3
+            git init "$dir"
+            git -C "$dir" remote add origin "https://github.com/$repo.git"
+            git -C "$dir" sparse-checkout init --no-cone
+            git -C "$dir" sparse-checkout set --no-cone "$@"
+            git -C "$dir" fetch --depth=1 --filter=blob:none origin "$rev"
+            git -C "$dir" checkout --detach FETCH_HEAD
+          }
+          mkdir -p load-src
+          cd load-src
+          fetch kernel Ingres-Centre/android_kernel_xiaomi_sm8450 ee20622327b849e6c915746daf54d88617331e50 '/modules.list.msm.waipio' '/modules.vendor_blocklist.msm.waipio'
+          fetch common Ingres-Centre/android_device_xiaomi_sm8450-common c3af9520a3b974df611d53698977208f0308f8ac '/modules.list.second_stage' '/modules.list.vendor_dlkm' '/BoardConfigCommon.mk'
+          fetch device Ingres-Centre/android_device_xiaomi_ingres 1f60d1cdf5a9ca66d3339cdb4d3bcbcd8a102b57 '/modules.list.vendor_dlkm' '/BoardConfig.mk'
+      - run: |
+          mkdir -p layout-report
+          python3 reos/bsp/audit_load_layout.py load-src > layout-report/layout.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reos-ingres-module-load-layout
+          path: layout-report/
+          retention-days: 30
