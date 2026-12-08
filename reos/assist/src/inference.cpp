@@ -3,6 +3,7 @@
 #include "llama.h"
 #include "inference.h"
 #include <cstdio>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -28,7 +29,8 @@ void batch_token(llama_batch_ext *batch, llama_token token, llama_pos pos) {
 
 int reassist_generate(const std::string &model_path, const std::string &prompt,
                       std::ostream &output, std::ostream &diagnostics,
-                      int threads, int max_tokens, const std::function<bool()> &cancelled) {
+                      int threads, int max_tokens, const std::function<bool()> &cancelled,
+                      const std::function<void(int64_t)> &decode_duration) {
     auto fail = [&](const char *msg) {
         diagnostics << "ReAssist: " << msg << '\n';
         return 2;
@@ -87,9 +89,15 @@ int reassist_generate(const std::string &model_path, const std::string &prompt,
         int emitted=0;
         for (int i=0;i<max_tokens;++i) {
             if (cancelled && cancelled()) return fail("cancelled before decode");
+            const auto start=std::chrono::steady_clock::now();
             if (llama_process(ctx.get(),LLAMA_PROCESS_TYPE_DECODE,batch.get()) != 0)
                 return fail("decode failed");
+            const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now()-start).count();
             if (cancelled && cancelled()) return fail("cancelled after decode");
+            // First iteration includes prefill; do not report it as token decode.
+            if (i>0 && decode_duration && elapsed>0) decode_duration(elapsed);
+            if (cancelled && cancelled()) return fail("cancelled after reporting");
             const llama_token token=llama_sampler_sample(sampler.get(),ctx.get(),-1);
             if (llama_vocab_is_eog(vocab,token)) break;
             char piece[4096];

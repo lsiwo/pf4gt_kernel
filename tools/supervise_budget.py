@@ -72,7 +72,7 @@ def supervise(library,bundle,trace):
                 reason="no_deadline_feasible_profile"
             elif now-recovery<RECOVERY_MS:
                 pending=confirmations=0
-                reason="recovery"
+                if reason=="unchanged": reason="recovery"
             elif target==active:
                 pending=confirmations=0
                 reason="unchanged"

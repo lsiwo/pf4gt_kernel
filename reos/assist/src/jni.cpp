@@ -31,16 +31,20 @@ Java_org_lsiwo_reos_assist_AssistActivity_nativeGenerate(JNIEnv *env,jclass,jbyt
         jclass cls=env->GetObjectClass(activity);
         if (!cls) return nullptr;
         jmethodID stop=env->GetMethodID(cls,"shouldStopInference","()Z");
+        jmethodID duration=stop ? env->GetMethodID(cls,"reportDecodeDuration","(J)V") : nullptr;
         env->DeleteLocalRef(cls);
-        if (!stop || env->ExceptionCheck()) return nullptr;
+        if (!stop || !duration || env->ExceptionCheck()) return nullptr;
         auto cancelled=[&]() {
             if (env->ExceptionCheck()) return true;
             const auto v=env->CallBooleanMethod(activity,stop);
             return env->ExceptionCheck() || v==JNI_TRUE;
         };
+        auto report=[&](int64_t ns) {
+            if (!env->ExceptionCheck()) env->CallVoidMethod(activity,duration,static_cast<jlong>(ns));
+        };
         std::lock_guard<std::mutex> guard(inference_mutex);
         std::ostringstream out,diag;
-        if (reassist_generate(p,q,out,diag,threads,tokens,cancelled)!=0) { if (!env->ExceptionCheck()) error(env); return nullptr; }
+        if (reassist_generate(p,q,out,diag,threads,tokens,cancelled,report)!=0) { if (!env->ExceptionCheck()) error(env); return nullptr; }
         auto result=out.str();
         if (result.empty() || result.size()>131073) { error(env); return nullptr; }
         auto bytes=env->NewByteArray(static_cast<jsize>(result.size()));

@@ -6,6 +6,9 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.os.Build;
+import android.os.PerformanceHintManager;
+import android.widget.CheckBox;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -23,6 +26,12 @@ public final class AssistActivity extends Activity {
     private static final int PICK=11;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Button select,generate;
+    private CheckBox efficiency;
+    // All session state is confined to the single inference worker.
+    private PerformanceHintManager.Session hintSession;
+    private boolean hintEnabled;
+    private boolean hintAttempted;
+    private boolean hintReported;
     private TextView status,result;
     private EditText prompt;
     private File model;
@@ -38,6 +47,30 @@ public final class AssistActivity extends Activity {
     }
     public boolean shouldStopInference() {
         return destroyed || !foreground || stopRequested || WorkloadBudget.forStatus(thermalStatus()).blocked;
+    }
+    public void reportDecodeDuration(long ns) {
+        if(!hintEnabled || shouldStopInference() || ns<=0 || ns>10_000_000_000L) return;
+        try {
+            if(!hintAttempted) {
+                hintAttempted=true;
+                PerformanceHintManager manager=getSystemService(PerformanceHintManager.class);
+                if(manager==null) return;
+                // Relaxed target based on an actual token decode, not prefill.
+                long target=Math.max(100_000_000L,ns);
+                hintSession=manager.createHintSession(new int[]{android.os.Process.myTid()},target);
+                if(hintSession!=null) hintSession.setPreferPowerEfficiency(true);
+                return;
+            }
+            if(hintSession!=null) {
+                hintSession.reportActualWorkDuration(ns);
+                hintReported=true;
+            }
+        } catch(RuntimeException | LinkageError e) { closeHint(); hintEnabled=false; }
+    }
+    private void closeHint() {
+        PerformanceHintManager.Session session=hintSession;
+        hintSession=null;
+        if(session!=null) try { session.close(); } catch(RuntimeException | LinkageError ignored) {}
     }
     @Override protected void onResume() { super.onResume(); foreground=true; }
     @Override protected void onPause() { foreground=false; stopRequested=true; super.onPause(); }
@@ -72,6 +105,11 @@ public final class AssistActivity extends Activity {
         prompt.setHint("Enter a short text prefix");
         prompt.setSingleLine(true);
         root.addView(prompt);
+        efficiency=new CheckBox(this);
+        efficiency.setText("Experimental Android power-efficiency hint (single thread)");
+        efficiency.setEnabled(Build.VERSION.SDK_INT>=35);
+        efficiency.setChecked(false);
+        root.addView(efficiency);
         generate=new Button(this);
         generate.setText("Continue text locally");
         root.addView(generate);
@@ -88,6 +126,7 @@ public final class AssistActivity extends Activity {
         busy=working;
         status.setText(message);
         select.setEnabled(!working);
+        efficiency.setEnabled(!working && Build.VERSION.SDK_INT>=35);
         generate.setEnabled(!working && model.isFile());
     }
     private void complete(String message,String text) {
@@ -154,17 +193,23 @@ public final class AssistActivity extends Activity {
             status.setText("Enter 1–4096 UTF-8 bytes.");
             return;
         }
-        update(true,"Local inference running ("+budget.threads+" thread(s), up to "+budget.tokens+" tokens)...");
+        final boolean useHint=Build.VERSION.SDK_INT>=35 && efficiency.isChecked();
+        final int threads=useHint?1:budget.threads;
+        update(true,"Local inference running ("+threads+" thread(s), up to "+budget.tokens+" tokens)...");
         result.setText("");
         worker.execute(() -> {
+            hintEnabled=useHint;
+            hintAttempted=false;
+            hintReported=false;
             try {
                 verify(model);
                 System.loadLibrary("reassist_jni");
                 if(shouldStopInference()) throw new IOException("thermal or lifecycle stop");
-                byte[] output=nativeGenerate(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),input,budget.threads,budget.tokens,this);
+                byte[] output=nativeGenerate(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),input,threads,budget.tokens,this);
                 if(output==null) throw new IOException("no output");
-                complete("Local continuation complete.",new String(output,StandardCharsets.UTF_8));
+                complete("Local continuation complete."+(useHint?(hintReported?" ADPF duration reported.":" ADPF unavailable or no report."):""),new String(output,StandardCharsets.UTF_8));
             } catch(Exception | LinkageError e) { complete(shouldStopInference()?"Inference stopped to limit heat or background work.":"Inference failed. Verify the fixture and device compatibility.",null); }
+            finally { closeHint(); hintEnabled=false; }
         });
     }
     @Override protected void onDestroy() {
