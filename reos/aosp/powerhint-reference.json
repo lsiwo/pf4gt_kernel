@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "target": "taro",
+  "source": {
+    "repository": "LineageOS/android_vendor_qcom_opensource_power",
+    "revision": "a6984e1ec7774cbd1956346b1f74d8b578138729",
+    "path": "config/taro/powerhint.xml",
+    "git_blob": "57a4068a0499bd43fd087eb10e4d6f7ccfb5ad1b"
+  },
+  "expected": {
+    "profiles": 24,
+    "nonempty": 20,
+    "zero_timeout": 20
+  },
+  "gpu_resource_ids": [
+    "0x42804000",
+    "0x42808000"
+  ],
+  "scope": "Donor comments identify GPU power-level indices, not confirmed vendor opcode implementation; no active device configuration or authority."
+}

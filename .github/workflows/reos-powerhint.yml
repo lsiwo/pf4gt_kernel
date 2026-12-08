@@ -1,0 +1,36 @@
+name: ReOS Qualcomm Power HAL source audit
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/aosp/powerhint-reference.json'
+      - 'reos/aosp/audit_powerhint.py'
+      - 'reos/aosp/tests/test_powerhint.py'
+      - '.github/workflows/reos-powerhint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 reos/aosp/tests/test_powerhint.py
+      - name: Fetch and inspect exact power configuration
+        run: |
+          set -eu
+          git init power-src
+          git -C power-src remote add origin https://github.com/LineageOS/android_vendor_qcom_opensource_power.git
+          git -C power-src fetch --depth=1 origin a6984e1ec7774cbd1956346b1f74d8b578138729
+          git -C power-src checkout --detach FETCH_HEAD
+          test "$(git -C power-src rev-parse HEAD)" = a6984e1ec7774cbd1956346b1f74d8b578138729
+          mkdir power-report
+          python3 reos/aosp/audit_powerhint.py power-src/config/taro/powerhint.xml > power-report/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reos-taro-powerhint-audit
+          path: power-report/
+          retention-days: 30
