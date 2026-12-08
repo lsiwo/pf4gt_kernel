@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# ingres xm_gamekey: Linux KEY_F1..KEY_F6, driver revision 820d73e.
+# Preserve ordinary Android F-key semantics, no touch injection.
+key 59 F1
+key 60 F2
+key 61 F3
+key 62 F4
+key 63 F5
+key 64 F6

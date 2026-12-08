@@ -49,3 +49,21 @@ jobs:
           name: ReShell-0.1-preview-test-apk
           path: shell-apk/
           retention-days: 30
+  device-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'platforms;android-36 build-tools;36.0.0'
+      - run: bash -n reos/aosp/build-device-apk.sh
+      - run: bash reos/aosp/build-device-apk.sh device-apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReDevice-0.1-preview-test-apk
+          path: device-apk/
+          retention-days: 30
