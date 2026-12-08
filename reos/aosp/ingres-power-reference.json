@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "source_sha256": "142f33226bd755f3b928561250a5d5d7789235b28efb960f051f686ddbd70822",
+  "cpu_domain_counts": [
+    4,
+    3,
+    1
+  ],
+  "gpu_frequency_sets_hz": [
+    [
+      818000000,
+      791000000,
+      734000000,
+      640000000,
+      599000000,
+      545000000,
+      492000000,
+      421000000,
+      350000000,
+      317000000,
+      285000000,
+      220000000
+    ],
+    [
+      818000000,
+      791000000,
+      734000000,
+      640000000,
+      599000000,
+      545000000,
+      492000000,
+      421000000,
+      350000000
+    ]
+  ],
+  "base_trees": [
+    {
+      "model": "Qualcomm Technologies, Inc. Waipio LE",
+      "gpu_levels": 12,
+      "msm_id": [
+        457,
+        65536
+      ]
+    },
+    {
+      "model": "Qualcomm Technologies, Inc. Waipio LTE SoC",
+      "gpu_levels": 12,
+      "msm_id": [
+        552,
+        65536
+      ]
+    },
+    {
+      "model": "Qualcomm Technologies, Inc. Waipio v2 SoC",
+      "gpu_levels": 12,
+      "msm_id": [
+        457,
+        131072
+      ]
+    },
+    {
+      "model": "Qualcomm Technologies, Inc. Waipio SoC",
+      "gpu_levels": 9,
+      "msm_id": [
+        457,
+        65536
+      ]
+    },
+    {
+      "model": "Qualcomm Technologies, Inc. WaipioP v2 SoC",
+      "gpu_levels": 12,
+      "msm_id": [
+        482,
+        131072
+      ]
+    },
+    {
+      "model": "Qualcomm Technologies, Inc. WaipioP SoC",
+      "gpu_levels": 9,
+      "msm_id": [
+        482,
+        65536
+      ]
+    }
+  ],
+  "thermal_trip_records_per_base_tree": 159,
+  "scope": "Original vendor_boot base DTBs only. Not merged DT, active chip bin, live frequencies, voltage, safe thermal thresholds or release evidence."
+}

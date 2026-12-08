@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "images": {
+    "vendor_boot": "142f33226bd755f3b928561250a5d5d7789235b28efb960f051f686ddbd70822",
+    "vendor_dlkm": "b2df83c01e20ed66938840f067e74046866318d1a6d7cda7bd1a689a546b3404"
+  },
+  "files": {
+    "boot_dep": "1ad559f7f48b1c93f656fe3e9c72c5032b682024409e7ee50b8c6c8a3ebe8e4d",
+    "boot_load": "12e72a1ec6e125ce98c9b5952e33d9c54aaeff808f9a220207e496108c5c21be",
+    "boot_softdep": "a314bb0fda1bd49ee7e2d18990725e68cc852b179c290bf4fee2f51e707714d1",
+    "boot_blocklist": "1fd4e3e5a13920c2fa75f0cdb7149869ceef6c194f2516ce977c0e492cb706",
+    "recovery_load": "d415a16eb158a243e43d58d3b99383e51627e4c532f4f2c80d9ca7c621835db0",
+    "dlkm_dep": "2dd4a0c440dc5e91e5054daf4fa3603691e3f8cc5acc2d1fd859da6f333a0712",
+    "dlkm_load": "5a9002c03e28b365a9bddd1f012bbc697762a0bd7e7728260a112b803f92e177",
+    "dlkm_softdep": "1a4f4a1b8cfcdf882a4efacf3d54887c0fb66760d3a2ea6e32b905c6f6dc92c2",
+    "dlkm_blocklist": "1fd4e3e5a13920c2fa75f0cdb7149869ceef6c194f2516ce977c0e492cb706"
+  },
+  "observed": {
+    "boot_nodes": 337,
+    "boot_listed_dependency_entries": 871,
+    "boot_load_entries": 99,
+    "boot_hard_closure": 97,
+    "dlkm_nodes": 392,
+    "dlkm_listed_dependency_entries": 1397,
+    "dlkm_load_entries": 291,
+    "dlkm_hard_closure": 337,
+    "shared_names": 337,
+    "dlkm_only": 55,
+    "recovery_entries": 339
+  },
+  "scope": "Locally extracted metadata from user-provided original images; hash binding not a proof of extraction provenance by itself. modules.dep can contain transitive entries, not a direct import graph. No original binaries or full metadata copied."
+}

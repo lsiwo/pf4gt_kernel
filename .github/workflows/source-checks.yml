@@ -54,6 +54,7 @@ jobs:
         run: |
           cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic -shared -fPIC research/budget/budget.c -o /tmp/librkbudget.so
           python3 tools/test-budget-replay.py /tmp/librkbudget.so
+          python3 tools/test-supervise-budget.py /tmp/librkbudget.so
       - name: Test thermal identification and bounded prediction
         run: python3 tools/test-thermal-model.py
       - name: Test modern workspace audit

@@ -1,0 +1,101 @@
+name: ReAssist local CPU inference research
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/assist/**'
+      - '.github/workflows/reos-assist.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  thermal-budget:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          javac -d /tmp/reassist-budget reos/assist/android-app/src/org/lsiwo/reos/assist/WorkloadBudget.java reos/assist/tests/WorkloadBudgetTest.java
+          java -cp /tmp/reassist-budget org.lsiwo.reos.assist.WorkloadBudgetTest
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch pinned runtime
+        run: |
+          set -eu
+          git init llama-src
+          git -C llama-src fetch --depth=1 https://github.com/ggml-org/llama.cpp.git 1579b02545274244eb159d204218d8dfab37baf0
+          git -C llama-src checkout --detach FETCH_HEAD
+          test "$(git -C llama-src rev-parse HEAD)" = 1579b02545274244eb159d204218d8dfab37baf0
+      - name: Compile CPU-only inference runner
+        run: |
+          cmake -S reos/assist -B assist-build -DLLAMA_SOURCE="$PWD/llama-src" -DCMAKE_BUILD_TYPE=Release
+          cmake --build assist-build --target reassist -j 3
+      - name: Test invalid input
+        run: |
+          set -eu
+          if assist-build/reassist; then exit 1; fi
+          printf 'not a gguf' > "$RUNNER_TEMP/invalid.gguf"
+          if printf 'hello\n' | assist-build/reassist "$RUNNER_TEMP/invalid.gguf"; then exit 1; fi
+      - name: Run internal model smoke test
+        run: |
+          set -eu
+          mkdir -p assist-report
+          curl --fail --location --retry 3 --max-time 120 -o "$RUNNER_TEMP/stories260K.gguf" 'https://huggingface.co/ggml-org/models-moved/resolve/7ae2acaf51ef0706af00804d8fdd6ae9e70829ae/tinyllamas/stories260K.gguf'
+          echo "047bf46455a544931cff6fef14d7910154c56afbc23ab1c5e56a72e69912c04b  $RUNNER_TEMP/stories260K.gguf" | sha256sum -c -
+          printf 'Once upon a time\n' | timeout 120 assist-build/reassist "$RUNNER_TEMP/stories260K.gguf" > assist-report/output.txt 2> assist-report/inference.log
+          grep -E 'ReAssist generated tokens: [1-9][0-9]*$' assist-report/inference.log
+          test -s assist-report/output.txt
+          sha256sum assist-build/reassist > assist-report/binary.sha256
+          git -C llama-src rev-parse HEAD > assist-report/runtime-commit.txt
+          cp llama-src/LICENSE assist-report/LLAMA-LICENSE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reassist-host-inference-report
+          path: assist-report/
+          retention-days: 7
+  android-arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Provision pinned Android NDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'ndk;28.2.13676358 platforms;android-36 build-tools;36.0.0'
+      - name: Fetch exact runtime source
+        run: |
+          set -eu
+          git init llama-src
+          git -C llama-src fetch --depth=1 https://github.com/ggml-org/llama.cpp.git 1579b02545274244eb159d204218d8dfab37baf0
+          git -C llama-src checkout --detach FETCH_HEAD
+          test "$(git -C llama-src rev-parse HEAD)" = 1579b02545274244eb159d204218d8dfab37baf0
+      - name: Validate ELF verifier
+        run: python3 -m unittest discover -s reos/assist/tests -v
+      - name: Build Android arm64-v8a native runner
+        run: bash reos/assist/build-android.sh "$PWD/llama-src" "$PWD/assist-android-build" "$PWD/assist-android"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReAssist-Android-arm64-research
+          path: assist-android/
+          retention-days: 30
+      - name: Compile JNI and package ReAssist test APK
+        run: |
+          bash -n reos/assist/build-app.sh
+          cmake --build assist-android-build --target reassist_jni -j 3
+          bash reos/assist/build-app.sh "$PWD/assist-android-build/libreassist_jni.so" "$PWD/assist-app" "$PWD/llama-src/LICENSE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReAssist-0.1-preview-test-apk
+          path: assist-app/
+          retention-days: 30

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "kernel_revision": "ee20622327b849e6c915746daf54d88617331e50",
+  "dt_revision": "255c74dc10ef209f5d3dc55c485549fa5303c68d",
+  "provider": "/sys/devices/system/cpu/bus_dcvs/DDR",
+  "unit": "dcvs_vote_khz",
+  "donor_ddr_table": [
+    547000,
+    768000,
+    1555000,
+    1708000,
+    2092000,
+    2736000,
+    3196000
+  ],
+  "donor_llcc_table": [
+    300000,
+    466000,
+    600000,
+    806000,
+    933000,
+    1066000
+  ],
+  "scope": "Donor qcom/waipio.dtsi and drivers/soc/qcom/dcvs/dcvs.c, dcvs_icc.c. Current value is maximum recorded path vote, not measured DRAM clock. Hardware bounds are not dynamic thermal caps."
+}

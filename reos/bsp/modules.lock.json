@@ -1,0 +1,280 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "source_repo": "https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-modules.git",
+  "source_commit": "820d73e3aa15c89edda22e36fd1f0166bde1fc93",
+  "source_branch": "lineage-22.2",
+  "kernel_source_commit": "ee20622327b849e6c915746daf54d88617331e50",
+  "modules": [
+    {
+      "id": "mmrm",
+      "path": "qcom/opensource/mmrm-driver",
+      "output": "driver/msm-mmrm.ko",
+      "root_variable": "MMRM_ROOT"
+    },
+    {
+      "id": "video",
+      "path": "qcom/opensource/video-driver",
+      "output": "msm_video.ko",
+      "root_variable": "VIDEO_ROOT",
+      "providers": [
+        "mmrm"
+      ]
+    },
+    {
+      "id": "cvp",
+      "path": "qcom/opensource/cvp-kernel",
+      "output": "msm/msm-cvp.ko",
+      "root_variable": "CVP_ROOT",
+      "providers": [
+        "mmrm"
+      ]
+    },
+    {
+      "id": "eva",
+      "path": "qcom/opensource/eva-kernel",
+      "output": "msm/msm-eva.ko",
+      "root_variable": "EVA_ROOT",
+      "providers": [
+        "mmrm"
+      ]
+    },
+    {
+      "id": "camera",
+      "path": "qcom/opensource/camera-kernel",
+      "output": "camera.ko",
+      "root_variable": "CAMERA_KERNEL_ROOT",
+      "providers": [
+        "mmrm"
+      ],
+      "build_options": "camera"
+    },
+    {
+      "id": "display",
+      "path": "qcom/opensource/display-drivers/msm",
+      "output": "msm_drm.ko",
+      "root_variable": "DISPLAY_ROOT",
+      "providers": [
+        "mmrm"
+      ],
+      "build_options": "display"
+    },
+    {
+      "id": "audio",
+      "path": "qcom/opensource/audio-kernel",
+      "required_outputs": [
+        "spf_core_dlkm.ko",
+        "gpr_dlkm.ko",
+        "snd_event_dlkm.ko",
+        "q6_notifier_dlkm.ko",
+        "q6_pdr_dlkm.ko",
+        "adsp_loader_dlkm.ko",
+        "audpkt_ion_dlkm.ko",
+        "audio_pkt_dlkm.ko",
+        "q6_dlkm.ko",
+        "audio_prm_dlkm.ko",
+        "pinctrl_lpi_dlkm.ko",
+        "swr_dlkm.ko",
+        "swr_ctrl_dlkm.ko",
+        "wcd_core_dlkm.ko",
+        "mbhc_dlkm.ko",
+        "swr_dmic_dlkm.ko",
+        "wcd9xxx_dlkm.ko",
+        "swr_haptics_dlkm.ko",
+        "stub_dlkm.ko",
+        "machine_dlkm.ko",
+        "lpass_cdc_wsa2_macro_dlkm.ko",
+        "lpass_cdc_wsa_macro_dlkm.ko",
+        "lpass_cdc_va_macro_dlkm.ko",
+        "lpass_cdc_rx_macro_dlkm.ko",
+        "lpass_cdc_tx_macro_dlkm.ko",
+        "lpass_cdc_dlkm.ko",
+        "wsa883x_dlkm.ko",
+        "wcd938x_dlkm.ko",
+        "wcd938x_slave_dlkm.ko",
+        "cs35l41_dlkm.ko",
+        "cs35l43_dlkm.ko",
+        "aw882xx_dlkm.ko",
+        "wcd937x_dlkm.ko",
+        "wcd937x_slave_dlkm.ko",
+        "hdmi_dlkm.ko"
+      ],
+      "root_variable": "AUDIO_ROOT",
+      "build_options": "audio"
+    },
+    {
+      "id": "ipa",
+      "path": "qcom/opensource/dataipa/drivers/platform/msm",
+      "required_outputs": [
+        "gsim.ko",
+        "ipam.ko",
+        "ipanetm.ko",
+        "rndisipam.ko",
+        "ipa_clientsm.ko"
+      ],
+      "root_variable": "KP_MODULE_ROOT",
+      "build_options": "ipa",
+      "exports_provider": true
+    },
+    {
+      "id": "rmnet_core",
+      "path": "qcom/opensource/datarmnet/core",
+      "required_outputs": [
+        "rmnet_core.ko",
+        "rmnet_ctl.ko"
+      ],
+      "root_variable": "RMNET_CORE_ROOT",
+      "build_options": "rmnet_core",
+      "providers": [
+        "ipa"
+      ],
+      "exports_provider": true
+    },
+    {
+      "id": "rmnet_aps",
+      "path": "qcom/opensource/datarmnet-ext/aps",
+      "output": "rmnet_aps.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "aps",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ]
+    },
+    {
+      "id": "rmnet_offload",
+      "path": "qcom/opensource/datarmnet-ext/offload",
+      "output": "rmnet_offload.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "offload",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ]
+    },
+    {
+      "id": "rmnet_shs",
+      "path": "qcom/opensource/datarmnet-ext/shs",
+      "output": "rmnet_shs.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "shs",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ],
+      "exports_provider": true
+    },
+    {
+      "id": "rmnet_perf",
+      "path": "qcom/opensource/datarmnet-ext/perf",
+      "output": "rmnet_perf.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "perf",
+      "providers": [
+        "ipa",
+        "rmnet_core",
+        "rmnet_shs"
+      ]
+    },
+    {
+      "id": "rmnet_perf_tether",
+      "path": "qcom/opensource/datarmnet-ext/perf_tether",
+      "output": "rmnet_perf_tether.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "perf_tether",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ]
+    },
+    {
+      "id": "rmnet_sch",
+      "path": "qcom/opensource/datarmnet-ext/sch",
+      "output": "rmnet_sch.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "sch",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ]
+    },
+    {
+      "id": "rmnet_wlan",
+      "path": "qcom/opensource/datarmnet-ext/wlan",
+      "output": "rmnet_wlan.ko",
+      "root_variable": "RMNET_CORE_PATH",
+      "build_options": "rmnet_ext",
+      "extension": "wlan",
+      "providers": [
+        "ipa",
+        "rmnet_core"
+      ]
+    }
+  ],
+  "scope": "Pinned older donor; individual builds plus audio, IPA and RMNET groups against exact ReKernel build with explicit transitive same-build providers. No combined loadability, original vendor KMI or runtime proof.",
+  "wlan_profiles_research": [
+    {
+      "profile": "qca6490",
+      "alias": ".qca6490",
+      "alias_target": ".",
+      "config": "configs/qca6490_defconfig",
+      "config_blob": "4074b79f245f10682281490637272de3a2816cb8",
+      "output": "qca_cld3_qca6490.ko"
+    },
+    {
+      "profile": "qca6750",
+      "alias": ".qca6750",
+      "alias_target": ".",
+      "config": "configs/qca6750_defconfig",
+      "config_blob": "1c023351faa2c0e25fa8b4bd7ff23088bdf8a4be",
+      "output": "qca_cld3_qca6750.ko"
+    }
+  ],
+  "wlan_build": {
+    "default_config_blob": "ab3833a762ed5f1d60f23b3d5940ad7d8153f682",
+    "providers": [
+      "ipa"
+    ],
+    "links": {
+      "api": "../fw-api",
+      "cmn": "../qca-wifi-host-cmn"
+    },
+    "scope": "Separate sparse checkouts; same kernel and verified IPA exports, no runtime or firmware qualification."
+  },
+  "in_tree_modules": [
+    {
+      "id": "gamekeys",
+      "output": "drivers/input/misc/xm_gamekey.ko",
+      "source": "drivers/input/misc/xm_gamekey.c",
+      "source_blob": "833e909d5edf291abaea640803e460b5f81eee8c",
+      "config": "CONFIG_INPUT_XM_GAMEKEY",
+      "module_name": "xm_gamekey",
+      "original_sha256": "b736823cf6c51ff4f473b83d54de6a4cf04a728ca3b00d9b718d97620b9fef9a",
+      "original_crc_count": 29,
+      "original_crc_digest": "5ebd7309aec13bbda26231ad8a001b9522f9386fb78660f29129442d22585663"
+    },
+    {
+      "id": "leds",
+      "output": "drivers/leds/leds-aw22xxx.ko",
+      "source": "drivers/leds/leds-aw22xxx.c",
+      "source_blob": "bcd0c95d3c8fd4866a74e6c010dd1ced41851753",
+      "config": "CONFIG_LEDS_AW_22XXX",
+      "module_name": "leds_aw22xxx",
+      "original_sha256": "428468a8f0b40b655d5fc7673e993b5623189f717cb39bcde494916c412fa486",
+      "original_crc_count": 41,
+      "original_crc_digest": "4b7f48dbbddb8c558d77fd08d60f1de5edda9584fc860d7e4941e4906c63bda2"
+    }
+  ],
+  "original_in_tree_reference": {
+    "vendor_dlkm_sha256": "b2df83c01e20ed66938840f067e74046866318d1a6d7cda7bd1a689a546b3404",
+    "boot_sha256": "821273cb137c82d878a50722d4460a2b591f0a216f20b409fa340a924c51ad35",
+    "config_sha256": "17c1849650dfa3eeb58b76ca42b48186d723c2b9477d125c8103b9381f012e54",
+    "scope": "Read-only extraction from user-supplied original images. CRC digest is SHA256 of sorted compact JSON symbol-to-integer-CRC map. No original binaries distributed."
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "expected_base_hal_blocks": 54,
+  "expected_base_target_level": "7",
+  "groups": [
+    {
+      "path": "device/xiaomi/ingres",
+      "files": [
+        [
+          "vintf/compatibility_matrix.xml",
+          "6aa1504b3c5724f36c91c6d34ac8aeb4929cb455",
+          "device_framework_matrix"
+        ],
+        [
+          "gamekeys/service/vendor.lineage.gamekeys-service.default.xml",
+          "9d6fcf8e2a53e3052e1f517d3c0bef259ebd4b65",
+          "gamekeys"
+        ],
+        [
+          "leds/service/vendor.lineage.leds-service.default.xml",
+          "3e33a60287e7a1f9e80c8ce0e66f54faf6936eea",
+          "leds"
+        ],
+        [
+          "touchinjector/service/vendor.lineage.touchinjector-service.default.xml",
+          "b1eed69ee1d0972277d428794cad1791a95eeb73",
+          "touchinjector"
+        ]
+      ]
+    },
+    {
+      "path": "device/xiaomi/sm8450-common",
+      "files": [
+        [
+          "vintf/manifest.xml",
+          "b36587905cb7a02da26a5b0c0e186902cde5294b",
+          "base_device"
+        ],
+        [
+          "vintf/manifest_xiaomi.xml",
+          "cec701018be3e707fd10447001faf6e34ac85b58",
+          "xiaomi_device"
+        ],
+        [
+          "vintf/manifest_nfc.xml",
+          "80e1646450e18d3414bf6b8b1233bb3b68b21c4c",
+          "nfc_variant"
+        ],
+        [
+          "vintf/manifest_no_nfc.xml",
+          "7ff24ee89848b4f79c25cb67f54cacc5ed754ceb",
+          "no_nfc_variant"
+        ],
+        [
+          "vintf/framework_manifest.xml",
+          "d4a70e40f1aa3afbfcf0e4f15060d529c2e0d5ff",
+          "framework"
+        ]
+      ]
+    },
+    {
+      "path": "hardware/qcom-caf/common",
+      "files": [
+        [
+          "compatibility_matrix.xml",
+          "25a149e526a92815fdaa7e05de841253b62aade2",
+          "caf_device_matrix"
+        ],
+        [
+          "vendor_framework_compatibility_matrix.xml",
+          "cb154a3d917ce436cb353c841991a3cddabca718",
+          "caf_framework_matrix"
+        ]
+      ]
+    },
+    {
+      "path": "hardware/xiaomi",
+      "files": [
+        [
+          "vintf/xiaomi_framework_compatibility_matrix.xml",
+          "376cd62558dc95b773fe9b6c78913447c08fe04c",
+          "xiaomi_framework_matrix"
+        ]
+      ]
+    },
+    {
+      "path": "vendor/qcom/opensource/power",
+      "files": [
+        [
+          "power.xml",
+          "cee20f7da4a8450757601095acbcb529b9e8732d",
+          "power"
+        ]
+      ]
+    }
+  ],
+  "scope": "Pinned XML inventory, exact AIDL service declaration match only. No libvintf merge, actual SKU selection, framework compatibility, service registration or hardware qualification."
+}

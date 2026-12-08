@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "platform": "ingres",
+  "target": "reos_ingres",
+  "aosp": {
+    "manifest": "https://android.googlesource.com/platform/manifest",
+    "release_branch": "android17-qpr2-release",
+    "target_tag": "android-17.0.0_r2",
+    "build": "CP4A.261205.010",
+    "status": "target_pending_sync"
+  },
+  "donors": [
+    {
+      "path": "device/xiaomi/ingres",
+      "repository": "https://github.com/Ingres-Centre/android_device_xiaomi_ingres.git",
+      "revision": "1f60d1cdf5a9ca66d3339cdb4d3bcbcd8a102b57",
+      "status": "port_required"
+    },
+    {
+      "path": "device/xiaomi/sm8450-common",
+      "repository": "https://github.com/Ingres-Centre/android_device_xiaomi_sm8450-common.git",
+      "revision": "c3af9520a3b974df611d53698977208f0308f8ac",
+      "status": "port_required"
+    },
+    {
+      "path": "kernel/xiaomi/sm8450-modules",
+      "repository": "https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-modules.git",
+      "revision": "820d73e3aa15c89edda22e36fd1f0166bde1fc93",
+      "status": "compiling_unverified"
+    },
+    {
+      "path": "kernel/xiaomi/sm8450-devicetrees",
+      "repository": "https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-devicetrees.git",
+      "revision": "255c74dc10ef209f5d3dc55c485549fa5303c68d",
+      "status": "compiling_unverified"
+    }
+  ],
+  "kernel": {
+    "source": "https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450.git",
+    "revision": "ee20622327b849e6c915746daf54d88617331e50",
+    "release": "5.10.269-gki-gee20622327b8-dirty",
+    "project_commit": "80a5f76b95b9a64d712b87622a569503f2efe499",
+    "workflow_run": 47924290482,
+    "artifact_id": 16109749878,
+    "image_sha256": "c92726a6994f666c6de471fd4e26989f6ca4250dd3c00ccb102f34c971b3d2b9",
+    "matching_exports": 16572,
+    "status": "built_vendor_kmi_unverified",
+    "patch_sha256": "daa48b99e1396b0f285efd2e2f24c7a9960ba0c9b724f7a355da2f83e5a865e6"
+  },
+  "required_paths": [
+    "device/xiaomi/ingres/BoardConfig.mk",
+    "device/xiaomi/ingres/device.mk",
+    "device/xiaomi/sm8450-common/BoardConfigCommon.mk",
+    "vendor/xiaomi/ingres/ingres-vendor.mk",
+    "vendor/xiaomi/sm8450-common/sm8450-common-vendor.mk",
+    "hardware/qcom-caf/common/common.mk",
+    "hardware/qcom-caf/sm8450",
+    "hardware/xiaomi",
+    "kernel/xiaomi/sm8450",
+    "kernel/xiaomi/sm8450-modules",
+    "kernel/xiaomi/sm8450-devicetrees"
+  ],
+  "scope": "Five pinned donor repositories for research staging only; AOSP/HAL/vendor dependencies, exact firmware and device qualification still incomplete. No ROM build approved."
+}

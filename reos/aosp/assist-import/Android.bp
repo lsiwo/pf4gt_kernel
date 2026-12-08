@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: Apache-2.0
+// Test-signed APK import; only for the research product.
+license {
+    name: "reos_assist_preview_llama_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-MIT"],
+    license_text: ["LLAMA-LICENSE"],
+}
+android_app_import {
+    name: "ReAssistPreview",
+    apk: "ReAssist.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    privileged: false,
+    licenses: ["reos_assist_preview_llama_license"],
+}

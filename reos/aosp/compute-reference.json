@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "sources": [
+    {
+      "repository": "Ingres-Centre/proprietary_vendor_xiaomi_ingres",
+      "revision": "73aec28a8aa1a8e76ea3fed80a028506770ce973"
+    },
+    {
+      "repository": "TheMuppets/proprietary_vendor_xiaomi_sm8450-common",
+      "revision": "e0a81d91e4a25d66be42c7c1a08e6b374b5af9c3"
+    }
+  ],
+  "gpu": [
+    "/vendor/lib64/hw/vulkan.adreno.so",
+    "/vendor/lib64/egl/libGLESv2_adreno.so",
+    "/vendor/lib64/libOpenCL.so"
+  ],
+  "dsp": [
+    "/vendor/bin/cdsprpcd",
+    "/vendor/lib64/libcdsprpc.so",
+    "/vendor/lib64/libadsprpc.so",
+    "/vendor/lib/rfsa/adsp/libQnnHtpV69.so",
+    "/vendor/lib/rfsa/adsp/libQnnHtpAltPrepV69Skel.so",
+    "/vendor/lib64/libQnnHtpAltPrepV69Stub.so",
+    "/vendor/lib/rfsa/adsp/libSnpeHtpV69Skel.so",
+    "/vendor/lib64/libSnpeHtpV69Stub.so"
+  ],
+  "scope": "Donor path inventory only. Not a complete QAIRT SDK or usable runtime."
+}

@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+import importlib.util
+from pathlib import Path
+import unittest
+import tempfile
+spec=importlib.util.spec_from_file_location("build_modules",Path(__file__).resolve().parents[1]/"build-modules.py")
+m=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+BASE=b"0x12345678\tmodule_layout\tvmlinux\tEXPORT_SYMBOL\t\n"
+PROVIDER=b"0xabcdef01\tmmrm_request\t/path/driver/msm-mmrm\tEXPORT_SYMBOL_GPL\t\n"
+class Tests(unittest.TestCase):
+    def test_merge(self):
+        combined,n=m.combined_exports(BASE,[(PROVIDER,"msm_mmrm")])
+        self.assertEqual(n,1)
+        self.assertEqual(m.audit.sym.parse(combined)["mmrm_request"]["crc"],"0xabcdef01")
+    def test_no_provider(self): self.assertEqual(m.combined_exports(BASE,[]),(BASE,0))
+    def test_duplicate(self):
+        with self.assertRaisesRegex(ValueError,"duplicate export"): m.combined_exports(BASE,[(PROVIDER,"msm_mmrm"),(PROVIDER,"msm_mmrm")])
+    def test_wrong_owner(self):
+        with self.assertRaisesRegex(ValueError,"owner"): m.combined_exports(BASE,[(PROVIDER,"another")])
+    def test_invalid_crc(self):
+        with self.assertRaisesRegex(ValueError,"invalid export"): m.combined_exports(BASE,[(PROVIDER.replace(b"0xabcdef01",b"bad"),"msm_mmrm")])
+    def test_empty(self):
+        with self.assertRaisesRegex(ValueError,"size"): m.combined_exports(BASE,[(b"","msm_mmrm")])
+    def test_group_owners(self):
+        p=PROVIDER+b"0x00000001\tother_request\t/path/other\tEXPORT_SYMBOL\t\n"
+        self.assertEqual(m.combined_exports(BASE,[(p,["msm_mmrm","other"])])[1],2)
+        with self.assertRaisesRegex(ValueError,"owner"): m.combined_exports(BASE,[(p,["msm_mmrm"])])
+    def test_group_outputs(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/"a.ko").write_bytes(b"fixture")
+            self.assertEqual(set(m.module_outputs(root,["a.ko"])),{"a.ko"})
+            with self.assertRaisesRegex(ValueError,"missing group"): m.module_outputs(root,["b.ko"])
+            (root/"sub").mkdir()
+            (root/"sub/a.ko").write_bytes(b"fixture")
+            with self.assertRaisesRegex(ValueError,"duplicate group"): m.module_outputs(root,["a.ko"])
+    def test_group_symlink(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/"file").write_bytes(b"fixture")
+            (root/"a.ko").symlink_to(root/"file")
+            with self.assertRaisesRegex(ValueError,"invalid group"): m.module_outputs(root,["a.ko"])
+    def test_display_parent(self):
+        args=m.build_arguments({"root_variable":"DISPLAY_ROOT","build_options":"display"},Path("/modules/display/msm"),Path("/kernel"))
+        self.assertIn("DISPLAY_ROOT=/modules/display",args)
+        self.assertIn("KERNEL_ROOT=/kernel",args)
+    def test_audio_options(self):
+        args=m.build_arguments({"root_variable":"AUDIO_ROOT","build_options":"audio"},Path("/audio"),Path("/kernel"))
+        self.assertIn("MODNAME=audio_dlkm",args)
+        self.assertIn("TARGET_PRODUCT=ingres",args)
+    def test_dependency_order(self):
+        specs=[{"id":"a","exports_provider":True},{"id":"b","exports_provider":True,"providers":["a"]},
+               {"id":"c","providers":["a","b"]}]
+        self.assertEqual(m.dependency_order(specs),specs)
+        with self.assertRaisesRegex(ValueError,"precede"): m.dependency_order(specs[::-1])
+        with self.assertRaisesRegex(ValueError,"transitive"): m.dependency_order(specs[:2]+[{"id":"c","providers":["b"]}])
+    def test_actual_lock_graph(self):
+        self.assertEqual(m.dependency_order(m.LOCK["modules"]),m.LOCK["modules"])
+    def test_rmnet_perf(self):
+        spec={"root_variable":"RMNET_CORE_PATH","build_options":"rmnet_ext","extension":"perf"}
+        args=m.build_arguments(spec,Path("/modules/qcom/opensource/datarmnet-ext/perf"),Path("/kernel"))
+        self.assertIn("RMNET_CORE_INC_DIR=/modules/qcom/opensource/datarmnet/core",args)
+        self.assertIn("RMNET_SHS_INC_DIR=/modules/qcom/opensource/datarmnet-ext/shs",args)
+        self.assertIn("CONFIG_RMNET_PERF=m",args)
+    def test_wlan_profiles(self):
+        import hashlib
+        import copy
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            base=root/"qcom/opensource/wlan/qcacld-3.0"
+            (base/"configs").mkdir(parents=True)
+            profiles=copy.deepcopy(m.LOCK["wlan_profiles_research"])
+            for p in profiles:
+                raw=("CONFIG_CNSS_"+p["profile"].upper()+" := y\n").encode()
+                (base/p["config"]).write_bytes(raw)
+                (base/p["alias"]).symlink_to(".")
+                p["config_blob"]=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+            self.assertEqual(len(m.wlan_inventory(root,profiles)),2)
+            (base/profiles[0]["config"]).write_bytes(b"bad")
+            with self.assertRaisesRegex(ValueError,"identity"): m.wlan_inventory(root,profiles)
+    def test_wlan_arguments(self):
+        for name in ("qca6490","qca6750"):
+            args=m.wlan_arguments(name,Path("/isolated/wlan"))
+            self.assertIn("WLAN_PROFILE="+name,args)
+            self.assertIn("DYNAMIC_SINGLE_CHIP="+name,args)
+            self.assertIn("MODNAME=qca_cld3_"+name,args)
+            self.assertIn("WLAN_ROOT=/isolated/wlan",args)
+        with self.assertRaisesRegex(ValueError,"chipset"): m.wlan_arguments("unknown",Path("/wlan"))
+    def test_wlan_checkout(self):
+        import copy
+        import hashlib
+        def oid(raw): return hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            base=root/"qcom/opensource/wlan/qcacld-3.0"
+            (base/"configs").mkdir(parents=True)
+            profiles=copy.deepcopy(m.LOCK["wlan_profiles_research"])
+            settings=copy.deepcopy(m.LOCK["wlan_build"])
+            for p in profiles:
+                raw=("CONFIG_CNSS_"+p["profile"].upper()+" := y\n").encode()
+                (base/p["config"]).write_bytes(raw)
+                (base/p["alias"]).symlink_to(".")
+                p["config_blob"]=oid(raw)
+            for name,target in settings["links"].items():
+                (base/target).mkdir()
+                (base/name).symlink_to(target)
+            raw=b"# synthetic common config\n"
+            (base/"configs/default_defconfig").write_bytes(raw)
+            settings["default_config_blob"]=oid(raw)
+            self.assertEqual(len(m.verify_wlan_checkout(root,profiles,settings)),2)
+            (base/"cmn").unlink()
+            (base/"cmn").symlink_to(".")
+            with self.assertRaisesRegex(ValueError,"sibling link"): m.verify_wlan_checkout(root,profiles,settings)
+    def test_crc_fingerprint(self):
+        self.assertEqual(m.crc_fingerprint({"b":2,"a":1}),m.crc_fingerprint({"a":1,"b":2}))
+        self.assertNotEqual(m.crc_fingerprint({"a":1}),m.crc_fingerprint({"a":2}))
+    def test_in_tree_lock(self):
+        self.assertEqual({x["module_name"] for x in m.LOCK["in_tree_modules"]},{"xm_gamekey","leds_aw22xxx"})
+        self.assertNotIn("gamekeys",{x["id"] for x in m.LOCK["modules"]})
+    def test_driver_transform(self):
+        import hashlib
+        raw=b"old\n"
+        edit={"blob":hashlib.sha1(b"blob 4\0"+raw).hexdigest(),"replacements":[["old","new"]]}
+        self.assertEqual(m.transform_donor(raw,edit),b"new\n")
+        with self.assertRaisesRegex(ValueError,"preimage"): m.transform_donor(b"bad\n",edit)
+        edit["replacements"]=[["absent","new"]]
+        with self.assertRaisesRegex(ValueError,"anchor"): m.transform_donor(raw,edit)
+    def test_rmnet_private_flag_contract(self):
+        import json
+        lock=json.loads((m.ROOT/"reos/bsp/driver-fixes.json").read_text())
+        e=next(e for e in lock["edits"] if e["path"].endswith("/rmnet_private.h"))
+        new="".join(pair[1] for pair in e["replacements"])
+        self.assertIn("#include <linux/if_link.h>",new)
+        self.assertIn("#undef RMNET_FLAGS_INGRESS_MAP_CKSUMV5",new)
+        self.assertIn("RMNET_FLAGS_INGRESS_MAP_CKSUMV5         BIT(5)",new)
+        self.assertIn("RMNET_FLAGS_INGRESS_COALESCE            BIT(4)",new)
+        self.assertIn("!= (1U << 4)",new)
+if __name__=="__main__": unittest.main()

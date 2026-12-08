@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "source_commit": "ada3a7b030e1cb2c0425eb2dbe72d2a359c4e7a9",
+  "workflow_run": 48076290726,
+  "artifact_id": 16174167942,
+  "apk": {
+    "name": "ReAssist-debug.apk",
+    "size": 64037393,
+    "sha256": "9ecc170490f7a8eb27ae4ca9072c39ec0800582c41b46ec470135bb16887d272",
+    "package": "org.lsiwo.reos.assist",
+    "signer_sha256": "3a9ff7f1aeb0716db45f935fa5b8ccd9a9ce2efe86e78bd57203a65c92338f13"
+  },
+  "jni": {
+    "path": "lib/arm64-v8a/libreassist_jni.so",
+    "size": 64014512,
+    "sha256": "0e25c34b94fb57b9373f51cf9622c3452930bc0d1c781e5cd1715ac74b576804"
+  },
+  "license": {
+    "name": "LLAMA-LICENSE",
+    "size": 1078,
+    "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+  },
+  "scope": "Test-signed research preview only; not release signing or a complete license inventory."
+}

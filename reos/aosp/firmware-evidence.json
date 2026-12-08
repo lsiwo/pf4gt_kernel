@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "source_build": "CP2A.260605.016",
+  "android": 17,
+  "files_sha256": {
+    "boot.img": "821273cb137c82d878a50722d4460a2b591f0a216f20b409fa340a924c51ad35",
+    "vendor_boot.img": "142f33226bd755f3b928561250a5d5d7789235b28efb960f051f686ddbd70822",
+    "dtbo.img": "4c2d92b4f6bf38fcfe0ab7792bb9ca5db10b13003d6348bcc11b03f5115dba01",
+    "vbmeta.img": "8a260be23823416df8c4d4e2d5897941544b8a8233dad24fd417129f0dbf53ad",
+    "vbmeta_system.img": "73471db4e5a490744fe1649b1146d970ccfaa419726ea41f88eae79d8c2bb0a8",
+    "vendor_dlkm.img": "b2df83c01e20ed66938840f067e74046866318d1a6d7cda7bd1a689a546b3404",
+    "odm.img": "d828cbde4db885b72f54026be913bdba4bb0a6951ec201d04b4ecda4c8ad4849",
+    "recovery.img": "5e04fab5412181d2e9b03722a3e17e82552e99079603a607a1fcbfd3358800d6"
+  },
+  "missing": [
+    "vendor.img"
+  ],
+  "recovery": {
+    "bytes": 104857600,
+    "header_version": 4,
+    "kernel_bytes": 0,
+    "ramdisk_bytes": 18572936,
+    "avb_payload_bytes": 18579456,
+    "signature_algorithm": "SHA256_RSA2048",
+    "signature_math_valid": true,
+    "payload_hash_matches": true,
+    "key_sha256": "22de3994532196f61c039e90260d78a93a4c57362c7e789be928036e80b77c8c",
+    "chain_key_matches": true,
+    "rollback_index": 1,
+    "chain_rollback_location": 1,
+    "bootloader_trust_verified": false
+  },
+  "vbmeta_flags": 3,
+  "scope": "Local observations of supplied images, not attestation of live firmware. No images or private data published."
+}

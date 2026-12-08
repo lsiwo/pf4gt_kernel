@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "platform": "ingres",
+  "sources": [
+    {
+      "id": "device",
+      "repository": "https://github.com/Ingres-Centre/android_device_xiaomi_ingres.git",
+      "revision": "1f60d1cdf5a9ca66d3339cdb4d3bcbcd8a102b57",
+      "files": [
+        "device.mk",
+        "BoardConfig.mk",
+        "lineage_ingres.mk"
+      ]
+    },
+    {
+      "id": "common",
+      "repository": "https://github.com/Ingres-Centre/android_device_xiaomi_sm8450-common.git",
+      "revision": "c3af9520a3b974df611d53698977208f0308f8ac",
+      "files": [
+        "common.mk",
+        "BoardConfigCommon.mk"
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "gamekeys",
+      "source": "device",
+      "file": "device.mk",
+      "tokens": [
+        "vendor.lineage.gamekeys-service.default",
+        "vendor.lineage.touchinjector-service.default"
+      ],
+      "action": "Port HAL and permissions, preserve physical trigger mapping and touch injection isolation"
+    },
+    {
+      "id": "leds",
+      "source": "device",
+      "file": "device.mk",
+      "tokens": [
+        "vendor.lineage.leds-service.default"
+      ],
+      "action": "Port LED HAL and service without unrelated Lineage dependencies"
+    },
+    {
+      "id": "infrared",
+      "source": "common",
+      "file": "common.mk",
+      "tokens": [
+        "android.hardware.ir-service.lineage"
+      ],
+      "action": "Port IR HAL or use verified AOSP implementation"
+    },
+    {
+      "id": "charging",
+      "source": "common",
+      "file": "common.mk",
+      "tokens": [
+        "vendor.lineage.health-service.default",
+        "lineage_health",
+        "lineage_powershare"
+      ],
+      "action": "Port health and charging behavior; preserve hardware thermal limits"
+    },
+    {
+      "id": "touch",
+      "source": "common",
+      "file": "common.mk",
+      "tokens": [
+        "vendor.lineage.touch-service.xiaomi"
+      ],
+      "action": "Port touch HAL and permissions"
+    },
+    {
+      "id": "qcom_hal",
+      "source": "common",
+      "file": "common.mk",
+      "tokens": [
+        "hardware/qcom-caf/common/common.mk",
+        "hardware/qcom-caf/sm8450"
+      ],
+      "action": "Pin and port matching CAF audio/display and common HAL sources"
+    },
+    {
+      "id": "xiaomi_vendor",
+      "source": "device",
+      "file": "device.mk",
+      "tokens": [
+        "vendor/xiaomi/ingres/ingres-vendor.mk"
+      ],
+      "action": "Extract authorized firmware blobs locally; do not redistribute blindly"
+    },
+    {
+      "id": "common_vendor",
+      "source": "common",
+      "file": "common.mk",
+      "tokens": [
+        "vendor/xiaomi/sm8450-common/sm8450-common-vendor.mk"
+      ],
+      "action": "Extract matching authorized common vendor blobs locally"
+    },
+    {
+      "id": "external_modules",
+      "source": "common",
+      "file": "BoardConfigCommon.mk",
+      "tokens": [
+        "TARGET_KERNEL_EXT_MODULE_ROOT",
+        "TARGET_KERNEL_EXT_MODULES"
+      ],
+      "action": "Build all device modules against exact ReKernel source and toolchain"
+    },
+    {
+      "id": "board_build",
+      "source": "common",
+      "file": "BoardConfigCommon.mk",
+      "tokens": [
+        "vendor/lineage/config/BoardConfigReservedSize.mk",
+        "TARGET_KERNEL_CONFIG"
+      ],
+      "action": "Port reserved partition sizes and kernel integration to AOSP; validate actual partition layout"
+    }
+  ]
+}

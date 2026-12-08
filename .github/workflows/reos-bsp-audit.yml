@@ -1,0 +1,39 @@
+name: ReOS pinned BSP dependency audit
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/bsp/**'
+      - '.github/workflows/reos-bsp-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s reos/bsp/tests -v
+      - name: Fetch exact device donor source trees
+        run: |
+          set -eu
+          mkdir donors
+          git init donors/device
+          git -C donors/device fetch --depth=1 https://github.com/Ingres-Centre/android_device_xiaomi_ingres.git 1f60d1cdf5a9ca66d3339cdb4d3bcbcd8a102b57
+          git -C donors/device checkout --detach FETCH_HEAD
+          git init donors/common
+          git -C donors/common fetch --depth=1 https://github.com/Ingres-Centre/android_device_xiaomi_sm8450-common.git c3af9520a3b974df611d53698977208f0308f8ac
+          git -C donors/common checkout --detach FETCH_HEAD
+      - name: Audit observed donor references
+        run: |
+          mkdir -p bsp-report
+          python3 reos/bsp/audit.py donors > bsp-report/dependencies.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reos-ingres-bsp-dependencies
+          path: bsp-report/
+          retention-days: 30

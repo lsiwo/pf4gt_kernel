@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "sources": [
+    {
+      "id": "kernel",
+      "repository": "Ingres-Centre/android_kernel_xiaomi_sm8450",
+      "revision": "ee20622327b849e6c915746daf54d88617331e50",
+      "files": {
+        "first": {
+          "path": "modules.list.msm.waipio",
+          "blob": "37f0921dfef062727418b1de230e5b658df6c5ce"
+        },
+        "blocklist": {
+          "path": "modules.vendor_blocklist.msm.waipio",
+          "blob": "d9b552005216fcf6e0404b7ac3f00fc9f09f0cce"
+        }
+      }
+    },
+    {
+      "id": "common",
+      "repository": "Ingres-Centre/android_device_xiaomi_sm8450-common",
+      "revision": "c3af9520a3b974df611d53698977208f0308f8ac",
+      "files": {
+        "second": {
+          "path": "modules.list.second_stage",
+          "blob": "afc533f8658285dbec04ec358d4d5dcc5d9a00a5"
+        },
+        "common_dlkm": {
+          "path": "modules.list.vendor_dlkm",
+          "blob": "5e86b2d8cea707681e5a100d2394f219f26ac336"
+        },
+        "common_board": {
+          "path": "BoardConfigCommon.mk",
+          "blob": "d821ec3e90b1f0cd2df3e026e4882003c7b19517"
+        }
+      }
+    },
+    {
+      "id": "device",
+      "repository": "Ingres-Centre/android_device_xiaomi_ingres",
+      "revision": "1f60d1cdf5a9ca66d3339cdb4d3bcbcd8a102b57",
+      "files": {
+        "device_dlkm": {
+          "path": "modules.list.vendor_dlkm",
+          "blob": "bc1ece256a5494465f82cc639f0361c03aed14aa"
+        },
+        "device_board": {
+          "path": "BoardConfig.mk",
+          "blob": "50b235f6799070a62b9f566de89ace748e0937a9"
+        }
+      }
+    }
+  ],
+  "expected_counts": {
+    "first": 99,
+    "second": 240,
+    "common_dlkm": 49,
+    "device_dlkm": 2,
+    "blocklist": 64
+  },
+  "scope": "Exact donor list reconstruction only; not observed physical partitions, resolved depmod graph, actual module outputs, or loadability."
+}

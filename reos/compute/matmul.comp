@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: Apache-2.0
+#version 450
+layout(local_size_x=8,local_size_y=8) in;
+layout(set=0,binding=0,std430) buffer Data { int values[]; } data;
+void main() {
+    uint col=gl_GlobalInvocationID.x;
+    uint row=gl_GlobalInvocationID.y;
+    if(row>=32u || col>=32u) return;
+    int sum=0;
+    for(uint k=0u;k<32u;++k)
+        sum+=data.values[row*32u+k]*data.values[1024u+k*32u+col];
+    data.values[2048u+row*32u+col]=max(0,sum);
+}

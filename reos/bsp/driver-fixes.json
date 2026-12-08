@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "source_commit": "820d73e3aa15c89edda22e36fd1f0166bde1fc93",
+  "edits": [
+    {
+      "path": "qcom/opensource/video-driver/driver/variant/iris2/inc/hfi_buffer_iris2.h",
+      "blob": "1331c9bb7001ae5b2e3e1c7092db713c117ff801",
+      "replacements": [
+        [
+          "#include <linux/types.h>\n",
+          "#include <linux/types.h>\n#include <linux/minmax.h>\n"
+        ]
+      ]
+    },
+    {
+      "path": "qcom/opensource/display-drivers/msm/sde/sde_rm.c",
+      "blob": "dd20d770c0f30f2457c1156b8247ed55273e0b93",
+      "replacements": [
+        [
+          "\t\tconst struct sde_pingpong_cfg *pp_cfg,\n",
+          ""
+        ],
+        [
+          "\tstruct sde_rm_hw_iter iter;\n\n\tsde_rm_init_hw_iter(&iter, 0, SDE_HW_BLK_PINGPONG);",
+          "\tstruct sde_rm_hw_iter iter;\n\tconst struct sde_pingpong_cfg *pp_cfg;\n\n\tsde_rm_init_hw_iter(&iter, 0, SDE_HW_BLK_PINGPONG);"
+        ],
+        [
+          "\tconst struct sde_pingpong_cfg *pp_cfg;\n\tbool ret, is_conn_primary, is_conn_secondary;",
+          "\tbool ret, is_conn_primary, is_conn_secondary;"
+        ],
+        [
+          "_sde_rm_reserve_pp(rm, rsvp, reqs, lm_cfg, pp_cfg, lm,",
+          "_sde_rm_reserve_pp(rm, rsvp, reqs, lm_cfg, lm,"
+        ]
+      ]
+    },
+    {
+      "path": "qcom/opensource/datarmnet/core/rmnet_private.h",
+      "blob": "00b15d7ff642873166daf1140b4f2530a51a7262",
+      "replacements": [
+        [
+          "#include <linux/types.h>\n",
+          "#include <linux/types.h>\n#include <linux/if_link.h>\n"
+        ],
+        [
+          "#define RMNET_FLAGS_INGRESS_COALESCE            BIT(4)\n#define RMNET_FLAGS_INGRESS_MAP_CKSUMV5         BIT(5)\n",
+          "/*\n * Preserve the pinned Qualcomm vendor RMNET flag layout within this\n * private driver header.  The kernel's public if_link.h instead uses\n * bit 4 for CKSUMV5, which this driver reserves for coalescing.\n * Do not change the shared UAPI or infer userspace interoperability.\n */\n#if !defined(RMNET_FLAGS_INGRESS_MAP_CKSUMV5) || RMNET_FLAGS_INGRESS_MAP_CKSUMV5 != (1U << 4)\n#error \"RMNET public UAPI changed; review vendor flag compatibility\"\n#endif\n#undef RMNET_FLAGS_INGRESS_MAP_CKSUMV5\n#define RMNET_FLAGS_INGRESS_COALESCE            BIT(4)\n#define RMNET_FLAGS_INGRESS_MAP_CKSUMV5         BIT(5)\n"
+        ]
+      ]
+    }
+  ]
+}

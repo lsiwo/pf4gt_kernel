@@ -1,0 +1,82 @@
+name: ReOS ingres device tree compilation
+on:
+  push:
+    branches: [research/reos-aosp17-ingres]
+    paths:
+      - 'reos/bsp/devicetrees.lock.json'
+      - 'reos/bsp/modules.lock.json'
+      - 'reos/bsp/audit_dt_identity.py'
+      - 'reos/bsp/tests/test_dt_identity.py'
+      - '.github/workflows/reos-bsp-devicetrees.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dt-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 reos/bsp/tests/test_dt_identity.py
+      - run: sudo apt-get update && sudo apt-get install -y bc bison flex build-essential libssl-dev libelf-dev device-tree-compiler gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+      - name: Fetch exact source and candidate matching Clang
+        run: |
+          set -eu
+          git init kernel-src
+          git -C kernel-src remote add origin https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450.git
+          git -C kernel-src fetch --depth=1 origin ee20622327b849e6c915746daf54d88617331e50
+          git -C kernel-src checkout --detach FETCH_HEAD
+          git init toolchain-src
+          git -C toolchain-src remote add origin https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
+          git -C toolchain-src sparse-checkout init --cone
+          git -C toolchain-src sparse-checkout set clang-r596125
+          git -C toolchain-src fetch --depth=1 --filter=blob:none origin 9b144befdfd93b90e02c663504fb9f4b95f9faf8
+          git -C toolchain-src checkout --detach FETCH_HEAD
+          test "$(git -C toolchain-src rev-parse HEAD)" = 9b144befdfd93b90e02c663504fb9f4b95f9faf8
+          toolchain-src/clang-r596125/bin/clang --version
+      - name: Fetch exact external device trees
+        run: |
+          set -eu
+          git init sm8450-devicetrees
+          git -C sm8450-devicetrees fetch --depth=1 https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-devicetrees.git 255c74dc10ef209f5d3dc55c485549fa5303c68d
+          git -C sm8450-devicetrees checkout --detach FETCH_HEAD
+          test "$(git -C sm8450-devicetrees rev-parse HEAD)" = 255c74dc10ef209f5d3dc55c485549fa5303c68d
+          test "$(readlink kernel-src/arch/arm64/boot/dts/vendor)" = ../../../../../sm8450-devicetrees
+          test "$(realpath kernel-src/arch/arm64/boot/dts/vendor)" = "$PWD/sm8450-devicetrees"
+          test -f sm8450-devicetrees/qcom/ingres-sm8450-pm8008-overlay.dts
+      - name: Fetch pinned external audio and camera binding headers
+        run: |
+          set -eu
+          git init sm8450-modules
+          git -C sm8450-modules remote add origin https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-modules.git
+          git -C sm8450-modules sparse-checkout init --cone
+          git -C sm8450-modules sparse-checkout set qcom/opensource/audio-kernel/include qcom/opensource/camera-kernel/dt-bindings
+          git -C sm8450-modules fetch --depth=1 --filter=blob:none origin 820d73e3aa15c89edda22e36fd1f0166bde1fc93
+          git -C sm8450-modules checkout --detach FETCH_HEAD
+          test "$(git -C sm8450-modules rev-parse HEAD)" = "$(python3 -c 'import json; print(json.load(open("reos/bsp/modules.lock.json"))["source_commit"])')"
+          test -s sm8450-modules/qcom/opensource/audio-kernel/include/bindings/qcom,audio-ext-clk.h
+          test -s sm8450-modules/qcom/opensource/audio-kernel/include/bindings/qcom,gpr.h
+          test -s sm8450-modules/qcom/opensource/camera-kernel/dt-bindings/msm-camera.h
+          mkdir -p dt-report
+          sha256sum sm8450-modules/qcom/opensource/audio-kernel/include/bindings/qcom,audio-ext-clk.h sm8450-modules/qcom/opensource/audio-kernel/include/bindings/qcom,gpr.h sm8450-modules/qcom/opensource/camera-kernel/dt-bindings/msm-camera.h > dt-report/binding-headers.sha256
+      - name: Exact kernel configuration and DT compilation
+        run: |
+          set -euo pipefail
+          mkdir -p dt-report
+          python3 tools/build-269-recovery.py --source kernel-src --out dt-out --clang-bin toolchain-src/clang-r596125/bin --variant baseline --config-only 2>&1 | tee dt-report/config.log
+          export PATH="$PWD/toolchain-src/clang-r596125/bin:$PATH"
+          make -C kernel-src O="$PWD/dt-out" ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi- -j4 dtbs 2>&1 | tee dt-report/build.log
+          python3 reos/bsp/audit_dt_identity.py dt-out > dt-report/identity.json
+      - name: Preserve diagnostic evidence only
+        if: always()
+        run: |
+          mkdir -p dt-report
+          printf '%s\n' 'No DTBO partition image, no flash approval. Donor identity is not live device identity.' > dt-report/STATUS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reos-ingres-device-tree-report
+          path: dt-report/
+          retention-days: 30

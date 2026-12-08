@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "reference_vendor": {
+    "payload_bytes": 1801244672,
+    "tree_bytes": 14188544,
+    "hash_algorithm": "sha256",
+    "salt": "e882949d3784df56b38d863f3949c5aea36905d00cfbc1dc885403d9c3bfdf67",
+    "root_digest": "21bcb2b527e218321232d2d6aaf15e6ef19dd22cc9aec1894e60e9ab4ac7b7b4",
+    "vendor_security_patch": "2025-04-01",
+    "status": "descriptor_only_original_image_missing"
+  },
+  "donors": [
+    {
+      "path": "vendor/xiaomi/ingres",
+      "repository": "Ingres-Centre/proprietary_vendor_xiaomi_ingres",
+      "revision": "73aec28a8aa1a8e76ea3fed80a028506770ce973",
+      "device_path": "device/xiaomi/ingres",
+      "device_repository": "Ingres-Centre/android_device_xiaomi_ingres",
+      "device_revision": "1f60d1cdf5a9ca66d3339cdb4d3bcbcd8a102b57",
+      "source_list": "proprietary-files.txt",
+      "expected_vendor_files": 998,
+      "source_firmware": "ingres OS2.0.8.0.ULJCNXM",
+      "makefile": "ingres-vendor.mk"
+    },
+    {
+      "path": "vendor/xiaomi/sm8450-common",
+      "repository": "TheMuppets/proprietary_vendor_xiaomi_sm8450-common",
+      "revision": "e0a81d91e4a25d66be42c7c1a08e6b374b5af9c3",
+      "device_path": "device/xiaomi/sm8450-common",
+      "device_repository": "Ingres-Centre/android_device_xiaomi_sm8450-common",
+      "device_revision": "c3af9520a3b974df611d53698977208f0308f8ac",
+      "source_list": "proprietary-files.txt",
+      "expected_vendor_files": 806,
+      "source_firmware": "diting OS3.0.7.0.VLFMIXM",
+      "makefile": "sm8450-common-vendor.mk"
+    }
+  ],
+  "scope": "Optional donor reconstruction only. No original vendor image, no blob identity, no redistribution permission, no verified regional compatibility. Use locally obtained authorized components; no flashable output."
+}

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "device": "ingres",
+  "kernel_commit": "ee20622327b849e6c915746daf54d88617331e50",
+  "repository": "https://github.com/Ingres-Centre/android_kernel_xiaomi_sm8450-devicetrees.git",
+  "revision": "255c74dc10ef209f5d3dc55c485549fa5303c68d",
+  "branch": "lineage-23.2",
+  "relative_symlink": "../../../../../sm8450-devicetrees",
+  "source": "qcom/ingres-sm8450-pm8008-overlay.dts",
+  "model": "Ingres based on Qualcomm Technologies, Inc SM8450",
+  "compatible": [
+    "qcom,waipio-mtp",
+    "qcom,waipio",
+    "qcom,mtp"
+  ],
+  "msm_id": [
+    457,
+    65536,
+    482,
+    65536,
+    457,
+    131072,
+    482,
+    131072,
+    552,
+    65536
+  ],
+  "board_id": [
+    65544,
+    0,
+    50397192,
+    3
+  ],
+  "miboard_id": [
+    4,
+    0
+  ],
+  "scope": "Pinned donor for independent DT compilation. Not actual device IDs, DTBO packaging, or boot approval."
+}
