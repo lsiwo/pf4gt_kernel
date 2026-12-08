@@ -25,6 +25,12 @@ jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 "$bt/zipalign" -f 4 "$tmp/unsigned.apk" "$tmp/aligned.apk"
 keytool -genkeypair -keystore "$tmp/test.jks" -storepass android -keypass android -alias reshell-test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=ReShell CI Test" >/dev/null 2>&1
 "$bt/apksigner" sign --ks "$tmp/test.jks" --ks-pass pass:android --key-pass pass:android --out "$out/ReShell-debug.apk" "$tmp/aligned.apk"
-"$bt/apksigner" verify --verbose "$out/ReShell-debug.apk" > "$out/signature-check.txt"
+"$bt/apksigner" verify --verbose --print-certs "$out/ReShell-debug.apk" > "$out/signature-check.txt"
+"$bt/zipalign" -c 4 "$out/ReShell-debug.apk"
+unzip -t "$out/ReShell-debug.apk"
+unzip -l "$out/ReShell-debug.apk" | grep -E '[[:space:]]classes\.dex
+"$bt/aapt2" dump badging "$out/ReShell-debug.apk" > "$out/package-info.txt"
+(cd "$out" && sha256sum ReShell-debug.apk > SHA256SUMS)
+
 "$bt/aapt2" dump badging "$out/ReShell-debug.apk" > "$out/package-info.txt"
 (cd "$out" && sha256sum ReShell-debug.apk > SHA256SUMS)
