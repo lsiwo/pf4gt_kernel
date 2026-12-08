@@ -147,4 +147,12 @@ class Tests(unittest.TestCase):
         self.assertLess(b.index("if (qdf_unlikely(!ce_hdl))"),b.index("qdf_spin_lock_bh"))
         self.assertIn("return A_ERROR;",e["replacements"][1][0])
         self.assertEqual(e["replacements"][1][1],"")
+    def test_video_range_contract(self):
+        import json
+        lock=json.loads((m.ROOT/"reos/bsp/driver-fixes.json").read_text())
+        e=next(e for e in lock["edits"] if e["path"].endswith("/msm_vidc_driver.c"))
+        self.assertEqual(len(e["replacements"]),5)
+        for before,after in e["replacements"]:
+            self.assertEqual(before.replace("in_range","vidc_inclusive_range"),after)
+        self.assertIn("(((min) <= (val)) && ((val) <= (max)))",e["replacements"][0][1])
 if __name__=="__main__": unittest.main()
