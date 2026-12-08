@@ -1,0 +1,4 @@
+# Re:Power frequency-map adapter
+Run on an existing local Re:Probe power JSON, not on the device:
+    python reos/aosp/compile_opp_map.py ingres-power-local.json ingres-opp-map.json
+Requires at least three observations separated by >=1s, validates the report digest and ROM identity, checks actual cluster membership (0-3,4-6,7), normalizes CPU kHz to Hz, matches observed KGSL frequencies to original vendor_boot base tables, rejects changing lists and intersects observed min/max limits. Produces stable ordered CPU/GPU indices bound to full ROM identity SHA256. These indices are not voltage data or current safe limits. DDR remains explicitly unobserved, so no complete five-domain selector input is fabricated. No hardware writes. Nine synthetic tests; CI pending. Re:Assist build 48091840599 and power probe source CI 48092401830 succeeded. Actual live observations still absent.
