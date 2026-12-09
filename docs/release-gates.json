@@ -9,52 +9,52 @@
     {
       "id": "BASE-01",
       "status": "blocked",
-      "evidence": "Owner reported bootloop with 5.10.272; original boot 5.10.269 gee20622327b8-dirty, exact donor commit located but dirty changes unknown; strict recovery lane pending."
+      "evidence": "5.10.272 bootloop reported by owner; do not retry. Strict 5.10.269 FullLTO baseline/candidate compilation and paired comparison succeeded in existing CI 47924290482 (jobs and artifacts rechecked 2026-12-09). Donor ee20622327b849e6c915746daf54d88617331e50 pinned. Migration log records original boot and 12/12 ASCP partition hashes matched; installed ROM identity, original dirty changes, actual candidate boot and functional preservation remain unverified."
     },
     {
       "id": "TH-01",
       "status": "blocked",
-      "evidence": "180-minute controlled surface-temperature measurements absent"
+      "evidence": "Migration log records five isolated Re:Glacier XML research variants and read-only diagnostics, not deployed or thermally validated. Required >=3 independent 180-minute trials each for baseline/candidate, calibrated surface maximum <=40 C and controlled ambient/conditions absent."
     },
     {
       "id": "PERF-01",
       "status": "blocked",
-      "evidence": "matched performance measurements absent"
+      "evidence": "Strict 5.10.269 schedutil-only candidate compiled; offline Re:Adapt sequence replay and isolated vendor hint variants recorded in migration log. No matched sustained FPS, quality or p95/p99 hardware comparison; required independent 180-minute repeats absent."
     },
     {
       "id": "EN-01",
       "status": "blocked",
-      "evidence": "matched energy/frame measurements absent"
+      "evidence": "Offline calibration/replay and battery-gauge estimation tooling exists; no matched physical energy/presented-frame trials, external calibrated measurements or evidence of non-regression against baseline."
     },
     {
       "id": "STAB-01",
       "status": "blocked",
-      "evidence": "Owner reported bootloop; candidate rejected for release, original recovery reference retained."
+      "evidence": "Owner-reported 5.10.272 bootloop remains a failed historical candidate. New 5.10.269 compilation succeeded; migration log records quarantined research boot with external vbmeta mismatch. No device boot, panic/reboot/hang, data integrity, full functional regression, suspend/resume, charging, thermal safety or recovery validation for new candidate."
     },
     {
       "id": "ABI-01",
       "status": "blocked",
-      "evidence": "Actual 5.10 ThinLTO export/config and candidate Image package consistency passed paired CI 47913160035, report artifact 16101748270. Current ROM/vendor KMI and boot unknown."
+      "evidence": "Existing CI 47924290482 paired comparison succeeded (report artifact 16108089792). Migration log records 16572 unchanged exports, 6250 matching config values, 729 original vendor_boot/vendor_dlkm module instances (392 unique by filename), 38680 CRC records and 37951 strong imports with zero unresolved recorded providers, acyclic hard dependencies, DTB/DTBO reference screen, VINTF/HAL/ELF/APEX inventory. These are previous static results, not current runtime validation. Full module loading/KMI, overlay merge, checkvintf, runtime linker/HAL, SELinux semantics remain unverified. Original policy capabilities 9/12 absent from pinned donor enumeration; host libsepol 3.8.1 cannot parse bit 12. Do not weaken policy."
     },
     {
       "id": "ROOT-01",
       "status": "blocked",
-      "evidence": "Host-only Re:SU authorization policy passed CI 47798414437; authenticated manager, enforcement, Nova integration and device tests pending"
+      "evidence": "Host-only authorization model CI 47798414437 and migration log ReSU-07 Android subject identity source research, no Android adapter build, authenticated manager, Nova integration, trusted lifecycle enforcement, live grant/revoke/reboot or safe rollback. Existing device root replacement not approved."
     },
     {
       "id": "BUILD-01",
       "status": "blocked",
-      "evidence": "5.10.272 ThinLTO candidate and baseline build 47908587464 succeeded; raw Image artifact 16101951107 independently checked in paired CI 47913160035. Full LTO reference build failed previously; flashable ROM-compatible release and hardware validation absent. Prior candidate bootloop reported; 5.10.269 strict recovery lane pending. Strict 5.10.269 attempt 47918258153 rejected mismatched compiler before configuration; corrected AOSP revision pending CI. 47920098714 passed exact compiler and 6250-key config, then both runners stopped at FullLTO vmlinux.o exit 143; bounded host retry pending."
+      "evidence": "Historical 5.10.272 ThinLTO build and failed strict attempts retained in recovery documentation. Existing CI 47924290482 now verified successful for strict FullLTO baseline, candidate, paired comparison; artifacts baseline 16111340479, candidate 16109749878, report 16108089792 available. Migration log records exact source archive/partition inventory, research component provenance and offline integration supplements. No complete corresponding source/license/SBOM, matching target-files, integrated Android build, authorized OTA signing, verified installer or tested rollback. Research boot external vbmeta mismatch; no flash authorization."
     },
     {
       "id": "SAFE-01",
       "status": "blocked",
-      "evidence": "live hardware control and fallback unvalidated"
+      "evidence": "Migration log records shadow-only coordinator/replay with fallback and synthetic tests, read-only observations and isolated Glacier proposals. No actuator or validated live OPP/profile mapping; telemetry validity deliberately false in observation/replay. Independent hardware protections, live fallback/timeout/rollback and real safety behavior not tested."
     },
     {
       "id": "LAT-01",
       "status": "blocked",
-      "evidence": "device latency traces absent"
+      "evidence": "Offline comparison and calibration tools exist; no matched hardware input-to-display, audio underrun, jank, p95/p99 or agreed experiment tolerance evidence. No latency improvement claim."
     }
   ],
   "research": [
