@@ -47,13 +47,22 @@ def observations(report):
     require(set(roots)==set(probe.ROOTS)
             and all(v in ("visible","unavailable") for v in roots.values()),
             "invalid roots")
+    scans=inventory.get("scans")
+    if scans is not None:
+        require(set(scans)==set(probe.ROOTS)
+                and all(v in ("complete","unavailable") for v in scans.values()),
+                "invalid recursive scan statuses")
+        require(all((roots[p]=="unavailable" and scans[p]=="unavailable")
+                    or (roots[p]=="visible" and scans[p]=="complete")
+                    for p in probe.ROOTS),
+                "incomplete or inconsistent recursive module scan")
     files={}
     for row in inventory["files"]:
         path=row["path"]
-        parent,_,name=path.rpartition("/")
+        root=probe.module_path_root(path)
         h=row["sha256"]
-        require(parent in roots and roots[parent]=="visible"
-                and probe.MODULE_NAME.fullmatch(name) and path not in files,
+        require(root is not None and roots[root]=="visible"
+                and (scans is None or scans[root]=="complete") and path not in files,
                 "invalid or duplicate observed path")
         require(h is None or isinstance(h,str) and probe.SHA256.fullmatch(h),
                 "invalid observed hash")
