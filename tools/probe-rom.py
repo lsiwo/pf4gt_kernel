@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Re:Probe: read-only ROM identity and visible vendor module evidence."""
+"""Re:Probe: read-only ROM identity and recursive visible vendor module evidence."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -24,32 +24,46 @@ IDENTITY = {
     "kernel_release": "uname -r",
 }
 MODULE_NAME = re.compile(r"[A-Za-z0-9_.+-]+\.ko(?:\.(?:xz|zst|gz))?")
+PATH_COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
 LOADED_NAME = re.compile(r"[A-Za-z0-9_]+")
 SHA256 = re.compile(r"[a-f0-9]{64}")
 
 # Fixed read-only commands; never interpolate remote output into commands.
+# find does not follow symlink directories by default. Every root has an
+# explicit SCAN result so an inaccessible recursive walk cannot look empty.
 MODULE_COMMAND = """
 for d in /vendor/lib/modules /vendor_dlkm/lib/modules /odm/lib/modules /odm_dlkm/lib/modules /system_dlkm/lib/modules; do
     if [ ! -d "$d" ] || [ ! -r "$d" ] || [ ! -x "$d" ]; then
-        printf 'ROOT\t%s\tunavailable\n' "$d"
+        printf 'ROOT\\t%s\\tunavailable\\n' "$d"
+        printf 'SCAN\\t%s\\tunavailable\\n' "$d"
         continue
     fi
-    printf 'ROOT\t%s\tvisible\n' "$d"
-    for f in "$d"/*.ko "$d"/*.ko.xz "$d"/*.ko.zst "$d"/*.ko.gz; do
-        [ -f "$f" ] || continue
-        if [ -r "$f" ] && hash="$(sha256sum "$f" 2>/dev/null)"; then
-            printf 'FILE\t%s\t%s\n' "$f" "$(printf '%s' "$hash" | cut -c 1-64)"
-        else
-            printf 'FILE\t%s\tunavailable\n' "$f"
-        fi
-    done
+    printf 'ROOT\\t%s\\tvisible\\n' "$d"
+    found="$(find "$d" -type f \\( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.zst' -o -name '*.ko.gz' \\) -print 2>/dev/null)" || {
+        printf 'SCAN\\t%s\\tunavailable\\n' "$d"
+        continue
+    }
+    printf 'SCAN\\t%s\\tcomplete\\n' "$d"
+    if [ -n "$found" ]; then
+        printf '%s\\n' "$found" | while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            case "$f" in "$d"/*) ;; *) continue ;; esac
+            if [ -r "$f" ] && hash="$(sha256sum "$f" 2>/dev/null)"; then
+                printf 'FILE\\t%s\\t%s\\n' "$f" "$(printf '%s' "$hash" | cut -c 1-64)"
+            else
+                printf 'FILE\\t%s\\tunavailable\\n' "$f"
+            fi
+        done
+    fi
 done
 """
 LOADED_COMMAND = "if [ -r /proc/modules ]; then awk '{print $1}' /proc/modules; else exit 1; fi"
 
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
 
 def transport_from_devices(raw):
     """Select exactly one authorized transport, without retaining its serial."""
@@ -100,6 +114,7 @@ def adb(command, timeout=15, transport=None):
     except (OSError, UnicodeError, subprocess.TimeoutExpired):
         return None
 
+
 def identity(probe):
     result = {}
     for key, command in IDENTITY.items():
@@ -116,10 +131,30 @@ def identity(probe):
     require(result["android"] and result["sdk"], "Android version not observed")
     return result
 
+
+def module_path_root(path):
+    """Return the exact allowed root for a safe direct or nested module path."""
+    if not isinstance(path, str):
+        return None
+    for root in ROOTS:
+        prefix = root + "/"
+        if not path.startswith(prefix):
+            continue
+        parts = path[len(prefix):].split("/")
+        if not parts or any(part in ("", ".", "..") for part in parts):
+            return None
+        if any(not PATH_COMPONENT.fullmatch(part) for part in parts[:-1]):
+            return None
+        if not MODULE_NAME.fullmatch(parts[-1]):
+            return None
+        return root
+    return None
+
+
 def module_rows(raw):
     if raw is None:
-        return {"status": "unavailable", "roots": {}, "files": []}
-    roots, files = {}, {}
+        return {"status": "unavailable", "roots": {}, "scans": {}, "files": []}
+    roots, scans, files = {}, {}, {}
     for line in raw.splitlines():
         fields = line.split("\t")
         require(len(fields) == 3, "malformed module inventory")
@@ -128,18 +163,31 @@ def module_rows(raw):
             require(path in ROOTS and path not in roots and value in ("visible", "unavailable"),
                     "unexpected module root")
             roots[path] = value
+        elif tag == "SCAN":
+            require(path in ROOTS and path not in scans
+                    and value in ("complete", "unavailable"),
+                    "unexpected module scan status")
+            scans[path] = value
         elif tag == "FILE":
-            parent, _, filename = path.rpartition("/")
-            require(parent in ROOTS and roots.get(parent) == "visible"
-                    and MODULE_NAME.fullmatch(filename) and path not in files,
+            root = module_path_root(path)
+            require(root is not None and roots.get(root) == "visible"
+                    and scans.get(root) == "complete" and path not in files,
                     "invalid or duplicate module path")
             require(value == "unavailable" or SHA256.fullmatch(value), "invalid module digest")
             files[path] = None if value == "unavailable" else value
         else:
             raise ValueError("unexpected module inventory record")
-    require(set(roots) == set(ROOTS), "incomplete module-root observations")
-    return {"status": "observed", "roots": roots,
-            "files": [{"path": p, "sha256": h} for p,h in sorted(files.items())]}
+    require(set(roots) == set(ROOTS) and set(scans) == set(ROOTS),
+            "incomplete module-root observations")
+    for root in ROOTS:
+        if roots[root] == "unavailable":
+            require(scans[root] == "unavailable", "inconsistent unavailable root scan")
+    complete = all(roots[root] == "unavailable" or scans[root] == "complete"
+                   for root in ROOTS)
+    return {"status": "observed" if complete else "partial", "roots": roots,
+            "scans": scans,
+            "files": [{"path": p, "sha256": h} for p, h in sorted(files.items())]}
+
 
 def loaded_rows(raw):
     if raw is None:
@@ -148,6 +196,7 @@ def loaded_rows(raw):
     require(all(LOADED_NAME.fullmatch(n) for n in names)
             and len(names) == len(set(names)), "invalid loaded module names")
     return {"status": "observed", "names": sorted(names)}
+
 
 def collect(probe=adb, ref=None):
     if ref is None:
@@ -166,7 +215,8 @@ def collect(probe=adb, ref=None):
     return {"schema": 1, "device": "ingres", "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "evidence": payload, "evidence_sha256": hashlib.sha256(canonical.encode()).hexdigest(),
             "release_ready": False,
-            "scope": "Read-only observations; no attestation of binary identity, full module inventory, provider loading, KMI, or compatibility."}
+            "scope": "Read-only observations; recursive scans cover visible configured roots only. No attestation of binary identity, full device inventory, provider loading, KMI, or compatibility."}
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -185,6 +235,7 @@ def main():
         parser.exit(2, "Observation failed: " + str(exc) + "\n")
     print("Local ROM evidence saved. Review fingerprints and module inventory before sharing.")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
