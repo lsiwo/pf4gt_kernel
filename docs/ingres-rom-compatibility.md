@@ -74,3 +74,14 @@ The unified offline preflight now independently reads the candidate resolved con
 
 ## First downloadable binary: verified build evidence
 Build 47908587464 (c3850bb) succeeded for both variants. [Candidate Image package](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47908587464/artifacts/16101951107) is available at inspection. [Paired report](https://github.com/lsiwo/pf4gt_kernel/actions/runs/47913160035/artifacts/16101748270) from CI 47913160035 verified the actual package against same-run diagnostics, including raw configuration hashes, export table and Image layout. Source checks 47913133472 passed. The owner must now obtain local ROM observations and exact boot.img, then run the offline preflight above. Do not flash the research Image. No release gate closes.
+
+
+## Re:Probe R3 observation and recursive inventory follow-up
+
+The owner supplied ingres-rom-local-20261209-r3.json from the authorized POCO F4 GT (ingres) ADB session. The report records ABI arm64-v8a, ro.build.version.release=17, SDK 37, and running kernel release 5.10.256-gki-BEPADAAN-kingD2N, which matches the reference release string only. reference_binary_matches remains null; this is not binary identity or KMI evidence.
+
+Both reported build fingerprints are Redmi/ingres/ingres:14/UKQ1.240624.001/OS2.0.5.0.ULJCNXM:user/release-keys, despite the Android release property reporting 17. Treat this as a build-identity discrepancy requiring exact ROM/target-files and property provenance review; do not select or mix Android source/vendor components from the SDK value alone.
+
+The original non-recursive Re:Probe report recorded /vendor/lib/modules and /vendor_dlkm/lib/modules as visible, the ODM/system-DLKM roots as unavailable, zero module files, and 387 names from /proc/modules. Zero files is not evidence that the visible trees contain no modules: the previous collector only globbed immediate children and explicitly did not recurse. No module mirror or KMI audit can be run from this report.
+
+A follow-up research branch, research/reprobe-recursive-modules-2026-12-09, updates Re:Probe to recursively enumerate regular .ko, .ko.gz, .ko.xz and .ko.zst files under the five configured roots using read-only find -type f, record per-root scan completion, hash stored bytes, and accept validated nested relative paths. Re:ABI and Re:Probe mirror path validation are extended to accept nested paths only beneath an observed, visible root; traversal components and incomplete recursive scans fail closed. Existing reports without the new scan field remain legacy evidence. The new branch has not yet passed CI at the time of this note and is not merged. Re-run the collector only after its CI passes. The collector still cannot read unavailable roots, prove complete device inventory, attest loaded module bytes, establish KMI compatibility or authorize a boot. No release gate closes.
