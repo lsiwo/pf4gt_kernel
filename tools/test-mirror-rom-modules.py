@@ -14,7 +14,7 @@ class Tests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)/"mirror"
-        self.path="/vendor/lib/modules/foo.ko"
+        self.path="/vendor/lib/modules/5.10.256-gki/kernel/drivers/soc/foo.ko"
         self.raw=b"example module bytes"
         self.ident={"device":"ingres","abi":"arm64-v8a","rom_fingerprint":"test","kernel_release":"5.10-test"}
         self.payload={"identity":self.ident,"module_inventory":{"status":"observed",
