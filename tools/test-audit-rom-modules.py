@@ -18,7 +18,7 @@ class Tests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
-        self.remote="/vendor/lib/modules/foo.ko"
+        self.remote="/vendor/lib/modules/5.10.256-gki/kernel/drivers/soc/foo.ko"
         self.path=self.root/self.remote.lstrip("/")
         self.path.parent.mkdir(parents=True)
         self.info=b"name=foo\0vermagic=5.10-test SMP preempt mod_unload modversions aarch64\0license=GPL v2\0"
@@ -61,6 +61,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(r["modules"][0]["errors"][0]["reason"],"crc_mismatch")
     def test_unsafe_path(self):
         self.payload["module_inventory"]["files"][0]["path"]="/data/foo.ko"
+        self.seal()
+        with self.assertRaises(ValueError): self.evaluate()
+
+    def test_nested_traversal_rejected(self):
+        self.payload["module_inventory"]["files"][0]["path"]="/vendor/lib/modules/../foo.ko"
+        self.seal()
+        with self.assertRaises(ValueError): self.evaluate()
+
+    def test_recursive_scan_must_be_complete(self):
+        self.payload["module_inventory"]["scans"]={p:"complete" for p in m.probe.ROOTS}
+        self.payload["module_inventory"]["scans"]["/vendor/lib/modules"]="unavailable"
         self.seal()
         with self.assertRaises(ValueError): self.evaluate()
     def test_symlink(self):
