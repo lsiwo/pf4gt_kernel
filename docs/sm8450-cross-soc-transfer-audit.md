@@ -52,6 +52,12 @@ The 6.6 ingres config explicitly says KGSL and vendor display are external modul
 
 The 6.6 ingres tree does not contain `drivers/devfreq/governor_memlat.c`; the 5.10 Memlat counter-width correction is therefore not a direct file-level backport from this comparator. The 6.6 tree does retain Adreno TZ and GPU bandwidth monitoring, but no verified evidence from this source comparison demonstrates a better safe gaming policy. Keep the 5.10 Memlat correction isolated and retain current GPU bandwidth/thermal controls until measurements justify a change.
 
+### Profile-guided optimization (AutoFDO)
+
+The 6.6 ingres device configuration enables Clang AutoFDO for the built-in kernel and selected modules. Its checked-in `kernel.afdo` profile is 21,731,421 bytes (source object identity: `494aec11ae6c7ab0a033d4665c4226cee4ee962c`). The device configuration comments describe a CoreSight ETE profile recorded on the device under a mixed application/network/storage/process workload, plus module profiling for KGSL, display and ntsync. The same comments report improvements in kernel microbenchmarks and wakeup/exec instruction-cache metrics, but do not establish a gaming FPS or energy/frame improvement.
+
+This profile is tied to a different kernel revision, configuration, compiler and workload. It must not be copied into the 5.10.269 candidate. AutoFDO remains a promising technology to evaluate only after an exact baseline/candidate toolchain and configuration are fixed and a fresh gaming-representative profile can be collected for that same source. The 6.6 configuration's `-mtune=cortex-a710` comment reports no result outside roughly 1–2% noise and about 2% image growth; do not adopt it as a claimed optimization. The same configuration reports that FullLTO with AutoFDO required roughly 40 GB RAM with expected gains within measurement noise, while ThinLTO is the normal perf profile. This reinforces that FullLTO is not automatically a performance win and should not be launched without resource authorization.
+
 ## Transfer decisions
 
 | Area | Finding | Decision |
