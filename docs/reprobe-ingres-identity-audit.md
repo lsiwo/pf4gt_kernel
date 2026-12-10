@@ -45,7 +45,9 @@ These names show that relevant driver modules are loaded, but do not reveal the 
 
 The baseline snapshot reports GPU driver state, thermal zones and battery telemetry as unavailable. The r3 snapshot does not provide actual CPUFreq policy files, thermal-zone readings, cooling-device states or KGSL devfreq values.
 
-The existing read-only `tools/device-baseline.sh` collects those sysfs observations without changing tuning, voltage, thermal limits or device state. The updated `tools/probe-rom.py` collects a new identity/module inventory snapshot. Both must be run on the authorized physical ingres device before the KMI and thermal analysis can progress.
+The read-only `tools/device-baseline.sh` collects those sysfs observations without changing tuning, voltage, thermal limits or device state. Its `readnode` helper now emits explicit `unavailable` records for unreadable nodes, and the property set includes system/vendor fingerprints, Android SDK, ABI and verified-boot state.
+
+The new `tools/collect-device-baseline.py` sends that script to the one authorized ADB transport over standard input (`adb -t ID shell sh -s`); it does not push a file to the phone. It checks the ingres identity before and after collection, rejects transport/identity drift, caps output size, and writes the evidence JSON locally with an exclusive-create operation. It never writes tuning values or device files. The updated `tools/probe-rom.py` separately collects the identity/module inventory. Both collectors must still be run on the authorized physical ingres device before the KMI and thermal analysis can progress.
 
 ## Scope and release status
 
