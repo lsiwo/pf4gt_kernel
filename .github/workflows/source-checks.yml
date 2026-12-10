@@ -129,5 +129,8 @@ jobs:
       - name: Test original 5.10.269 local configuration extraction
         run: python3 tools/test-extract-269-config.py
 
+      - name: Test strict 5.10.269 candidate patch transformations
+        run: python3 tools/test-269-recovery.py
+
       - name: Test same-run 5.10.269 recovery artifact and ABI comparator
         run: python3 tools/test-compare-269-recovery.py
