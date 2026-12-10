@@ -105,3 +105,8 @@ The four-file candidate adds guarded OPP reference releases in the Qualcomm LMH 
 ### ReProbe SoC identity coverage
 
 The read-only identity inventory now also records `ro.board.platform` and `ro.soc.model` when exposed by the ROM. They remain optional: absent properties are reported as unknown rather than inferred or treated as proof of the SM8450 board. Regression tests cover both observed values and an unavailable SoC model. Both jobs passed on the updated revision in CI run 48669881222; the ReGlacier parser self-check was also integrated and passed in CI run 48669572871. This validates host-side evidence collection logic only; no physical phone identity has yet been captured.
+
+
+### Exact 5.10.269 candidate applicability check
+
+The general historical patch workflow still fetches `db5ba085d8220a0f1c7d5d27b1bebe38574a55b8`; its historical patch-stack pass must not be interpreted as validation of the 5.10.269 recovery candidate. A separate `tools/check-269-source.py` now fetches the exact recovery lock revision `ee20622327b849e6c915746daf54d88617331e50`, applies the four builder transformations in a temporary clean tree, requires exactly the four intended changed paths, and runs `git diff --check`. The new exact-source check and both workflow jobs passed in CI run 48670539837. This is source applicability evidence only: no kernel compile, binary comparison, device test or release approval.
