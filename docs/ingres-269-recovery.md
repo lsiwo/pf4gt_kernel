@@ -42,3 +42,8 @@ The expanded four-file candidate also adds guarded `dev_pm_opp_put()` calls for 
 ## SoC identity evidence
 
 The ReProbe identity payload now includes `ro.board.platform` and `ro.soc.model` when available. These are optional read-only properties; a missing value is unknown, not confirmation of the target SoC. The tests for present and absent SoC properties passed both CI jobs in run 48669881222. The actual values on the owner's phone still need to be observed before any device-specific compatibility conclusion.
+
+
+## Exact donor applicability CI
+
+The historical patch-stack source job fetches the provisional `db5ba085...` tree; its success is not evidence that the recovery candidate applies to the locked 5.10.269 donor. The added `tools/check-269-source.py` separately fetches the exact locked revision `ee20622327b849e6c915746daf54d88617331e50`, applies the four recovery transformations in a temporary clean checkout, verifies that only the four intended source files changed, and runs `git diff --check`. The check and both CI jobs passed in run 48670539837. It does not compile the kernel or validate vendor KMI, ROM compatibility or boot.
