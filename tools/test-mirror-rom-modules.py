@@ -36,6 +36,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(r["release_ready"])
     def test_nested_module_path(self):
         self.path = "/vendor/lib/modules/subdir/foo.ko"
+        self.payload["module_inventory"]["files"][0]["path"] = self.path
         self.seal()
         r = self.run_mirror()
         self.assertTrue(r["all_observed_copied"])
