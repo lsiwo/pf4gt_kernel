@@ -37,6 +37,8 @@ jobs:
         run: python3 tools/test-scheduler-patch.py kernel-src
       - name: Check WALT rate-limit decision model
         run: python3 tools/test-walt-policy.py kernel-src
+      - name: Check legacy LMH thermal-pressure adapter model
+        run: python3 tools/test-lmh-thermal-pressure-model.py
       - name: Check GPU and memlat decision models
         run: python3 tools/test-gpu-memlat.py kernel-src
   budget-model:
