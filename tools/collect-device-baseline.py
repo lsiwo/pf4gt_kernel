@@ -51,7 +51,7 @@ def collect(transport, identity_reader, runner=subprocess.run, script=None):
     fields = dict(part.split("=", 1) for part in lines[0].split() if "=" in part)
     require(fields.get("device") == "ingres" or fields.get("vendor") == "ingres",
             "baseline script did not confirm ingres")
-    require(len(lines) >= 2 and lines[1].strip(), "kernel release observation missing")
+    require(before.get("kernel_release") in lines, "kernel release observation missing")
     after = identity_reader()
     require(before == after, "ROM identity changed during baseline observation")
     canonical = output.encode("utf-8")
