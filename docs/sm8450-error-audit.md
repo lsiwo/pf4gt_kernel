@@ -110,3 +110,8 @@ The read-only identity inventory now also records `ro.board.platform` and `ro.so
 ### Exact 5.10.269 candidate applicability check
 
 The general historical patch workflow still fetches `db5ba085d8220a0f1c7d5d27b1bebe38574a55b8`; its historical patch-stack pass must not be interpreted as validation of the 5.10.269 recovery candidate. A separate `tools/check-269-source.py` now fetches the exact recovery lock revision `ee20622327b849e6c915746daf54d88617331e50`, applies the four builder transformations in a temporary clean tree, requires exactly the four intended changed paths, and runs `git diff --check`. The new exact-source check and both workflow jobs passed in CI run 48670539837. This is source applicability evidence only: no kernel compile, binary comparison, device test or release approval.
+
+
+## Cross-generation transfer research
+
+The pinned 6.6.144 A comparison and its transfer decisions are recorded in [the SM8450 cross-generation audit](sm8450-cross-soc-transfer-audit.md). No 6.6 driver or firmware has been transplanted. The only new CPU-side idea retained for further review is OPP-normalized, boost-aware LMH thermal-pressure reporting, blocked until the phone's actual DTB/DTBO, active cpufreq compatible and OPP table are available.
