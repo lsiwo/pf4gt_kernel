@@ -15,8 +15,24 @@ LOCK = json.loads((ROOT / "sources/ingres-boot-recovery.lock.json").read_text())
 spec = importlib.util.spec_from_file_location("config_audit", ROOT / "tools/audit-rom-config.py")
 config_audit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(config_audit)
-OLD = "\tif (sugov_cpu_is_busy(sg_cpu) && next_f < sg_policy->next_freq) {"
-NEW = "\tif (sugov_cpu_is_busy(sg_cpu) && next_f < sg_policy->next_freq &&\n\t    !sg_policy->need_freq_update) {"
+SUGOV_OLD = "\tif (sugov_cpu_is_busy(sg_cpu) && next_f < sg_policy->next_freq) {"
+SUGOV_NEW = "\tif (sugov_cpu_is_busy(sg_cpu) && next_f < sg_policy->next_freq &&\n\t    !sg_policy->need_freq_update) {"
+
+WALT_OLD = "\tif (waltgov_up_down_rate_limit(wg_policy, time, next_freq)) {"
+WALT_NEW = """\t/*
+\t * Do not rate-limit a correction when the previous request is outside
+\t * the current policy bounds. next_freq was resolved against those bounds.
+\t */
+\tif ((!wg_policy->next_freq ||
+\t     (wg_policy->next_freq >= wg_policy->policy->min &&
+\t      wg_policy->next_freq <= wg_policy->policy->max)) &&
+\t    waltgov_up_down_rate_limit(wg_policy, time, next_freq)) {"""
+
+MEMLAT_DECL_OLD = "\tunsigned int ratio;"
+MEMLAT_DECL_NEW = "\tunsigned int ratio;\n\tunsigned long inst_per_access;"
+
+MEMLAT_RATIO_OLD = "\t\tratio = hw->core_stats[i].inst_count;\n\n\t\tif (hw->core_stats[i].mem_count)\n\t\t\tratio /= hw->core_stats[i].mem_count;"
+MEMLAT_RATIO_NEW = "\t\t/* Divide at counter width before narrowing for the trace ABI. */\n\t\tinst_per_access = hw->core_stats[i].inst_count;\n\t\tif (hw->core_stats[i].mem_count)\n\t\t\tinst_per_access /= hw->core_stats[i].mem_count;\n\t\tratio = min_t(unsigned long, inst_per_access, UINT_MAX);"
 
 
 def canonical(raw):
@@ -32,10 +48,25 @@ def verify_config(raw):
     return {"count": count, "sha256": digest, "matches_original": True}
 
 
+def replace_once(source, old, new, label):
+    if source.count(old) != 1:
+        raise ValueError("Unexpected " + label + " patch context")
+    return source.replace(old, new, 1)
+
+
 def modify(source):
-    if source.count(OLD) != 1:
-        raise ValueError("Unexpected schedutil patch context")
-    return source.replace(OLD, NEW, 1)
+    return replace_once(source, SUGOV_OLD, SUGOV_NEW, "schedutil")
+
+
+def modify_walt(source):
+    return replace_once(source, WALT_OLD, WALT_NEW, "WALT")
+
+
+def modify_memlat(source):
+    source = replace_once(source, MEMLAT_DECL_OLD, MEMLAT_DECL_NEW,
+                          "memlat declaration")
+    return replace_once(source, MEMLAT_RATIO_OLD, MEMLAT_RATIO_NEW,
+                        "memlat counter ratio")
 
 
 def run(*args, cwd=None, env=None):
@@ -84,9 +115,18 @@ def main():
     evidence = verify_config((out/".config").read_bytes())
     print(json.dumps(evidence), flush=True)
     if a.variant == "candidate":
-        path = src/"kernel/sched/cpufreq_schedutil.c"
-        path.write_text(modify(path.read_text()))
-        if output("git", "diff", "--name-only", cwd=src) != "kernel/sched/cpufreq_schedutil.c":
+        sugov = src/"kernel/sched/cpufreq_schedutil.c"
+        walt = src/"kernel/sched/walt/cpufreq_walt.c"
+        memlat = src/"drivers/devfreq/governor_memlat.c"
+        sugov.write_text(modify(sugov.read_text()))
+        walt.write_text(modify_walt(walt.read_text()))
+        memlat.write_text(modify_memlat(memlat.read_text()))
+        expected = "\n".join((
+            "drivers/devfreq/governor_memlat.c",
+            "kernel/sched/cpufreq_schedutil.c",
+            "kernel/sched/walt/cpufreq_walt.c",
+        ))
+        if output("git", "diff", "--name-only", cwd=src) != expected:
             p.error("unexpected modified files")
         run("git", "diff", "--check", cwd=src)
     if a.config_only:
