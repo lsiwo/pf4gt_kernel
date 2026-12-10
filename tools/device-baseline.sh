@@ -2,9 +2,12 @@
 # Read-only device baseline. Does not tune or flash anything.
 set -eu
 readnode() {
-  [ -r "$1" ] || return 0
-  printf '%s: ' "$1"
-  cat "$1" 2>/dev/null || printf 'unavailable\n'
+  if [ -r "$1" ]; then
+    printf '%s: ' "$1"
+    cat "$1" 2>/dev/null || printf 'unavailable\n'
+  else
+    printf '%s: unavailable\n' "$1"
+  fi
 }
 device="$(getprop ro.product.device)"
 vendor="$(getprop ro.product.vendor.device)"
@@ -13,7 +16,7 @@ if [ "$device" != ingres ] && [ "$vendor" != ingres ]; then
   exit 1
 fi
 printf 'device=%s vendor=%s\n' "$device" "$vendor"
-for p in ro.board.platform ro.soc.model ro.build.version.release ro.build.version.security_patch ro.boot.slot_suffix ro.vendor.build.version.release; do
+for p in ro.board.platform ro.soc.model ro.product.cpu.abi ro.build.version.release ro.build.version.sdk ro.build.version.security_patch ro.build.fingerprint ro.vendor.build.fingerprint ro.vendor.build.version.release ro.boot.verifiedbootstate ro.boot.vbmeta.device_state ro.boot.flash.locked ro.boot.slot_suffix; do
   printf '%s=%s\n' "$p" "$(getprop "$p")"
 done
 uname -r
