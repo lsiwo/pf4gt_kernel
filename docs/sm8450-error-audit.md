@@ -65,3 +65,7 @@ No safe basis was found to weaken or remove any of these mechanisms. The donor t
 - [ ] Only then consider controlled device testing; retain all vendor thermal protections.
 
 This branch is research-only. It does not produce a flashable release, approve installation, or establish that the 40 °C / three-hour gaming target has been met.
+
+## Follow-up source CI evidence
+
+The three-file recovery transformation, WALT policy and GPU/Memlat decision checks, and paired-comparator regression tests completed successfully in CI run 48664749302. The `source-check` and `budget-model` jobs both succeeded. This does not include the separate FullLTO baseline/candidate build for the three-file branch. That build, actual paired Image/Module.symvers comparison and physical-device validation remain open.
