@@ -49,6 +49,17 @@ The read-only `tools/device-baseline.sh` collects those sysfs observations witho
 
 The new `tools/collect-device-baseline.py` sends that script to the one authorized ADB transport over standard input (`adb -t ID shell sh -s`); it does not push a file to the phone. It checks the ingres identity before and after collection, rejects transport/identity drift, caps output size, and writes the evidence JSON locally with an exclusive-create operation. It never writes tuning values or device files. The updated `tools/probe-rom.py` separately collects the identity/module inventory. Both collectors must still be run on the authorized physical ingres device before the KMI and thermal analysis can progress.
 
+### Local Windows collection
+
+From the repository root, with current Android platform-tools and Python available, connect and authorize only the Poco F4 GT, then run:
+
+```powershell
+python tools\probe-rom.py .\ingres-rom-local-r4.json
+python tools\collect-device-baseline.py .\ingres-baseline-r4.json
+```
+
+The tools require exactly one online authorized ADB transport and pin every remote command to that transport. They create new local output files and refuse to overwrite existing files. The baseline script is sent over ADB standard input; it is not pushed onto the phone. Review the identity warning and generated evidence before sharing either JSON file. Do not flash or change tuning as part of this collection step.
+
 ## Scope and release status
 
 - [x] Identify and document the system fingerprint/release inconsistency.
@@ -70,3 +81,13 @@ ReKernel source checks run 48665548151 completed successfully in both jobs:
 - `budget-model`: all repository source/model tests, including 17 Re:Probe tests, 39 ROM module ABI audit tests, 10 local module mirror tests and the paired 5.10.269 comparator tests.
 
 This verifies the synthetic and source-level paths only. It does not mean the updated probe was run against the physical phone, nor does it provide real module hashes, temperatures or KMI acceptance.
+
+
+## Read-only baseline collector CI result
+
+ReKernel source checks run 48666087449 completed successfully:
+
+- `source-check`: success, including Python syntax, pinned source fetch, patch applicability, scheduler, WALT and GPU/Memlat checks.
+- `budget-model`: success, including the seven new ADB baseline collector tests, `sh -n tools/device-baseline.sh`, Re:Probe, ROM module ABI audit and local mirror tests.
+
+This is host-side synthetic validation. The physical-device collection remains pending; no actual CPU/GPU frequency, temperature, cooling-state or battery measurement has been obtained in this stage.
