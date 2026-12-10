@@ -42,6 +42,17 @@ The donor ARM64 Kconfig defaults to schedutil unless a build configuration overr
 
 No CPU voltage/OPP table, per-policy runtime limits, GPU frequency residence, thermal trip table, skin-temperature trace, battery power trace or controlled gaming run is available in the current evidence. No voltage, frequency table, thermal threshold, cooling state or firmware behavior has been changed.
 
+## Thermal and hardware-limit path — preserved, not bypassed
+
+Static inspection of the pinned donor shows several independent limit/protection paths:
+
+- `qcom-cpufreq-hw` reads the hardware DCVSH frequency limit, publishes thermal pressure to the scheduler and polls until the hardware frequency is no longer above the limit.
+- `msm_lmh_dcvs` maps the hardware OSM limit to a CPU OPP using floor/ceil lookup.
+- `qti_cpufreq_cdev` applies CPU maximum-frequency constraints through `FREQ_QOS_MAX`; `qti_devfreq_cdev` applies device-frequency constraints through `DEV_PM_QOS_MAX_FREQUENCY`.
+- TSENS threshold interrupts trigger thermal-zone updates.
+
+No safe basis was found to weaken or remove any of these mechanisms. The donor tree does not contain an ingres/SM8450 board DTS under its Qualcomm DTS directory, so the actual phone's OPP tables, thermal trips, sensor mapping and cooling bindings cannot be verified from this source alone. Those values require the owner's matching vendor device tree/DTB/DTBO and read-only runtime observations.
+
 ## Current status and next gates
 
 - [x] Static source analysis of schedutil, WALT, Memlat and Adreno control paths.
