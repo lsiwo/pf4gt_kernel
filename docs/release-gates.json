@@ -291,7 +291,7 @@
     {
       "name": "Re:Kernel Qualcomm LMH OPP reference lifecycle cleanup",
       "status": "source_ci_passed_build_pending",
-      "scope": "Pinned msm_lmh_dcvs.c has successful dev_pm_opp_find_freq_floor/ceil calls with no matching dev_pm_opp_put in limits_dcvs_get_freq_limits and limits_mitigation_notify. OPP core explicitly requires callers to put returned OPP refs. Research candidate adds guarded puts without changing frequency selection or thermal limits. Four-file candidate builder and comparator fixture passed full source-checks CI 48667758120; builder/comparator/fixture cross-check passed budget-model job 48667937530. Four-file FullLTO and paired export comparison not yet run."
+      "scope": "Pinned msm_lmh_dcvs.c has four successful floor/ceil OPP lookups with no matching dev_pm_opp_put in limits_dcvs_get_freq_limits and limits_mitigation_notify. OPP core requires callers to put returned OPP refs. Four-file candidate adds guarded releases without changing frequency selection or thermal limits. Adjacent qti_devfreq_cdev successful lookup already puts its OPP; qcom-cpufreq-hw inspected path only gets OPP count; qti_cpufreq_cdev has no OPP lookup. Candidate builder/comparator/fixture source checks passed CI 48667758120 and 48667937530. Four-file FullLTO and paired export comparison remain pending."
     }
   ]
 }
