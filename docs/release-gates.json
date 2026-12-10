@@ -302,6 +302,11 @@
       "name": "SM8450 5.10.269 versus 6.6.144 CPU/GPU transfer audit",
       "status": "research_only",
       "scope": "Pinned source comparison: 6.6 schedutil already has pending-limit guard; WALT still rate-limits without stale-bound check; LMH still has four OPP lookups without puts; Adreno TZ retains 50ms full burst; ingres 6.6 config leaves DRM_MSM disabled and uses external KGSL. New OPP-normalized, boost-aware thermal-pressure path is a backport candidate only, blocked on actual ingres DTB/DTBO, cpufreq compatible and OPP table. No code transplant or hardware validation. Additional 6.6 device-config review: AutoFDO profile is source/workload-specific and must not be copied to 5.10; a fresh gaming-representative profile is a later candidate. Cortex-A710 -mtune showed no gain outside noise in that source's notes; FullLTO reportedly required ~40 GB with gains within noise, so ThinLTO remains the sensible default absent evidence and authorization."
+    },
+    {
+      "name": "Legacy 5.10 Qualcomm LMH thermal-pressure adapter design and model",
+      "status": "host_model_ci_pending_c_backport_blocked",
+      "scope": "Pinned 5.10 uses arch_set_thermal_pressure with capacity-loss units; pinned 6.6 arch_update_thermal_pressure accepts capped frequency in kHz and converts internally. Proposed 5.10 adapter preserves old API and IRQ/poll lifecycle, normalizes raw cap through OPP floor/ceil with successful-reference puts, uses existing LUT boost flags, and separates scheduler pressure from the poll-loop return value. Added 16-case host reference model and CI step. No C patch or Device Tree/register changes. C backport blocked pending exact active ingres DTB/DTBO, OPP/LUT and runtime telemetry."
     }
   ]
 }
