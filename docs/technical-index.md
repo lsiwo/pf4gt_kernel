@@ -37,6 +37,8 @@ Integrated Re:SU (working name), based on a validated current SukiSU Nova revisi
 ## Modern foundation selection
 [BASE-01: comparative source selection](kernel-base-selection.md). Linux 6.12 is the primary modern bring-up research track; 6.6 is a comparator; Android 17 / 6.18 is the architectural target for feasibility study. Existing 5.10 CI remains a comparison experiment, not a release commitment.
 
+[SM8450 cross-generation transfer audit](sm8450-cross-soc-transfer-audit.md): read-only 5.10.269 versus 6.6.144 CPU/GPU comparison; newer LMH thermal-pressure logic remains blocked on exact DTB/DTBO and OPP evidence.
+
 ## Development
 First scheduler patch: [experiment details](scheduler-experiment.md). Non-flashable build entry point: `tools/build-candidate.py`.
 
