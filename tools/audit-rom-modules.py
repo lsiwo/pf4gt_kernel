@@ -50,9 +50,10 @@ def observations(report):
     files={}
     for row in inventory["files"]:
         path=row["path"]
-        parent,_,name=path.rpartition("/")
+        root=probe.module_root(path)
+        name=PurePosixPath(path).name if isinstance(path,str) else ""
         h=row["sha256"]
-        require(parent in roots and roots[parent]=="visible"
+        require(root in roots and roots[root]=="visible"
                 and probe.MODULE_NAME.fullmatch(name) and path not in files,
                 "invalid or duplicate observed path")
         require(h is None or isinstance(h,str) and probe.SHA256.fullmatch(h),
