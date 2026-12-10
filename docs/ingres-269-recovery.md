@@ -21,3 +21,7 @@ Both jobs in 47920098714 passed the exact Clang build 15071444 and canonical 625
 
 ## Recovery comparison regression tests
 Ten synthetic regression cases cover equal exports, changed CRC, added/removed exports, damaged Image, resealed incorrect layout/config, mixed project revisions, unexpected patch files and kernel release mismatch reporting. Source-checks runs these without triggering a fresh FullLTO build. The active 47924290482 run stays pinned to its original commit; no build restart. A passing synthetic fixture is not vendor KMI or device compatibility. Test execution pending.
+
+## Three-file candidate source CI
+
+The isolated schedutil + WALT + Memlat candidate's transformation tests and the updated same-run comparator regression suite passed ReKernel source checks CI 48664749302. Both the `source-check` and `budget-model` jobs completed successfully; the strict recovery builder tests, WALT policy checks, GPU/Memlat checks and ten paired-comparator synthetic cases passed. This is source/test evidence only. The separate `Ingres 5.10.269 strict recovery` FullLTO workflow has not been dispatched for this branch; no three-file Image, paired binary report, device boot or vendor KMI validation exists.
