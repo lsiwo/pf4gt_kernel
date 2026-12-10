@@ -16,6 +16,8 @@ ROOTS = ("/vendor/lib/modules", "/vendor_dlkm/lib/modules",
 IDENTITY = {
     "device": "getprop ro.product.device",
     "vendor_device": "getprop ro.product.vendor.device",
+    "board_platform": "getprop ro.board.platform",
+    "soc_model": "getprop ro.soc.model",
     "abi": "getprop ro.product.cpu.abi",
     "android": "getprop ro.build.version.release",
     "sdk": "getprop ro.build.version.sdk",
