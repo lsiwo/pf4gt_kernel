@@ -8,6 +8,16 @@ The first strict candidate built in CI 47924290482 contained one schedutil corre
 
 If a failed test leaves the phone in a bootloop, recover the original boot on the same affected slot using the device's known recovery procedure. Do not erase data or flash both slots. Do not disable AVB/SELinux or thermal protection.
 
+## Next read-only device evidence
+
+The four-file research lane must not be flashed. Before changing any CPU/GPU policy, collect the current runtime state with the existing read-only probe on the owner's computer (one authorized ADB device connected):
+
+```sh
+python3 tools/probe-glacier.py ingres-runtime.json
+```
+
+The probe records CPUFreq policy/governor and frequency nodes, KGSL GPU/devfreq state, thermal-zone temperatures/trips, cooling-device states and hashes of allowlisted thermal/power-hint configs. It does not tune the phone. Review the JSON locally before sharing; do not use `--include-configs` unless the actual config text is specifically needed. This capture still does not replace calibrated surface-temperature, energy, FPS or latency trials.
+
 All ten R1 gates remain blocked. 
 
 ## Verified local extraction
