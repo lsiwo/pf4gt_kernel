@@ -59,3 +59,12 @@ The existing read-only `tools/device-baseline.sh` collects those sysfs observati
 - [ ] Complete device-specific OPP, thermal trip and cooling-binding audit.
 
 No kernel, voltage, GPU, thermal threshold, cooling state, boot image, partition, AVB policy or firmware was changed. No kernel build, device boot, KMI acceptance or release gate is claimed by this diagnostic work.
+
+## Synthetic CI result
+
+ReKernel source checks run 48665548151 completed successfully in both jobs:
+
+- `source-check`: Python syntax, pinned upstream fetch, existing patch applicability, scheduler, WALT and GPU/Memlat checks.
+- `budget-model`: all repository source/model tests, including 17 Re:Probe tests, 39 ROM module ABI audit tests, 10 local module mirror tests and the paired 5.10.269 comparator tests.
+
+This verifies the synthetic and source-level paths only. It does not mean the updated probe was run against the physical phone, nor does it provide real module hashes, temperatures or KMI acceptance.
