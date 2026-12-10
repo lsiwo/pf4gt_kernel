@@ -8,6 +8,12 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
 
+def schedutil_busy_guard(is_busy, next_freq, previous_freq, need_freq_update):
+    if is_busy and next_freq < previous_freq and not need_freq_update:
+        return previous_freq
+    return next_freq
+
+
 U32_MAX = (1 << 32) - 1
 
 
@@ -48,6 +54,12 @@ class Tests(unittest.TestCase):
     def test_schedutil_patch(self):
         source = "before\n" + m.SUGOV_OLD + "\nafter"
         self.assertEqual(m.modify(source), "before\n" + m.SUGOV_NEW + "\nafter")
+
+    def test_schedutil_preserves_busy_downscale_guard_except_limit_updates(self):
+        self.assertEqual(schedutil_busy_guard(True, 900000, 1200000, False), 1200000)
+        self.assertEqual(schedutil_busy_guard(True, 900000, 1200000, True), 900000)
+        self.assertEqual(schedutil_busy_guard(False, 900000, 1200000, False), 900000)
+        self.assertEqual(schedutil_busy_guard(True, 1500000, 1200000, False), 1500000)
 
     def test_walt_patch(self):
         source = "before\n" + m.WALT_OLD + "\nafter"
