@@ -44,7 +44,7 @@ The candidate must preserve the existing 5.10 IRQ and polling lifecycle and chan
 
 ## Host-only model checks
 
-`tools/test-lmh-thermal-pressure-model.py` is a small reference model for the proposed arithmetic and decision boundaries. It covers OPP floor/ceil/raw fallback, LUT boost boundary selection, requested-frequency equality, non-boost boundary equality, normal capacity loss, missing policy and over-maximum values. CI runs it as a host-only test.
+`tools/test-lmh-thermal-pressure-model.py` is a small reference model for the proposed arithmetic and decision boundaries. It covers OPP floor/ceil/raw fallback, LUT boost boundary selection, requested-frequency equality, non-boost boundary equality, normal capacity loss, missing policy and over-maximum values. All 16 host-only cases passed in CI run `48674280089`; both `source-check` and `budget-model` jobs completed successfully.
 
 Passing this model does **not** prove that the kernel C implementation compiles, that the actual DT selects the EPSs mapping, or that LMH telemetry is accurate on the phone.
 
