@@ -8,6 +8,30 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
 
+U32_MAX = (1 << 32) - 1
+
+
+def memlat_ratio(inst_count, mem_count):
+    value = inst_count
+    if mem_count:
+        value //= mem_count
+    return min(value, U32_MAX)
+
+
+def walt_rate_limited(previous, requested, policy_min, policy_max,
+                      elapsed_ns, up_delay_ns, down_delay_ns):
+    if previous == requested:
+        return False
+    previous_is_in_bounds = policy_min <= previous <= policy_max
+    if previous != 0 and not previous_is_in_bounds:
+        return False
+    if requested > previous and elapsed_ns < up_delay_ns:
+        return True
+    if requested < previous and elapsed_ns < down_delay_ns:
+        return True
+    return False
+
+
 class Tests(unittest.TestCase):
     def test_canonical_order(self):
         self.assertEqual(m.canonical(b"CONFIG_X=y\n# CONFIG_Y is not set\n"),
@@ -47,10 +71,48 @@ class Tests(unittest.TestCase):
     def test_memlat_counter_width_model(self):
         inst_count = (1 << 32) + 100
         mem_count = 10
-        old_ratio = (inst_count & 0xffffffff) // mem_count
-        new_ratio = min(inst_count // mem_count, 0xffffffff)
+        old_ratio = (inst_count & U32_MAX) // mem_count
+        new_ratio = memlat_ratio(inst_count, mem_count)
         self.assertEqual(old_ratio, 10)
         self.assertEqual(new_ratio, 429496739)
+
+    def test_memlat_ratio_boundaries_and_zero_denominator(self):
+        cases = (
+            (0, 0, 0),
+            (U32_MAX, 0, U32_MAX),
+            (U32_MAX + 1, 0, U32_MAX),
+            (U32_MAX + 1, 1, U32_MAX),
+            ((1 << 32) + 100, 10, 429496739),
+            (100, 10, 10),
+            (100, 1000, 0),
+        )
+        for inst_count, mem_count, expected in cases:
+            with self.subTest(inst_count=inst_count, mem_count=mem_count):
+                self.assertEqual(memlat_ratio(inst_count, mem_count), expected)
+
+    def test_walt_rate_limit_preserved_for_valid_previous_frequency(self):
+        self.assertTrue(walt_rate_limited(1200000, 1500000, 500000, 2000000,
+                                          1000, 5000, 5000))
+        self.assertTrue(walt_rate_limited(1500000, 1200000, 500000, 2000000,
+                                          1000, 5000, 5000))
+        self.assertFalse(walt_rate_limited(1200000, 1500000, 500000, 2000000,
+                                           6000, 5000, 5000))
+
+    def test_walt_bypasses_rate_limit_for_stale_out_of_bounds_value(self):
+        self.assertFalse(walt_rate_limited(2200000, 1500000, 500000, 2000000,
+                                           1000, 5000, 5000))
+        self.assertFalse(walt_rate_limited(300000, 1500000, 500000, 2000000,
+                                           1000, 5000, 5000))
+
+    def test_walt_policy_boundaries_and_initial_zero(self):
+        self.assertTrue(walt_rate_limited(500000, 800000, 500000, 2000000,
+                                          1000, 5000, 5000))
+        self.assertTrue(walt_rate_limited(2000000, 1500000, 500000, 2000000,
+                                          1000, 5000, 5000))
+        self.assertTrue(walt_rate_limited(0, 800000, 500000, 2000000,
+                                          1000, 5000, 5000))
+        self.assertFalse(walt_rate_limited(1200000, 1200000, 500000, 2000000,
+                                           1000, 5000, 5000))
 
     def test_bad_context(self):
         cases = (
