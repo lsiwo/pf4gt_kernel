@@ -141,6 +141,20 @@ class Tests(unittest.TestCase):
         self.assertEqual(result.count("if (!IS_ERR(opp))"), 2)
         self.assertEqual(result.count("if (!IS_ERR(opp_entry))"), 1)
 
+    def test_paired_comparator_matches_exact_four_file_candidate(self):
+        root = Path(__file__).resolve().parent
+        comparator = (root / "compare-269-recovery.py").read_text()
+        fixture = (root / "test-compare-269-recovery.py").read_text()
+        expected = (
+            "diff --git a/drivers/devfreq/governor_memlat.c b/drivers/devfreq/governor_memlat.c",
+            "diff --git a/drivers/thermal/qcom/msm_lmh_dcvs.c b/drivers/thermal/qcom/msm_lmh_dcvs.c",
+            "diff --git a/kernel/sched/cpufreq_schedutil.c b/kernel/sched/cpufreq_schedutil.c",
+            "diff --git a/kernel/sched/walt/cpufreq_walt.c b/kernel/sched/walt/cpufreq_walt.c",
+        )
+        for path in expected:
+            self.assertEqual(comparator.count('"' + path + '"'), 1)
+            self.assertEqual(fixture.count('b"' + path + r'\n"'), 1)
+
     def test_bad_context(self):
         cases = (
             (m.modify, m.SUGOV_OLD),
