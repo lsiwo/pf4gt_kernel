@@ -57,7 +57,20 @@ class Tests(unittest.TestCase):
         self.assertFalse(r["release_ready"])
         self.assertEqual(r["evidence"]["module_inventory"]["files"][0]["sha256"],"a"*64)
         self.assertEqual(r["evidence"]["loaded_modules"]["names"],["bar","foo"])
+        self.assertEqual(r["evidence"]["identity_warnings"],[])
         self.assertEqual(r["evidence_sha256"],m.collect(self.probe,self.ref)["evidence_sha256"])
+
+    def test_system_fingerprint_release_mismatch(self):
+        self.values[m.IDENTITY["rom_fingerprint"]] = "test/ingres/ingres:14/build/test:user/release-keys"
+        warnings = m.collect(self.probe,self.ref)["evidence"]["identity_warnings"]
+        self.assertEqual(len(warnings), 1)
+        self.assertEqual(warnings[0]["reason"], "system_release_mismatch")
+        self.assertEqual(warnings[0]["fingerprint_release"], "14")
+        self.assertEqual(warnings[0]["reported_android_release"], "17")
+
+    def test_non_numeric_android_release_is_not_guessed(self):
+        self.values[m.IDENTITY["android"]] = "Baklava"
+        self.assertEqual(m.collect(self.probe,self.ref)["evidence"]["identity_warnings"], [])
     def test_kernel_difference(self):
         self.values[m.IDENTITY["kernel_release"]]="5.10.272-other"
         self.assertFalse(m.collect(self.probe,self.ref)["evidence"]["reference_release_string_matches"])
