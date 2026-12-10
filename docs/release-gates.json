@@ -305,8 +305,8 @@
     },
     {
       "name": "Legacy 5.10 Qualcomm LMH thermal-pressure adapter design and model",
-      "status": "host_model_ci_pending_c_backport_blocked",
-      "scope": "Pinned 5.10 uses arch_set_thermal_pressure with capacity-loss units; pinned 6.6 arch_update_thermal_pressure accepts capped frequency in kHz and converts internally. Proposed 5.10 adapter preserves old API and IRQ/poll lifecycle, normalizes raw cap through OPP floor/ceil with successful-reference puts, uses existing LUT boost flags, and separates scheduler pressure from the poll-loop return value. Added 16-case host reference model and CI step. No C patch or Device Tree/register changes. C backport blocked pending exact active ingres DTB/DTBO, OPP/LUT and runtime telemetry."
+      "status": "host_model_ci_passed_c_backport_blocked",
+      "scope": "Pinned 5.10 uses arch_set_thermal_pressure with capacity-loss units; pinned 6.6 arch_update_thermal_pressure accepts capped frequency in kHz and converts internally. Proposed 5.10 adapter preserves old API and IRQ/poll lifecycle, normalizes raw cap through OPP floor/ceil with successful-reference puts, uses existing LUT boost flags, and separates scheduler pressure from the poll-loop return value. Added 16-case host reference model and CI step. No C patch or Device Tree/register changes. C backport blocked pending exact active ingres DTB/DTBO, OPP/LUT and runtime telemetry. Host-only 16-case reference model passed in CI run 48674280089; source-check and budget-model jobs both succeeded. This does not compile or exercise kernel C and does not unblock the C backport."
     }
   ]
 }
