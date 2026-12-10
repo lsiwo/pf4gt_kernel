@@ -48,6 +48,18 @@ The donor ARM64 Kconfig defaults to schedutil unless a build configuration overr
 
 No CPU voltage/OPP table, per-policy runtime limits, GPU frequency residence, thermal trip table, skin-temperature trace, battery power trace or controlled gaming run is available in the current evidence. No voltage, frequency table, thermal threshold, cooling state or firmware behavior has been changed.
 
+### Existing read-only runtime capture
+
+The repository already contains `tools/probe-glacier.py`; a duplicate collector is not needed. It selects exactly one authorized ADB transport, checks that ingres identity and transport remain stable, and records CPUFreq policy/governor/frequency nodes, KGSL GPU/devfreq state, thermal-zone type/temp/mode/trip points, cooling-device state, and hashes of allowlisted vendor/ODM thermal and power-hint configuration files. It does not write sysfs/tracefs or change device settings. Configuration contents are excluded unless the operator explicitly supplies `--include-configs`; hashes and node values are still local diagnostic data and should be reviewed before sharing.
+
+On the owner's computer, after connecting and authorizing only the Poco F4 GT, the read-only capture command is:
+
+```sh
+python3 tools/probe-glacier.py ingres-runtime.json
+```
+
+The optional parser self-check is `python3 tools/probe-glacier.py --self-test`. A successful local capture is not itself hardware validation: it does not measure calibrated surface temperature, battery energy, sustained FPS or input-to-display latency.
+
 ## Thermal and hardware-limit path — preserved, not bypassed
 
 Static inspection of the pinned donor shows several independent limit/protection paths:
@@ -77,7 +89,7 @@ Adjacent Qualcomm limit paths were checked for the same ownership issue. `qti_de
 - [x] Pass host-side patch transformation, boundary-model and exact four-file comparator source checks (latest code revision CI 48667937530).
 - [ ] Run the strict paired baseline/candidate FullLTO build for the four-file candidate; not launched pending resource authorization.
 - [ ] Compare same-run Image, configuration and Module.symvers; require unchanged exports.
-- [ ] Capture active CPUFreq governor, policy min/max/current frequencies, GPU devfreq state, thermal zones/trips and cooling-device state from ingres.
+- [ ] Owner runs the existing read-only `tools/probe-glacier.py` capture on the authorized ingres device and reviews the local JSON before sharing.
 - [ ] Verify exact vendor module/KMI compatibility against the owner's original boot and ROM.
 - [ ] Only then consider controlled device testing; retain all vendor thermal protections.
 
