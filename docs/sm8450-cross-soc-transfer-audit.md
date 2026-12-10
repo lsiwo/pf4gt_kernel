@@ -70,6 +70,12 @@ This profile is tied to a different kernel revision, configuration, compiler and
 | KGSL/DRM | 6.6 ingres config disables DRM_MSM and expects external KGSL | Preserve KGSL; no driver swap |
 | Memlat | 6.6 comparator lacks the 5.10 governor file | No direct transplant |
 
+## Device-tree evidence availability
+
+The inspected public `Ingres-lab/android_device_xiaomi_ingres` device tree at `2ce6e6f1beb81658a760afed790b6edb61fae94d` provides Android board configuration and small Wi-Fi firmware files, but no actual DTB/DTBO image. Its 6.6 kernel source tree exposes generic SM8450 DTS files (HDK/QRD and `sm8450.dtsi`), not an ingres board DTS; the vendor DTS path is external to that repository. The 5.10 donor also lacks the phone-specific board DTS. A saved property snapshot reports boot-selected DTB/DTBO indices, but indices do not identify the register bindings or substitute for the selected blobs.
+
+Therefore neither the public 6.6 source nor the current source inventory proves which CPUFreq compatible, LMH register resource, OPP rows or boost flags the owner's currently installed firmware selects. Do not infer the active mapping from the platform name or from a sibling board's DTS.
+
 ## Evidence still required
 
 - Matching ingres DTB/DTBO and the actual active CPUFreq compatible/register resources.
