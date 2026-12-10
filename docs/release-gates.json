@@ -287,6 +287,11 @@
       "name": "Re:Kernel WALT and Memlat limit/counter corrections",
       "status": "source_ci_passed_build_pending",
       "scope": "Isolated branch research/269-walt-memlat-fixes adds schedutil pending-limit correction, WALT out-of-policy rate-limit bypass and 64-bit Memlat ratio correction. Exact source contexts checked against donor ee206; transformation tests and source checks passed CI 48664749302/48664756804. Additional host decision-model boundary tests cover preservation of normal schedutil busy-downscale behavior, WALT in-range/out-of-range and initial-zero cases, and Memlat overflow/zero-denominator/saturation. These are host tests, not kernel C execution. Three-file FullLTO build, paired export comparison and hardware behavior remain unvalidated."
+    },
+    {
+      "name": "Re:Kernel Qualcomm LMH OPP reference lifecycle cleanup",
+      "status": "implemented_pending_ci",
+      "scope": "Pinned msm_lmh_dcvs.c contains successful dev_pm_opp_find_freq_floor/ceil calls with no matching dev_pm_opp_put in limits_dcvs_get_freq_limits and limits_mitigation_notify. OPP core source explicitly requires callers to put returned OPP refs. Research candidate adds guarded puts without changing frequency selection or thermal limits. Four-file FullLTO and paired export comparison not yet run."
     }
   ]
 }
