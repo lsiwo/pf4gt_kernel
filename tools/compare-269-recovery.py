@@ -63,6 +63,7 @@ def compare(baseline, candidate):
     files = [line for line in patch.splitlines() if line.startswith("diff --git ")]
     expected_files = [
         "diff --git a/drivers/devfreq/governor_memlat.c b/drivers/devfreq/governor_memlat.c",
+        "diff --git a/drivers/thermal/qcom/msm_lmh_dcvs.c b/drivers/thermal/qcom/msm_lmh_dcvs.c",
         "diff --git a/kernel/sched/cpufreq_schedutil.c b/kernel/sched/cpufreq_schedutil.c",
         "diff --git a/kernel/sched/walt/cpufreq_walt.c b/kernel/sched/walt/cpufreq_walt.c",
     ]
