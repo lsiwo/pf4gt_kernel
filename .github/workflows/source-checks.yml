@@ -94,6 +94,9 @@ jobs:
       - name: Test read-only CPUFreq and thermal baseline collector
         run: python3 tools/test-collect-device-baseline.py
 
+      - name: Validate Android baseline shell syntax
+        run: sh -n tools/device-baseline.sh
+
       - name: Test ReABI paired export comparison
         run: python3 tools/test-compare-symvers.py
 
