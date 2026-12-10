@@ -265,8 +265,8 @@
     },
     {
       "name": "Re:Kernel strict 5.10.269 recovery lane",
-      "status": "implemented_pending_ci",
-      "scope": "Exact source commit, full Clang version and all 6250 canonical config keys required; single schedutil implementation edit; no release approval. Initial CI 47918258153 correctly stopped on Clang build 15682573 instead of 15071444. Official AOSP commit 9b144befdfd93b90e02c663504fb9f4b95f9faf8 pinned for retry; no build approval. Exact compiler and resolved config passed both jobs in 47920098714; FullLTO link stopped by runner shutdown."
+      "status": "ci_passed",
+      "scope": "Exact source ee20622327b849e6c915746daf54d88617331e50 and pinned Clang r596125; baseline and one-file schedutil candidate both compiled FullLTO, paired same-run Image/config/Module.symvers comparison succeeded in CI 47924290482. This validates only that historical schedutil-only candidate; no device boot, vendor KMI or release approval."
     },
     {
       "name": "Re:Kernel original 5.10.269 local config extraction",
@@ -282,6 +282,11 @@
       "name": "Re:Kernel recovery comparator regression coverage",
       "status": "implemented_pending_ci",
       "scope": "Ten synthetic comparison tests added to source checks; pending execution. No new FullLTO run, ROM or release approval."
+    },
+    {
+      "name": "Re:Kernel WALT and Memlat limit/counter corrections",
+      "status": "implemented_pending_ci",
+      "scope": "Isolated branch research/269-walt-memlat-fixes adds WALT out-of-policy rate-limit bypass and 64-bit Memlat ratio correction alongside the existing schedutil fix. Exact source contexts checked against donor ee206; synthetic transformation and counter-width model checks passed in-session. Three-file FullLTO build, paired exports and hardware behavior not yet validated."
     }
   ]
 }
