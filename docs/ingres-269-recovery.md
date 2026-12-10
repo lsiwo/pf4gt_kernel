@@ -16,7 +16,7 @@ The four-file research lane must not be flashed. Before changing any CPU/GPU pol
 python3 tools/probe-glacier.py ingres-runtime.json
 ```
 
-The probe records CPUFreq policy/governor and frequency nodes, KGSL GPU/devfreq state, thermal-zone temperatures/trips, cooling-device states and hashes of allowlisted thermal/power-hint configs. It does not tune the phone. Review the JSON locally before sharing; do not use `--include-configs` unless the actual config text is specifically needed. This capture still does not replace calibrated surface-temperature, energy, FPS or latency trials.
+The probe records `ro.board.platform` and `ro.soc.model` when exposed by the ROM, plus CPUFreq policy/governor and frequency nodes, KGSL GPU/devfreq state, thermal-zone temperatures/trips, cooling-device states and hashes of allowlisted thermal/power-hint configs. Missing SoC properties remain unknown; compare observed values with the ingres/SM8450 target rather than inferring them from the codename. It does not tune the phone. Review the JSON locally before sharing; do not use `--include-configs` unless the actual config text is specifically needed. This capture still does not replace calibrated surface-temperature, energy, FPS or latency trials.
 
 All ten R1 gates remain blocked. 
 
