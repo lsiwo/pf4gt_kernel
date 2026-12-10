@@ -34,6 +34,13 @@ class Tests(unittest.TestCase):
         self.assertTrue(r["all_observed_copied"])
         self.assertEqual((self.root/self.path.lstrip("/")).read_bytes(),self.raw)
         self.assertFalse(r["release_ready"])
+    def test_nested_module_path(self):
+        self.path = "/vendor/lib/modules/subdir/foo.ko"
+        self.seal()
+        r = self.run_mirror()
+        self.assertTrue(r["all_observed_copied"])
+        self.assertEqual((self.root/self.path.lstrip("/")).read_bytes(), self.raw)
+
     def test_wrong_rom(self):
         with self.assertRaises(ValueError):
             self.run_mirror(identity=lambda:{"device":"other"})
