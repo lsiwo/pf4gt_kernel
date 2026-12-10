@@ -36,3 +36,8 @@ A pinned Neo common device BoardConfig has a conditional 6.12 Kleaf path, separa
 
 ## R1 owner clarification
 The supplied 5.10.256 archive is the functional reference; 5.10.272 is a provisional candidate, not identical corresponding source. Preserve existing Android 17 ROM. See [ROM compatibility contract](ingres-rom-compatibility.md). The modern port work continues independently and cannot substitute for the owner's first-release compatibility requirement.
+
+
+## Cross-generation transfer findings
+
+The pinned 6.6.144 A comparator has been inspected for schedutil, WALT, LMH, Adreno TZ, KGSL/DRM and memory paths. See [SM8450 cross-generation transfer audit](sm8450-cross-soc-transfer-audit.md). The 6.6 code corroborates the narrow schedutil correction and retains the WALT stale-request and LMH OPP-reference issues; its newer OPP-normalized, boost-aware thermal-pressure path is only a candidate pending the actual ingres DTB/DTBO and OPP table. Its ingres config leaves DRM_MSM disabled and expects external KGSL, so no graphics-driver swap is approved.
