@@ -61,7 +61,12 @@ def compare(baseline, candidate):
     require(read(baseline,"source.patch",1_000_000) == b"", "baseline not clean")
     patch = read(candidate,"source.patch",1_000_000).decode()
     files = [line for line in patch.splitlines() if line.startswith("diff --git ")]
-    require(files == ["diff --git a/kernel/sched/cpufreq_schedutil.c b/kernel/sched/cpufreq_schedutil.c"], "unexpected candidate changed file")
+    expected_files = [
+        "diff --git a/drivers/devfreq/governor_memlat.c b/drivers/devfreq/governor_memlat.c",
+        "diff --git a/kernel/sched/cpufreq_schedutil.c b/kernel/sched/cpufreq_schedutil.c",
+        "diff --git a/kernel/sched/walt/cpufreq_walt.c b/kernel/sched/walt/cpufreq_walt.c",
+    ]
+    require(files == expected_files, "unexpected candidate changed files")
     require(a["hashes"]["Image"] != b["hashes"]["Image"], "candidate Image identical to baseline")
     table = exports.compare(read(baseline,"Module.symvers",32_000_000),read(candidate,"Module.symvers",32_000_000))
     exact = table["baseline_exports_preserved"] and not table["added"]
