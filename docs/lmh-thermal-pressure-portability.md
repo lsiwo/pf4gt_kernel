@@ -48,6 +48,12 @@ The candidate must preserve the existing 5.10 IRQ and polling lifecycle and chan
 
 Passing this model does **not** prove that the kernel C implementation compiles, that the actual DT selects the EPSs mapping, or that LMH telemetry is accurate on the phone.
 
+## Current installed-baseline evidence
+
+A saved read-only probe dated 2026-12-09 records the currently running kernel as `5.10.256-gki-BEPADAAN-kingD2N`. The recovery donor is a different source revision, 5.10.269. The ROM probe sees the vendor and vendor_dlkm module roots and lists loaded module names including `qcom_cpufreq_hw` and `msm_lmh_dcvs`, but its module-file inventory is empty: no module binaries, hashes, symbol CRCs or complete KMI comparison are available. Therefore the 5.10.269 source candidate is not yet demonstrated compatible with the current 5.10.256 kernel/vendor module set.
+
+The saved property snapshot reports `ro.boot.dtb_idx=2` and `ro.boot.dtbo_idx=3`, but it does not contain the selected DTB/DTBO binaries or their decoded nodes. Indices alone cannot establish the active CPUFreq compatible, register map or OPP data. The available project/library search did not surface the corresponding DTB/DTBO images or vendor module files.
+
 ## Required gates before writing or enabling the C patch
 
 - Exact active ingres DTB/DTBO and active CPUFreq compatible, register resource and interrupt mapping.
