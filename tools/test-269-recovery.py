@@ -126,11 +126,27 @@ class Tests(unittest.TestCase):
         self.assertFalse(walt_rate_limited(1200000, 1200000, 500000, 2000000,
                                            1000, 5000, 5000))
 
+    def test_lmh_opp_reference_patch(self):
+        source = "\n".join((
+            m.LMH_DECL_OLD,
+            m.LMH_GET_OLD,
+            m.LMH_NOTIFY_OLD,
+        ))
+        result = m.modify_lmh(source)
+        self.assertIn(m.LMH_DECL_NEW, result)
+        self.assertIn(m.LMH_GET_NEW, result)
+        self.assertIn(m.LMH_NOTIFY_NEW, result)
+        self.assertEqual(result.count("dev_pm_opp_put(opp);"), 2)
+        self.assertEqual(result.count("dev_pm_opp_put(opp_entry);"), 1)
+        self.assertEqual(result.count("if (!IS_ERR(opp))"), 2)
+        self.assertEqual(result.count("if (!IS_ERR(opp_entry))"), 1)
+
     def test_bad_context(self):
         cases = (
             (m.modify, m.SUGOV_OLD),
             (m.modify_walt, m.WALT_OLD),
             (m.modify_memlat, m.MEMLAT_DECL_OLD),
+            (m.modify_lmh, m.LMH_DECL_OLD),
         )
         for fn, old in cases:
             with self.assertRaises(ValueError):
