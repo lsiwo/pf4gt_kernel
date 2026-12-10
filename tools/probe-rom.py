@@ -28,7 +28,7 @@ LOADED_NAME = re.compile(r"[A-Za-z0-9_]+")
 SHA256 = re.compile(r"[a-f0-9]{64}")
 
 # Fixed read-only commands; never interpolate remote output into commands.
-MODULE_COMMAND = """
+MODULE_COMMAND = r"""
 for d in /vendor/lib/modules /vendor_dlkm/lib/modules /odm/lib/modules /odm_dlkm/lib/modules /system_dlkm/lib/modules; do
     if [ ! -d "$d" ] || [ ! -r "$d" ] || [ ! -x "$d" ]; then
         printf 'ROOT\t%s\tunavailable\n' "$d"
