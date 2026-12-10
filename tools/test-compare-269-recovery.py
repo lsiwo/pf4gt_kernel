@@ -16,7 +16,11 @@ spec.loader.exec_module(m)
 
 CONFIG = b"CONFIG_ARM64=y\nCONFIG_LTO_CLANG_FULL=y\n"
 EXPORTS = b"0x01234567\tmodule_layout\tvmlinux\tEXPORT_SYMBOL\t\n0x12345678\tfoo\tvmlinux\tEXPORT_SYMBOL_GPL\t\n"
-PATCH = b"diff --git a/kernel/sched/cpufreq_schedutil.c b/kernel/sched/cpufreq_schedutil.c\n"
+PATCH = (
+    b"diff --git a/drivers/devfreq/governor_memlat.c b/drivers/devfreq/governor_memlat.c\n"
+    b"diff --git a/kernel/sched/cpufreq_schedutil.c b/kernel/sched/cpufreq_schedutil.c\n"
+    b"diff --git a/kernel/sched/walt/cpufreq_walt.c b/kernel/sched/walt/cpufreq_walt.c\n"
+)
 
 
 class Tests(unittest.TestCase):
