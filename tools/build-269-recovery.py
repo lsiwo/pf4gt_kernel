@@ -33,6 +33,51 @@ MEMLAT_DECL_NEW = "\tunsigned int ratio;\n\tunsigned long inst_per_access;"
 
 MEMLAT_RATIO_OLD = "\t\tratio = hw->core_stats[i].inst_count;\n\n\t\tif (hw->core_stats[i].mem_count)\n\t\t\tratio /= hw->core_stats[i].mem_count;"
 MEMLAT_RATIO_NEW = "\t\t/* Divide at counter width before narrowing for the trace ABI. */\n\t\tinst_per_access = hw->core_stats[i].inst_count;\n\t\tif (hw->core_stats[i].mem_count)\n\t\t\tinst_per_access /= hw->core_stats[i].mem_count;\n\t\tratio = min_t(unsigned long, inst_per_access, UINT_MAX);"
+LMH_DECL_OLD = "\tstruct device *cpu_dev = NULL;\n\tuint32_t cpu, idx = 0;"
+LMH_DECL_NEW = "\tstruct device *cpu_dev = NULL;\n\tstruct dev_pm_opp *opp;\n\tuint32_t cpu, idx = 0;"
+LMH_GET_OLD = "\t\tdev_pm_opp_find_freq_floor(cpu_dev, &freq_ceil);\n\t\tdev_pm_opp_find_freq_ceil(cpu_dev, &freq_floor);"
+LMH_GET_NEW = """\t\topp = dev_pm_opp_find_freq_floor(cpu_dev, &freq_ceil);
+\t\tif (!IS_ERR(opp))
+\t\t\tdev_pm_opp_put(opp);
+\t\topp = dev_pm_opp_find_freq_ceil(cpu_dev, &freq_floor);
+\t\tif (!IS_ERR(opp))
+\t\t\tdev_pm_opp_put(opp);"""
+LMH_NOTIFY_OLD = """\t\tfreq_val = FREQ_KHZ_TO_HZ(max_limit);
+\t\topp_entry = dev_pm_opp_find_freq_floor(cpu_dev, &freq_val);
+\t\t/*
+\t\t * Hardware mitigation frequency can be lower than the lowest
+\t\t * possible CPU frequency. In that case freq floor call will
+\t\t * fail with -ERANGE and we need to match to the lowest
+\t\t * frequency using freq_ceil.
+\t\t */
+\t\tif (IS_ERR(opp_entry) && PTR_ERR(opp_entry) == -ERANGE) {
+\t\t\topp_entry = dev_pm_opp_find_freq_ceil(cpu_dev,
+\t\t\t\t\t\t\t\t&freq_val);
+\t\t\tif (IS_ERR(opp_entry))
+\t\t\t\tdev_err(cpu_dev,
+\t\t\t\t\t"frequency:%lu. opp error:%ld\\n",
+\t\t\t\t\tfreq_val, PTR_ERR(opp_entry));
+\t\t}
+\t\tif (FREQ_HZ_TO_KHZ(freq_val) == hw->max_freq[idx]) {"""
+LMH_NOTIFY_NEW = """\t\tfreq_val = FREQ_KHZ_TO_HZ(max_limit);
+\t\topp_entry = dev_pm_opp_find_freq_floor(cpu_dev, &freq_val);
+\t\t/*
+\t\t * Hardware mitigation frequency can be lower than the lowest
+\t\t * possible CPU frequency. In that case freq floor call will
+\t\t * fail with -ERANGE and we need to match to the lowest
+\t\t * frequency using freq_ceil.
+\t\t */
+\t\tif (IS_ERR(opp_entry) && PTR_ERR(opp_entry) == -ERANGE) {
+\t\t\topp_entry = dev_pm_opp_find_freq_ceil(cpu_dev,
+\t\t\t\t\t\t\t\t&freq_val);
+\t\t\tif (IS_ERR(opp_entry))
+\t\t\t\tdev_err(cpu_dev,
+\t\t\t\t\t"frequency:%lu. opp error:%ld\\n",
+\t\t\t\t\tfreq_val, PTR_ERR(opp_entry));
+\t\t}
+\t\tif (!IS_ERR(opp_entry))
+\t\t\tdev_pm_opp_put(opp_entry);
+\t\tif (FREQ_HZ_TO_KHZ(freq_val) == hw->max_freq[idx]) {"""
 
 
 def canonical(raw):
@@ -67,6 +112,15 @@ def modify_memlat(source):
                           "memlat declaration")
     return replace_once(source, MEMLAT_RATIO_OLD, MEMLAT_RATIO_NEW,
                         "memlat counter ratio")
+
+
+def modify_lmh(source):
+    source = replace_once(source, LMH_DECL_OLD, LMH_DECL_NEW,
+                          "LMH OPP declaration")
+    source = replace_once(source, LMH_GET_OLD, LMH_GET_NEW,
+                          "LMH OPP range references")
+    return replace_once(source, LMH_NOTIFY_OLD, LMH_NOTIFY_NEW,
+                        "LMH mitigation OPP reference")
 
 
 def run(*args, cwd=None, env=None):
@@ -118,11 +172,14 @@ def main():
         sugov = src/"kernel/sched/cpufreq_schedutil.c"
         walt = src/"kernel/sched/walt/cpufreq_walt.c"
         memlat = src/"drivers/devfreq/governor_memlat.c"
+        lmh = src/"drivers/thermal/qcom/msm_lmh_dcvs.c"
         sugov.write_text(modify(sugov.read_text()))
         walt.write_text(modify_walt(walt.read_text()))
         memlat.write_text(modify_memlat(memlat.read_text()))
+        lmh.write_text(modify_lmh(lmh.read_text()))
         expected = "\n".join((
             "drivers/devfreq/governor_memlat.c",
+            "drivers/thermal/qcom/msm_lmh_dcvs.c",
             "kernel/sched/cpufreq_schedutil.c",
             "kernel/sched/walt/cpufreq_walt.c",
         ))
