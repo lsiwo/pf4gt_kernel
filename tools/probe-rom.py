@@ -5,7 +5,7 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 
@@ -35,14 +35,18 @@ for d in /vendor/lib/modules /vendor_dlkm/lib/modules /odm/lib/modules /odm_dlkm
         continue
     fi
     printf 'ROOT\t%s\tvisible\n' "$d"
-    for f in "$d"/*.ko "$d"/*.ko.xz "$d"/*.ko.zst "$d"/*.ko.gz; do
-        [ -f "$f" ] || continue
-        if [ -r "$f" ] && hash="$(sha256sum "$f" 2>/dev/null)"; then
-            printf 'FILE\t%s\t%s\n' "$f" "$(printf '%s' "$hash" | cut -c 1-64)"
-        else
-            printf 'FILE\t%s\tunavailable\n' "$f"
-        fi
-    done
+    if ! find "$d" -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.zst' -o -name '*.ko.gz' \) \
+        -exec sh -c '
+            for f do
+                if [ -r "$f" ] && hash="$(sha256sum "$f" 2>/dev/null)"; then
+                    printf "FILE\t%s\t%s\n" "$f" "$(printf "%s" "$hash" | cut -c 1-64)"
+                else
+                    printf "FILE\t%s\tunavailable\n" "$f"
+                fi
+            done
+        ' sh {} +; then
+        exit 1
+    fi
 done
 """
 LOADED_COMMAND = "if [ -r /proc/modules ]; then awk '{print $1}' /proc/modules; else exit 1; fi"
@@ -142,6 +146,19 @@ def identity_warnings(observed):
     return []
 
 
+def module_root(path):
+    """Return the visible module root for a normalized absolute module path."""
+    if not isinstance(path, str) or not path.startswith("/"):
+        return None
+    parsed = PurePosixPath(path)
+    if str(parsed) != path or any(part in (".", "..") for part in parsed.parts):
+        return None
+    for root in ROOTS:
+        if path.startswith(root + "/") and len(path) > len(root) + 1:
+            return root
+    return None
+
+
 def module_rows(raw):
     if raw is None:
         return {"status": "unavailable", "roots": {}, "files": []}
@@ -155,8 +172,9 @@ def module_rows(raw):
                     "unexpected module root")
             roots[path] = value
         elif tag == "FILE":
-            parent, _, filename = path.rpartition("/")
-            require(parent in ROOTS and roots.get(parent) == "visible"
+            root = module_root(path)
+            filename = PurePosixPath(path).name if isinstance(path, str) else ""
+            require(root is not None and roots.get(root) == "visible"
                     and MODULE_NAME.fullmatch(filename) and path not in files,
                     "invalid or duplicate module path")
             require(value == "unavailable" or SHA256.fullmatch(value), "invalid module digest")
