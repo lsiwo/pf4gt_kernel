@@ -90,10 +90,15 @@ class Tests(unittest.TestCase):
     def test_unavailable_hash(self):
         rows=root_rows()+["FILE\t/vendor/lib/modules/foo.ko\tunavailable"]
         self.assertIsNone(m.module_rows("\n".join(rows))["files"][0]["sha256"])
+    def test_nested_module_path(self):
+        path = "/vendor/lib/modules/subdir/foo.ko"
+        rows = root_rows()+["FILE\t"+path+"\t"+"a"*64]
+        self.assertEqual(m.module_rows("\n".join(rows))["files"][0]["path"], path)
+
     def test_bad_path_digest_duplicate(self):
         for extra in ("FILE\t/data/foo.ko\t"+"a"*64,
                       "FILE\t/vendor/lib/modules/foo.ko\tbad",
-                      "FILE\t/vendor/lib/modules/sub/foo.ko\t"+"a"*64):
+                      "FILE\t/vendor/lib/modules/../foo.ko\t"+"a"*64):
             with self.assertRaises(ValueError): m.module_rows("\n".join(root_rows()+[extra]))
         row="FILE\t/vendor/lib/modules/foo.ko\t"+"a"*64
         with self.assertRaises(ValueError): m.module_rows("\n".join(root_rows()+[row,row]))
