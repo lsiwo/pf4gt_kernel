@@ -120,7 +120,7 @@ def fingerprint_release(value):
     """Extract the Android release segment from a standard build fingerprint."""
     if not isinstance(value, str):
         return None
-    match = re.search(r":([0-9]+(?:\\.[0-9]+)?)/", value)
+    match = re.search(r":([0-9]+(?:\.[0-9]+)?)/", value)
     return match.group(1) if match else None
 
 
