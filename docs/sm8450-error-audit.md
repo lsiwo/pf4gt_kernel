@@ -100,3 +100,8 @@ This branch is research-only. It does not produce a flashable release, approve i
 The three-file recovery transformation, WALT policy and GPU/Memlat decision checks, and paired-comparator regression tests completed successfully in CI runs 48664749302 and 48664756804.
 
 The four-file candidate adds guarded OPP reference releases in the Qualcomm LMH limits path. Its LMH transformation passed budget-model CI 48667510585. The exact four-file candidate/comparator fixture passed both jobs in CI 48667758120. A further builder/comparator/fixture consistency test passed both `source-check` and `budget-model` in CI 48667937530. A queued workflow on an earlier revision (48668147851) failed because its synthetic fixture still described the three-file diff; the corrected four-file fixture and follow-up checks passed. This does not include a FullLTO baseline/candidate build for the four-file branch. Actual paired Image/Module.symvers comparison, vendor KMI and physical-device validation remain open.
+
+
+### ReProbe SoC identity coverage
+
+The read-only identity inventory now also records `ro.board.platform` and `ro.soc.model` when exposed by the ROM. They remain optional: absent properties are reported as unknown rather than inferred or treated as proof of the SM8450 board. Regression tests cover both observed values and an unavailable SoC model. Both jobs passed on the updated revision in CI run 48669881222; the ReGlacier parser self-check was also integrated and passed in CI run 48669572871. This validates host-side evidence collection logic only; no physical phone identity has yet been captured.
