@@ -33,6 +33,12 @@ The research candidate now divides at `unsigned long` width and saturates the re
 ## Deferred experiments and incompatible patches
 
 - The Adreno TZ busy-time path requests the highest performance level after its vendor busy-time threshold. A configurable burst-step cap exists as an experimental patch, but it changes performance policy and may worsen frame deadlines or energy per frame. It is deliberately excluded until trace-based gaming measurements exist.
+
+### Adreno TZ burst remains subject to KGSL thermal limits
+
+In the pinned `governor_msm_adreno_tz.c`, the extended-busy path requests a jump to power level 0 when accumulated GPU busy time exceeds the vendor `CEILING` (50,000 microseconds). This is a governor request, not a direct clock write. `kgsl_devfreq_target()` maps the requested frequency to a KGSL power level and calls `kgsl_pwrctrl_pwrlevel_change()`; that path calls `kgsl_pwrctrl_adjust_pwrlevel()` and `_adjust_pwrlevel()`, which clamp the result against the active thermal power-level bounds and configured min/max limits before programming the GPU clock.
+
+Therefore the burst request does not, in the inspected path, bypass KGSL's thermal power-level clamp. No change to the burst threshold or a step cap is justified without matched GPU busy/frequency, thermal and frame-time traces. The actual ingres GPU OPP table and thermal binding still require the matching device tree and runtime evidence.
 - The historical schedutil I/O-boost-cap patch has at least one hunk whose old context does not match the pinned 5.10.269 source. It must not be applied blindly.
 - The four historical patches were originally based on a different 5.10 source revision. A line-context match is not equivalent to a full patch-application test, compile or runtime validation.
 
