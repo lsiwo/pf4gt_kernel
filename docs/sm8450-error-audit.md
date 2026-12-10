@@ -1,0 +1,56 @@
+# SM8450 control-path error audit — 2026-12-11
+
+## Scope and provenance
+
+This audit is against the exact 5.10.269 donor source pinned by `sources/ingres-boot-recovery.lock.json`:
+
+- `Ingres-Centre/android_kernel_xiaomi_sm8450@ee20622327b849e6c915746daf54d88617331e50`
+- The paired build uses the pinned AOSP Clang r596125 toolchain and the canonical 6,250-setting configuration check.
+- This is not proof that the donor source is identical to the owner's running 5.10.256 kernel. The original kernel identifies as `5.10.256-gki-BEPADAAN-kingD2N`; its dirty local source changes and vendor KMI remain unknown.
+
+The available read-only device snapshot identifies ingres / SM8450 and reports the Qualcomm CPUFreq, WALT scheduler, Memlat, KGSL and TSENS-related modules as loaded. It does not capture the active CPUFreq governor, GPU driver state, thermal-zone sensors/trips or a complete vendor-module inventory. Therefore this audit does not attribute the phone's observed heating to any one governor or driver.
+
+## Confirmed source-level defects and corrections
+
+### CPUFreq schedutil — policy-limit update can be suppressed
+
+In `sugov_should_update_freq()`, a policy-limit change sets `need_freq_update` and forces a recalculation. `get_next_freq()` resolves the requested frequency against the current policy limits. In the single-CPU path, however, the busy-CPU heuristic can replace that newly resolved value with the previous `sg_policy->next_freq`. `sugov_update_next_freq()` then clears `need_freq_update` and can conclude that no update is needed because the stale value was restored. This can retain a request that is no longer inside the policy's new min/max bounds.
+
+The existing 5.10.269 recovery candidate adds `!sg_policy->need_freq_update` to the busy-CPU downscale guard. The same-run baseline/candidate FullLTO build completed in CI run 47924290482 for that one-file candidate. This is compile evidence only; no device runtime or thermal result is claimed.
+
+### WALT — directional rate limit can retain an out-of-range previous request
+
+The WALT limits path marks the policy for recalculation and resolves a new frequency against the current cpufreq bounds. `waltgov_update_next_freq()` then applies up/down rate limiting relative to the previous `wg_policy->next_freq` without first checking whether that previous value is still within the current policy min/max. After a limit reduction, the old value can therefore delay the correction.
+
+The research candidate changes this so directional rate limiting remains in force during ordinary load changes, but is bypassed when the previous stored request is outside the current policy bounds. The hunk's old context matches the pinned 5.10.269 source. It has not yet been compiled or run on hardware.
+
+### Memlat — 64-bit counter is narrowed before division
+
+`struct dev_stats` stores `inst_count` and `mem_count` as `unsigned long`. The existing code assigns `inst_count` to an `unsigned int ratio` before dividing by `mem_count`. On ARM64, a counter above `UINT_MAX` is truncated before the division, which can materially distort the instructions-per-access ratio used by the memory-latency vote logic.
+
+The research candidate now divides at `unsigned long` width and saturates the resulting ratio to `UINT_MAX` only when narrowing for the existing trace/threshold ABI. The source hunk matches the pinned 5.10.269 tree. This is a correctness/robustness correction; it is not evidence of a measured FPS or temperature gain. It has not yet been compiled or run on hardware.
+
+## Deferred experiments and incompatible patches
+
+- The Adreno TZ busy-time path requests the highest performance level after its vendor busy-time threshold. A configurable burst-step cap exists as an experimental patch, but it changes performance policy and may worsen frame deadlines or energy per frame. It is deliberately excluded until trace-based gaming measurements exist.
+- The historical schedutil I/O-boost-cap patch has at least one hunk whose old context does not match the pinned 5.10.269 source. It must not be applied blindly.
+- The four historical patches were originally based on a different 5.10 source revision. A line-context match is not equivalent to a full patch-application test, compile or runtime validation.
+
+## Configuration facts versus runtime facts
+
+The donor ARM64 Kconfig defaults to schedutil unless a build configuration overrides it. The waipio vendor fragment includes WALT, Memlat, KGSL and Adreno TZ as modules. The device snapshot shows WALT and Memlat-related modules loaded, but does not identify which governor is currently active. Vendor userspace may switch governors after boot; the active value must be read from the running device before attributing behavior.
+
+No CPU voltage/OPP table, per-policy runtime limits, GPU frequency residence, thermal trip table, skin-temperature trace, battery power trace or controlled gaming run is available in the current evidence. No voltage, frequency table, thermal threshold, cooling state or firmware behavior has been changed.
+
+## Current status and next gates
+
+- [x] Static source analysis of schedutil, WALT, Memlat and Adreno control paths.
+- [x] Preserve the existing one-file schedutil candidate and its recorded CI result.
+- [x] Prepare an isolated three-file research candidate for schedutil + WALT + Memlat.
+- [ ] Run the strict paired baseline/candidate FullLTO build for the three-file candidate.
+- [ ] Compare same-run Image, configuration and Module.symvers; require unchanged exports.
+- [ ] Capture active CPUFreq governor, policy min/max/current frequencies, GPU devfreq state, thermal zones/trips and cooling-device state from ingres.
+- [ ] Verify exact vendor module/KMI compatibility against the owner's original boot and ROM.
+- [ ] Only then consider controlled device testing; retain all vendor thermal protections.
+
+This branch is research-only. It does not produce a flashable release, approve installation, or establish that the 40 °C / three-hour gaming target has been met.
