@@ -16,7 +16,8 @@ class Tests(unittest.TestCase):
     def setUp(self):
         self.ref={"schema":1,"device":"ingres","archive":{"release":"5.10.256-reference"}}
         self.values={m.IDENTITY[k]:v for k,v in {
-            "device":"ingres","vendor_device":"ingres","abi":"arm64-v8a",
+            "device":"ingres","vendor_device":"ingres","board_platform":"taro",
+            "soc_model":"SM8450","abi":"arm64-v8a",
             "android":"17","sdk":"37","rom_fingerprint":"test/ingres/ingres:17/build/test:user/release-keys",
             "vendor_fingerprint":"vendor/ingres:14/build/test:user/release-keys",
             "kernel_release":"5.10.256-reference"}.items()}
@@ -58,6 +59,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(r["evidence"]["module_inventory"]["files"][0]["sha256"],"a"*64)
         self.assertEqual(r["evidence"]["loaded_modules"]["names"],["bar","foo"])
         self.assertEqual(r["evidence_sha256"],m.collect(self.probe,self.ref)["evidence_sha256"])
+    def test_soc_identity_captured(self):
+        identity=m.collect(self.probe,self.ref)["evidence"]["identity"]
+        self.assertEqual(identity["board_platform"],"taro")
+        self.assertEqual(identity["soc_model"],"SM8450")
+
+    def test_soc_identity_optional(self):
+        del self.values[m.IDENTITY["soc_model"]]
+        identity=m.collect(self.probe,self.ref)["evidence"]["identity"]
+        self.assertIsNone(identity["soc_model"])
+
     def test_kernel_difference(self):
         self.values[m.IDENTITY["kernel_release"]]="5.10.272-other"
         self.assertFalse(m.collect(self.probe,self.ref)["evidence"]["reference_release_string_matches"])
