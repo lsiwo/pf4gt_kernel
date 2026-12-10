@@ -116,6 +116,32 @@ def identity(probe):
     require(result["android"] and result["sdk"], "Android version not observed")
     return result
 
+def fingerprint_release(value):
+    """Extract the Android release segment from a standard build fingerprint."""
+    if not isinstance(value, str):
+        return None
+    match = re.search(r":([0-9]+(?:\\.[0-9]+)?)/", value)
+    return match.group(1) if match else None
+
+
+def identity_warnings(observed):
+    """Report, but never silently rewrite or reject, a system fingerprint mismatch."""
+    fingerprint = fingerprint_release(observed.get("rom_fingerprint"))
+    release = observed.get("android")
+    if not fingerprint or not release:
+        return []
+    fingerprint_major = fingerprint.split(".", 1)[0]
+    release_major = release.split(".", 1)[0]
+    if fingerprint_major.isdigit() and release_major.isdigit() and fingerprint_major != release_major:
+        return [{
+            "field": "rom_fingerprint",
+            "reason": "system_release_mismatch",
+            "fingerprint_release": fingerprint,
+            "reported_android_release": release,
+        }]
+    return []
+
+
 def module_rows(raw):
     if raw is None:
         return {"status": "unavailable", "roots": {}, "files": []}
@@ -158,7 +184,8 @@ def collect(probe=adb, ref=None):
     loaded = loaded_rows(probe(LOADED_COMMAND))
     require(before == identity(probe), "ROM identity changed during observation")
     reference = ref["archive"]["release"]
-    payload = {"identity": before, "module_inventory": inventory, "loaded_modules": loaded,
+    payload = {"identity": before, "identity_warnings": identity_warnings(before),
+               "module_inventory": inventory, "loaded_modules": loaded,
                "reference_release": reference,
                "reference_release_string_matches": before["kernel_release"] == reference,
                "reference_binary_matches": None}
