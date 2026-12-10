@@ -53,12 +53,21 @@ Static inspection of the pinned donor shows several independent limit/protection
 
 No safe basis was found to weaken or remove any of these mechanisms. The donor tree does not contain an ingres/SM8450 board DTS under its Qualcomm DTS directory, so the actual phone's OPP tables, thermal trips, sensor mapping and cooling bindings cannot be verified from this source alone. Those values require the owner's matching vendor device tree/DTB/DTBO and read-only runtime observations.
 
+### LMH OPP lookup reference lifecycle
+
+The pinned `drivers/thermal/qcom/msm_lmh_dcvs.c` performs four OPP lookups: floor and ceil in `limits_dcvs_get_freq_limits()`, and floor plus an optional ceil fallback in `limits_mitigation_notify()`. All are `dev_pm_opp_find_freq_floor/ceil()` calls. The same pinned tree's `drivers/opp/core.c` explicitly requires callers to invoke `dev_pm_opp_put()` for each successfully returned OPP; `linux/pm_opp.h` is already included by the LMH driver.
+
+The four-file research candidate adds guarded releases for the two lookups in the first function and for whichever lookup succeeds in the second function. Failed `ERR_PTR` results are not released; when floor returns `-ERANGE`, the optional ceil fallback is the only result eligible for release. The frequency values are consumed before release. This is a reference-lifecycle cleanup only: it does not change frequency selection, OPP tables, thermal thresholds, cooling states or hardware limits.
+
+The transformation and exact four-file comparator tests passed source CI (runs 48667510585, 48667758120 and 48667937530). These are host-side patch/source checks, not a compiled kernel or runtime result. The four-file FullLTO paired build and same-run binary/export comparison remain unrun.
+
 ## Current status and next gates
 
-- [x] Static source analysis of schedutil, WALT, Memlat and Adreno control paths.
+- [x] Static source analysis of schedutil, WALT, Memlat, Adreno control paths and LMH OPP lookup lifecycle.
 - [x] Preserve the existing one-file schedutil candidate and its recorded CI result.
-- [x] Prepare an isolated three-file research candidate for schedutil + WALT + Memlat.
-- [ ] Run the strict paired baseline/candidate FullLTO build for the three-file candidate.
+- [x] Prepare the isolated four-file research candidate for schedutil + WALT + Memlat + LMH reference cleanup.
+- [x] Pass host-side patch transformation, boundary-model and exact four-file comparator source checks (latest code revision CI 48667937530).
+- [ ] Run the strict paired baseline/candidate FullLTO build for the four-file candidate; not launched pending resource authorization.
 - [ ] Compare same-run Image, configuration and Module.symvers; require unchanged exports.
 - [ ] Capture active CPUFreq governor, policy min/max/current frequencies, GPU devfreq state, thermal zones/trips and cooling-device state from ingres.
 - [ ] Verify exact vendor module/KMI compatibility against the owner's original boot and ROM.
@@ -68,4 +77,6 @@ This branch is research-only. It does not produce a flashable release, approve i
 
 ## Follow-up source CI evidence
 
-The three-file recovery transformation, WALT policy and GPU/Memlat decision checks, and paired-comparator regression tests completed successfully in CI run 48664749302. The `source-check` and `budget-model` jobs both succeeded. This does not include the separate FullLTO baseline/candidate build for the three-file branch. That build, actual paired Image/Module.symvers comparison and physical-device validation remain open.
+The three-file recovery transformation, WALT policy and GPU/Memlat decision checks, and paired-comparator regression tests completed successfully in CI runs 48664749302 and 48664756804.
+
+The four-file candidate adds guarded OPP reference releases in the Qualcomm LMH limits path. Its LMH transformation passed budget-model CI 48667510585. The exact four-file candidate/comparator fixture passed both jobs in CI 48667758120. A further builder/comparator/fixture consistency test passed both `source-check` and `budget-model` in CI 48667937530. A queued workflow on an earlier revision (48668147851) failed because its synthetic fixture still described the three-file diff; the corrected four-file fixture and follow-up checks passed. This does not include a FullLTO baseline/candidate build for the four-file branch. Actual paired Image/Module.symvers comparison, vendor KMI and physical-device validation remain open.
