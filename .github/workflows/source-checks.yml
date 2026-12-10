@@ -31,6 +31,8 @@ jobs:
             git -C kernel-src apply "$patch"
           done
           git -C kernel-src diff --check
+      - name: Check exact pinned 5.10.269 recovery transformations
+        run: python3 tools/check-269-source.py
       - name: Verify experimental defaults and limit handling
         run: python3 tools/test-scheduler-patch.py kernel-src
       - name: Check WALT rate-limit decision model
