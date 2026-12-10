@@ -35,18 +35,15 @@ for d in /vendor/lib/modules /vendor_dlkm/lib/modules /odm/lib/modules /odm_dlkm
         continue
     fi
     printf 'ROOT\t%s\tvisible\n' "$d"
-    if ! find "$d" -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.zst' -o -name '*.ko.gz' \) \
+    find "$d" -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.zst' -o -name '*.ko.gz' \) \
         -exec sh -c '
-            for f do
-                if [ -r "$f" ] && hash="$(sha256sum "$f" 2>/dev/null)"; then
-                    printf "FILE\t%s\t%s\n" "$f" "$(printf "%s" "$hash" | cut -c 1-64)"
-                else
-                    printf "FILE\t%s\tunavailable\n" "$f"
-                fi
-            done
-        ' sh {} +; then
-        exit 1
-    fi
+            f="$1"
+            if [ -r "$f" ] && hash="$(sha256sum "$f" 2>/dev/null)"; then
+                printf "FILE\t%s\t%s\n" "$f" "$(printf "%s" "$hash" | cut -c 1-64)"
+            else
+                printf "FILE\t%s\tunavailable\n" "$f"
+            fi
+        ' sh {} \; || exit 1
 done
 """
 LOADED_COMMAND = "if [ -r /proc/modules ]; then awk '{print $1}' /proc/modules; else exit 1; fi"
