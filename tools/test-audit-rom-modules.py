@@ -59,6 +59,15 @@ class Tests(unittest.TestCase):
         self.assertTrue(r["modules"][0]["hash_matched"])
         self.assertFalse(r["all_observed_files_screened"])
         self.assertEqual(r["modules"][0]["errors"][0]["reason"],"crc_mismatch")
+    def test_nested_module_path(self):
+        self.remote = "/vendor/lib/modules/subdir/foo.ko"
+        self.path = self.root/self.remote.lstrip("/")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_bytes(self.raw)
+        self.payload["module_inventory"]["files"][0]["path"] = self.remote
+        self.seal()
+        self.assertTrue(self.evaluate()["all_observed_files_screened"])
+
     def test_unsafe_path(self):
         self.payload["module_inventory"]["files"][0]["path"]="/data/foo.ko"
         self.seal()
