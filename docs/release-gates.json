@@ -292,6 +292,11 @@
       "name": "Re:Kernel Qualcomm LMH OPP reference lifecycle cleanup",
       "status": "source_ci_passed_build_pending",
       "scope": "Pinned msm_lmh_dcvs.c has four successful floor/ceil OPP lookups with no matching dev_pm_opp_put in limits_dcvs_get_freq_limits and limits_mitigation_notify. OPP core requires callers to put returned OPP refs. Four-file candidate adds guarded releases without changing frequency selection or thermal limits. Adjacent qti_devfreq_cdev successful lookup already puts its OPP; qcom-cpufreq-hw inspected path only gets OPP count; qti_cpufreq_cdev has no OPP lookup. Candidate builder/comparator/fixture source checks passed CI 48667758120 and 48667937530. Four-file FullLTO and paired export comparison remain pending."
+    },
+    {
+      "name": "Re:Kernel exact 5.10.269 four-file source applicability",
+      "status": "ci_passed",
+      "scope": "New check-269-source.py fetched the exact recovery lock commit ee20622327b849e6c915746daf54d88617331e50, applied schedutil, WALT, Memlat and Qualcomm LMH transformations in a temporary clean tree, verified exactly four changed files and git diff --check; both CI jobs passed run 48670539837. Source applicability only; no compile, paired binary comparison, vendor KMI, device boot or release approval."
     }
   ]
 }
