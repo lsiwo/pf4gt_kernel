@@ -61,6 +61,8 @@ The four-file research candidate adds guarded releases for the two lookups in th
 
 The transformation and exact four-file comparator tests passed source CI (runs 48667510585, 48667758120 and 48667937530). These are host-side patch/source checks, not a compiled kernel or runtime result. The four-file FullLTO paired build and same-run binary/export comparison remain unrun.
 
+Adjacent Qualcomm limit paths were checked for the same ownership issue. `qti_devfreq_cdev.c` checks the result of `dev_pm_opp_find_freq_floor()` and calls `dev_pm_opp_put()` on success; `qcom-cpufreq-hw.c` only queries `dev_pm_opp_get_opp_count()` in the inspected path; `qti_cpufreq_cdev.c` contains no OPP lookup. No additional reference-release patch is justified in those three files by this review. This is a scoped inspection of the pinned files, not a repository-wide proof that every OPP reference is balanced.
+
 ## Current status and next gates
 
 - [x] Static source analysis of schedutil, WALT, Memlat, Adreno control paths and LMH OPP lookup lifecycle.
